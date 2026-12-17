@@ -161,21 +161,20 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
             {accounts.slice(0, 3).map((account) => {
               const { five, week } = limitWindows(account);
               const rows = [{ label: t('usage.limit5hShort'), key: 'five_hour', win: five }, { label: t('usage.limitWeekShort'), key: 'seven_day', win: week }];
-              const soonest = rows.map((r) => r.win?.resetsAtMs).filter((v): v is number => v != null && v > now).sort((x, y) => x - y)[0];
               return (
                 <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full rounded-md p-1 text-left hover:bg-muted/60">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 truncate text-[11px] font-medium">{account.label}</span>
-                    {soonest != null && <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{t('usage.resetsIn', { time: countdownTo(soonest, now) ?? '' })}</span>}
                   </div>
                   {rows.map(({ label, key, win }) => {
                     const fill = win?.usedPercent != null ? shownPercent(win.usedPercent, mode) : 0;
                     return (
-                      <div key={key} className="mt-0.5 grid grid-cols-[1.75rem_minmax(0,1fr)_2.25rem] items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <div key={key} className="mt-0.5 grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_2.25rem] items-center gap-1.5 text-[10px] text-muted-foreground">
                         <span>{label}</span>
                         <div className="h-1 overflow-hidden rounded-full bg-muted">
                           {win?.usedPercent != null && <div className={`h-full rounded-full ${quotaFill(win.usedPercent)}`} style={{ width: `${fill}%` }} />}
                         </div>
+                        <span className="text-right tabular-nums" title={t('usage.resetsIn', { time: win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) ?? '' : '—' })}>{win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) : ''}</span>
                         <span className="text-right tabular-nums text-foreground/80" title={win ? undefined : t('usage.noReading')}>{win?.usedPercent != null ? formatPercent(fill, 0) : '—'}</span>
                       </div>
                     );
