@@ -16,6 +16,7 @@ import { subscribeComposerAttach } from './composer-prefill';
 import { FILE_ACCEPT, useComposerFiles, type PendingFile } from './use-composer-files';
 import { useComposerMentions, type MentionItem } from './use-composer-mentions';
 import { ExtensionSlot } from '@/muzmesh/hooks';
+import { useSlashCommands } from '@/muzmesh/commands/use-slash-commands';
 
 export type { PendingFile } from './use-composer-files';
 
@@ -56,6 +57,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const mentions = useComposerMentions({ conversationId, agents, knowledge, mentionFilter, showMentions });
   const { mentionPeople, mentionItems } = mentions;
   const displayMessage = humanMentionDisplay(message, mentionPeople).text;
+  const slash = useSlashCommands({ channel: conversationId, agents, message, setMessage: (m) => { setMessage(m); onDraftChange?.(m); }, clear: () => { setMessage(''); onDraftChange?.(''); }, focus: () => textareaRef.current?.focus() }); // Muzmesh
 
   // Auto-size the textarea to its content (capped), toggling a scrollbar past
   // the cap. Centralized here so every path that changes `message` — typing,
@@ -104,6 +106,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
     const trimmed = message.trim();
     if (!trimmed && files.pendingFiles.length === 0) return;
     if (disabled) return;
+    if (slash.trySubmit(trimmed)) return; // Muzmesh: a known /command runs instead of posting
     const mentioned = extractMentionedAgents(trimmed, agentNames);
     const mentionedHumans = extractMentionedHumans(trimmed, mentions.participantEmails, mentions.selfEmail);
     onSend(trimmed, mentioned, files.pendingFiles, mentionedHumans);
@@ -153,6 +156,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Ignore Enter during IME composition (Chinese, Japanese, Korean input)
     if (e.nativeEvent.isComposing || e.key === 'Process') return;
+    if (slash.onKeyDown(e)) return; // Muzmesh
 
     if (showMentions && mentionItems.length > 0) {
       if (e.key === 'ArrowDown') {
@@ -213,6 +217,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
 
   return (
     <div className={cn('relative', className)} data-tour="composer" {...files.dragHandlers}>
+      {slash.overlay}{/* Muzmesh */}
       {showMentions && mentionItems.length > 0 && (
         <ComposerMentionMenu
           offerAll={mentions.offerAll}
