@@ -142,7 +142,7 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
       );
     }
     return (
-      <div className={`px-1.5 pb-1 ${className || ''}`}>
+      <div className={className}>
         <div className="rounded-lg border bg-card p-2">
           <div className="flex items-center justify-between gap-1">
             <button type="button" onClick={goDashboard} className="flex min-w-0 items-center gap-1 text-[11px] font-medium hover:underline">

@@ -286,14 +286,16 @@ export function NavRail() {
         </SidebarGroup>
 
         <RailAgents showLabels={showLabels} />
-        <ExtensionSlot name="nav-rail-footer" props={{ showLabels }} />{/* Muzmesh */}
-
         <SidebarMembers showLabels={showLabels} />
       </SidebarContent>
 
       {/* Notification permission stays inside the rail, above the global tools. */}
       <SidebarFooter className={cn('gap-1 px-1.5 pb-3', !showLabels && 'items-center')}>
         <DesktopNotificationPrompt hidden={!showLabels} />
+        {/* Muzmesh: pinned here so it stays on screen; scrolls on short windows. */}
+        <div className="max-h-[40vh] w-full overflow-y-auto empty:hidden">
+          <ExtensionSlot name="nav-rail-footer" props={{ showLabels }} />
+        </div>
         {/* dashboard-01's footer: secondary nav (the desktop app offer, then
             Search) above the NavUser row — avatar, name and email, opening the
             account menu. Collapsed, all shrink to their icons. */}
