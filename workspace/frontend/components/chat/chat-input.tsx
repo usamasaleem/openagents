@@ -15,6 +15,8 @@ import { ComposerMentionMenu } from './composer-mention-menu';
 import { subscribeComposerAttach } from './composer-prefill';
 import { FILE_ACCEPT, useComposerFiles, type PendingFile } from './use-composer-files';
 import { useComposerMentions, type MentionItem } from './use-composer-mentions';
+import { toast } from 'sonner';
+import { addThreadParticipants, THREAD_PARTICIPANTS_CHANGED } from '@/lib/thread-participants';
 import { ExtensionSlot } from '@/muzmesh/hooks';
 import { composerAgent, useSlashCommands } from '@/muzmesh/commands/use-slash-commands';
 
@@ -145,7 +147,17 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
     if (item.type === 'all') {
       insertMention('all');
     } else if (item.type === 'agent') {
-      insertMention(item.agent.agentName);
+      const name = item.agent.agentName;
+      if (mentions.addableAgents.has(name) && conversationId) {
+        // Muzmesh: join the thread first; only mention once the server allowed it.
+        void addThreadParticipants(conversationId, [{ kind: 'agent', id: name, label: name }]).then((result) => {
+          if (!result.added.length) { toast.error(t('threadAccess.addFailed', { name })); return; }
+          window.dispatchEvent(new CustomEvent(THREAD_PARTICIPANTS_CHANGED, { detail: conversationId }));
+          insertMention(name);
+        });
+      } else {
+        insertMention(name);
+      }
     } else if (item.type === 'person') {
       insertMention(item.person.email, item.person.name);
     } else {
@@ -223,6 +235,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
           offerAll={mentions.offerAll}
           people={mentions.filteredPeople}
           agents={mentions.filteredAgents}
+          addable={mentions.addableAgents}
           knowledge={mentions.filteredKnowledge}
           sessions={mentions.sessions}
           activeIndex={mentionIndex}

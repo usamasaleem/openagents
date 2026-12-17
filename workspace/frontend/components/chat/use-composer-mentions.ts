@@ -8,6 +8,7 @@ import { useAgentHealth } from '@/lib/agent-health-store';
 import { useWorkspace } from '@/lib/workspace-context';
 import { knowledgeTitle } from '@/lib/knowledge-title';
 import { useTeamRoster } from '@/hooks/use-team-roster';
+import { useChannelParticipants } from '@/lib/channel-participants-store';
 import { useThreadMentionParticipants } from '@/hooks/use-thread-mention-emails';
 import { filterMentionPeople, type MentionPerson } from '@/lib/people-mentions';
 
@@ -29,6 +30,7 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
 }) {
   const team = useTeamRoster();
   const participants = useThreadMentionParticipants(conversationId, showMentions);
+  const access = useChannelParticipants(conversationId, showMentions);
   const participantEmails = participants.emails;
   const threadPeople = team.filter(person => participantEmails.includes(person.email.toLowerCase()));
   const mentionPeople = React.useMemo(() => team.map((m) => ({
@@ -54,7 +56,7 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
   // Filter matches either the ASCII agent name or the user-set display name
   // (e.g. typing "小" finds the agent labeled "小明"); the inserted mention is
   // always the agent name.
-  const filteredAgents = agents
+  const inThread = agents
     .filter(a => participants.agents.includes(a.agentName))
     .filter(
       (a) => (a.status === 'online' || isRecentAgent(a)) && (
@@ -63,6 +65,17 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
       )
     )
     .sort((a, b) => AVAILABILITY_RANK[availabilityOf(a)] - AVAILABILITY_RANK[availabilityOf(b)]);
+
+  // Muzmesh: agents outside this thread are offered too. Picking one adds it to
+  // the thread first (the server decides if the person may), then mentions it.
+  const canAddAgents = !!conversationId && !conversationId.startsWith('dm:') && !!access?.can_add_agents;
+  const outside = canAddAgents
+    ? agents
+      .filter(a => a.status === 'online' && !participants.agents.includes(a.agentName) && (
+        a.agentName.toLowerCase().includes(filter) || (a.displayName || '').toLowerCase().includes(filter)))
+    : [];
+  const addableAgents = new Set(outside.map(a => a.agentName));
+  const filteredAgents = [...inThread, ...outside];
 
   const filteredKnowledge = knowledge.filter(
     (k) => knowledgeTitle(k.title, sessions).toLowerCase().includes(filter) ||
@@ -91,6 +104,7 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
     offerAll,
     filteredPeople,
     filteredAgents,
+    addableAgents,
     filteredKnowledge,
     mentionItems,
   };

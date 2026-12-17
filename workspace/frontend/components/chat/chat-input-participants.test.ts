@@ -15,6 +15,7 @@ vi.mock('@/hooks/use-team-roster', () => ({ useTeamRoster: () => [
   { email: 'maya@example.com', displayName: 'Maya' },
 ] }));
 vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('@/lib/channel-participants-store', () => ({ useChannelParticipants: () => null }));
 vi.mock('@/lib/api', () => ({ workspaceApi: { getChannelParticipants: vi.fn() } }));
 vi.stubGlobal('React', React);
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

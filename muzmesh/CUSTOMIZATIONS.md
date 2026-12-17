@@ -43,7 +43,8 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/settings/admin-context.tsx` | `canAccessSettingsSection` allows `access: 'member'` extension sections |
 | `frontend/components/agents/agent-profile-model-card.tsx` | `<ModelFieldExtensions m={m} />` under the model picker |
 | `frontend/components/agents/use-agent-model-options.ts` | `...modelChangeExtras(...)` in the model PATCH; returns `agent, refreshWorkspace` |
-| `frontend/components/chat/chat-input.tsx` | `<ExtensionSlot name="composer" />`; slash commands: `useSlashCommands(...)` call, `slash.onKeyDown(e)` at the top of `handleKeyDown`, `slash.trySubmit(trimmed)` in `handleSend`, `{slash.overlay}` above the mention menu (4 one-line hooks into `muzmesh/commands`) |
+| `frontend/components/chat/chat-input.tsx` | `<ExtensionSlot name="composer" />`; slash commands: `useSlashCommands(...)` call, `slash.onKeyDown(e)` at the top of `handleKeyDown`, `slash.trySubmit(trimmed)` in `handleSend`, `{slash.overlay}` above the mention menu (4 one-line hooks into `muzmesh/commands`); the @ picker also offers agents outside the thread, and `insertMentionItem` adds that agent to the thread (`addThreadParticipants`) before mentioning it |
+| `frontend/components/chat/use-composer-mentions.ts`, `composer-mention-menu.tsx` | @ picker lists online agents not yet in the thread (only when the viewer `can_add_agents`, never in a DM) and marks them "Add agent"; `addableAgents` tells chat-input which picks must join the thread first. The server still decides whether the add is allowed. |
 | `frontend/components/connect/node-agent-item.tsx` | action row `flex-wrap` and card `min-w-0` so a narrow card wraps instead of overflowing |
 | `frontend/components/agents/agent-usage-card.tsx` | quota block wrapped in `<ExtensionSlot name="agent-usage" fallback={...} />` |
 | `frontend/components/agents/service-directory.tsx` | `<ExtensionSlot name="agent-directory" />` |

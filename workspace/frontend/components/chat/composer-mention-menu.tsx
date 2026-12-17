@@ -21,6 +21,8 @@ interface ComposerMentionMenuProps {
   offerAll: boolean;
   people: MentionPerson[];
   agents: WorkspaceAgent[];
+  /** Muzmesh: agents not in the thread yet; picking one adds it. */
+  addable?: Set<string>;
   knowledge: KnowledgeEntry[];
   sessions: WorkspaceSession[];
   /** Index into the flat [all, ...people, ...agents, ...knowledge] list. */
@@ -53,7 +55,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** The @ autocomplete above the composer; keyboard navigation stays in the textarea. */
-export function ComposerMentionMenu({ offerAll, people, agents, knowledge, sessions, activeIndex, availabilityOf, onPick }: ComposerMentionMenuProps) {
+export function ComposerMentionMenu({ offerAll, people, agents, addable, knowledge, sessions, activeIndex, availabilityOf, onPick }: ComposerMentionMenuProps) {
   const t = useT();
   const peopleStart = offerAll ? 1 : 0;
   const agentsStart = peopleStart + people.length;
@@ -108,7 +110,9 @@ export function ComposerMentionMenu({ offerAll, people, agents, knowledge, sessi
               {label !== agent.agentName && <ItemDescription className="truncate">@{agent.agentName}</ItemDescription>}
             </ItemContent>
             <ItemActions>
-              <Badge variant={agent.role === 'master' ? 'warning' : 'secondary'}>{agent.role}</Badge>
+              {addable?.has(agent.agentName)
+                ? <Badge variant="outline">{t('threadAccess.addAgent')}</Badge>
+                : <Badge variant={agent.role === 'master' ? 'warning' : 'secondary'}>{agent.role}</Badge>}
               {availability !== 'waiting' && (
                 <span className={cn('inline-flex items-center gap-1.5 text-xs lowercase', unreachable ? 'text-muted-foreground/70' : 'text-muted-foreground')}>
                   <span className={cn('size-2 rounded-full', availabilityDotClass(availability))} />
