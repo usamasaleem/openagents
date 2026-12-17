@@ -1,6 +1,6 @@
 import { Gauge } from 'lucide-react';
 import type { MuzmeshExtension } from '../registry';
-import { UsageView } from './usage-view';
+import { lazyView } from '../lazy';
 import {
   UsageAgentProfileWidget, UsageComposerWidget, UsageDirectoryWidget, UsageSidebarWidget,
 } from './usage-compact-widget';
@@ -12,7 +12,7 @@ import {
  */
 export const usageExtension: MuzmeshExtension = {
   id: 'usage',
-  views: [{ id: 'usage', label: { 'en-US': 'Usage', 'zh-CN': '用量' }, icon: Gauge, component: UsageView }],
+  views: [{ id: 'usage', label: { 'en-US': 'Usage', 'zh-CN': '用量' }, icon: Gauge, component: lazyView(() => import('./usage-view').then(m => m.UsageView)) }],
   slots: {
     composer: UsageComposerWidget,
     'nav-rail-footer': UsageSidebarWidget,

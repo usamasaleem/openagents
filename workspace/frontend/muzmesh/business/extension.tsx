@@ -1,20 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase } from 'lucide-react';
+
 import { useLayout } from '@/components/layout/layout-context';
 import { useWorkspace } from '@/lib/workspace-context';
 import { workspaceApi } from '@/lib/api';
 import { useT, type MessageKey } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { MuzmeshExtension } from '../registry';
 import { bizRequest, needsApproval, type BizOverview, type BizRecord, type BizReport, type Module } from './api';
-
-export const businessExtension: MuzmeshExtension = {
-  id: 'business',
-  views: [{ id: 'business', label: { 'en-US': 'Business', 'zh-CN': '业务' }, icon: Briefcase, component: BusinessView }],
-};
 
 const MODULES: Module[] = ['sales', 'design', 'marketing'];
 /** Stage and action names come from the server, so their keys are built at runtime. */
@@ -24,7 +18,7 @@ const card = 'space-y-3 rounded-xl border p-4 break-words [&>h2]:font-semibold';
 const row = 'flex flex-wrap items-center gap-2 [&>input]:w-auto [&>input]:flex-1 [&>select]:max-w-full [&>select]:rounded-md [&>select]:border [&>select]:bg-background [&>select]:p-2';
 const field = 'w-full rounded-md border bg-background p-2';
 
-function BusinessView() {
+export function BusinessView() {
   const { workspace, currentUser } = useWorkspace();
   const { viewMode } = useLayout();
   return viewMode === 'ext:business' ? <Business key={JSON.stringify([workspace?.workspaceId, currentUser.id])} /> : null;
@@ -70,7 +64,7 @@ export function Business() {
       <p className="text-sm text-muted-foreground">{t('business.scope')}</p>
       {error && <p role="alert" className="text-destructive">{t('business.error')}</p>}
       <nav className="flex flex-wrap gap-2">{[...MODULES, 'management' as const].map(m =>
-        <Button key={m} variant={m === tab ? 'default' : 'outline'} onClick={() => { setTab(m); setOpenId(''); }}>
+        <Button key={m} variant={m === tab ? 'default' : 'outline'} aria-pressed={m === tab} onClick={() => { setTab(m); setOpenId(''); }}>
           {t(`business.${m}`)}</Button>)}</nav>
       {tab === 'management' ? <Management /> : data && (!project ? <p>{t('business.noProject')}</p> :
         <fieldset disabled={busy} className="min-w-0 space-y-5 text-sm">
@@ -116,7 +110,7 @@ function Pipeline({ stages, records, closed, selected, onOpen }: {
           <span>{t(k(`business.stage.${stage}`))}</span><span>{items.length}</span></h2>
         {items.map(r => {
           const late = !!r.due && r.due < today && !closed.includes(r.stage);
-          return <button key={r.id} onClick={() => onOpen(r.id)}
+          return <button key={r.id} onClick={() => onOpen(r.id)} aria-pressed={r.id === selected}
             className={`w-full rounded-lg border bg-background p-2 text-left ${r.id === selected ? 'ring-2 ring-primary' : ''}`}>
             <p className="font-medium">{r.title}</p>
             <small className="block text-muted-foreground">{r.assignee ?? t('business.unassigned')}</small>

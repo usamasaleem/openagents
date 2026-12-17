@@ -1,21 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { FolderKanban } from 'lucide-react';
+
 import { useLayout } from '@/components/layout/layout-context';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useT } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { MuzmeshExtension } from '../registry';
 import { teamRequest, type Overview, type Project } from './api';
 
-export const teamExtension: MuzmeshExtension = {
-  id: 'team',
-  views: [{ id: 'team', label: { 'en-US': 'Team projects', 'zh-CN': '团队项目' }, icon: FolderKanban, component: TeamView }],
-};
-
-function TeamView() {
+export function TeamView() {
   const { workspace, currentUser } = useWorkspace();
   const { viewMode } = useLayout();
   return viewMode === 'ext:team' ? <Projects key={JSON.stringify([workspace?.workspaceId, currentUser.id])} /> : null;

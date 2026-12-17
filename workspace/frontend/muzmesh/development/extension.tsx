@@ -1,21 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { GitBranch, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useLayout } from '@/components/layout/layout-context';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
-import type { MuzmeshExtension } from '../registry';
 import { executionApi, type DeviceInfo } from '../execution/api';
 import { readReport, type Report } from './api';
 
-export const developmentExtension: MuzmeshExtension = {
-  id: 'development',
-  views: [{ id: 'development', label: { 'en-US': 'Development', 'zh-CN': '开发' }, icon: GitBranch, component: Development }],
-};
-
-function Development() {
+export function Development() {
   const { currentUser, workspace } = useWorkspace();
   const { viewMode } = useLayout();
   return viewMode === 'ext:development'

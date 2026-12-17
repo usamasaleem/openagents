@@ -1,6 +1,7 @@
-import { developmentExtension } from "./development/extension";
-import { teamExtension } from './team/extension';
-import { businessExtension } from './business/extension';
+import { developmentExtension } from './development/meta';
+import { teamExtension } from './team/meta';
+import { businessExtension } from './business/meta';
+import { homeExtension } from './home/meta';
 import type { MuzmeshExtension } from './registry';
 import { aboutExtension } from './about/extension';
 import { reasoningEffortExtension } from './reasoning-effort/extension';
@@ -9,6 +10,7 @@ import { executionExtension } from './execution/extension';
 
 /** Enabled Muzmesh extensions, in nav and settings order. */
 export const EXTENSIONS: MuzmeshExtension[] = [
+  homeExtension,
   aboutExtension,
   reasoningEffortExtension,
   usageExtension,

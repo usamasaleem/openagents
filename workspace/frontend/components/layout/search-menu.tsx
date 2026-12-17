@@ -32,6 +32,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useLayout } from './layout-context';
 import { useExtensionNavItems } from '@/muzmesh/hooks';
+import { PaletteActions } from '@/muzmesh/palette';
 
 /** Other words people search a setting by, in both UI languages. */
 const SETTING_KEYWORDS: Record<string, string[]> = {
@@ -167,6 +168,8 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
                 ))}
               </CommandGroup>
             )}
+
+            <PaletteActions run={run} />{/* Muzmesh */}
 
             {/* Pages and settings, so a control seen once can be found again
                 by name instead of by hunting through the rail. */}

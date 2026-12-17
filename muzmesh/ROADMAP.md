@@ -14,7 +14,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 | 5. Team collaboration | DEEP | Live 2026-12-18, single-user smoke verified | fefb26cf9 deployed. Multi-user production validation pending. See PHASE5-COLLABORATION.md |
 | 6. Development workspace | STANDARD | Live 2026-12-18. Verified signed-in report retrieval on this Mac. External release actions simulated only. | See PHASE6-DEVELOPMENT.md |
 | 7. Business operations | STANDARD | Live 2026-12-18, signed-in check pending | Business extension on team projects: sales, design and marketing pipelines with owner approval past review, agent drafting in private threads (drafts only, nothing sent), management report. c9c3f4de6 deployed with migration 113. See PHASE7-BUSINESS.md |
-| 8. Product experience | STANDARD | Not started | |
+| 8. Product experience | STANDARD | Implemented locally 2026-12-18, not deployed | Home dashboard you can customize (work, agents and models, limits, computer, activity), palette actions (new thread, Home, theme), Muzmesh views loaded on first open (smaller first load). No database change. See PHASE8-EXPERIENCE.md |
 | 9. Official update management | STANDARD | Designed (UPSTREAM.md) | Automate later |
 | Long-term acceleration (cross-cutting) | STANDARD | Boundaries set 2026-12-17 | DECISIONS.md D1-D3: regression gate and connector test selection built; seven capabilities have a seam and a trigger and are not built |
 

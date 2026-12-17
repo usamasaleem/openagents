@@ -48,7 +48,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/connect/node-agent-item.tsx` | action row `flex-wrap` and card `min-w-0` so a narrow card wraps instead of overflowing |
 | `frontend/components/agents/agent-usage-card.tsx` | quota block wrapped in `<ExtensionSlot name="agent-usage" fallback={...} />` |
 | `frontend/components/agents/service-directory.tsx` | `<ExtensionSlot name="agent-directory" />` |
-| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages |
+| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages; `<PaletteActions run={run} />` adds the Actions group (new thread, Home, theme) from `muzmesh/palette.tsx` |
 | `frontend/components/layout/use-desktop-workspace-state.ts` | saved `ext:` views restore on reload |
 | `frontend/components/layout/layout-context.tsx` (2nd hook) | `useEffect(() => setExtensionNavigator(openView))` so widgets can open views |
 | `frontend/lib/api.ts` | public `extensionRequest()` so extensions don't add methods to the API class |
