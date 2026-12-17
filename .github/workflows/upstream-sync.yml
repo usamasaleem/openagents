@@ -43,10 +43,13 @@ jobs:
         if: steps.merge.outputs.behind != '0' && steps.merge.outputs.conflict == 'false'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh pr list --head "${{ steps.merge.outputs.branch }}" --json number --jq '.[0].number' | grep -q . || \
-          gh pr create --base main --head "${{ steps.merge.outputs.branch }}" \
+          B="${{ steps.merge.outputs.branch }}"
+          gh pr list --head "$B" --json number --jq '.[0].number' | grep -q . && exit 0
+          gh pr create --base main --head "$B" \
             --title "Upstream: ${{ steps.merge.outputs.behind }} new OpenAgents commits" \
-            --body "Automatic merge of openagents-org/openagents develop. Checks run on this PR. Review the extension hooks in muzmesh/CUSTOMIZATIONS.md if the checks fail."
+            --body "Automatic merge of openagents-org/openagents develop. Review the hooks in muzmesh/CUSTOMIZATIONS.md if checks fail." \
+          || gh issue create --title "Upstream sync ready: $B" \
+            --body "The organization blocks Actions from opening pull requests. Open it here: https://github.com/${{ github.repository }}/compare/main...$B?expand=1"
       - name: Report a conflict
         if: steps.merge.outputs.conflict == 'true'
         env: { GH_TOKEN: '${{ github.token }}' }
