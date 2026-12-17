@@ -57,7 +57,15 @@ Where things live, so agents can go straight to the right file. Paths are relati
 | Credentials | `credential-envelope.js`, `agent-login.js`, `browser-login.js` |
 | Tests | `node --test test/*.test.js` |
 
-## Muzmesh work so far
+## Muzmesh code
 
-- Reasoning effort: `workspace_members.reasoning_effort` (migration 109), set in `routers/workspaces.py`, sent to the connector in `routers/network.py`, applied in the connector adapters, UI in `agent-profile-model-card.tsx` and `lib/reasoning-effort.ts`.
-- WIP (checkpoint branches): usage monitoring touches `daemon.js`, `workspace-client.js`, `routers/{agent_profile,nodes}.py`, `services/push.py`, `agent-usage-card.tsx`, `chat-input.tsx`, `app-header.tsx`. The command bridge adds `src/runtime-commands/` and edits the claude, codex and opencode adapters.
+| Where | What |
+|---|---|
+| `workspace/frontend/muzmesh/` | `registry.ts` (types, validation), `index.ts` (live registry), `extensions.ts` (enabled list), `hooks.tsx` (nav items, views, slots, settings glue), `model-fields.tsx`, `navigation.ts`, `messages/` (extension strings) |
+| `workspace/frontend/muzmesh/{about,reasoning-effort,usage}/` | The three frontend extensions |
+| `workspace/frontend/app/[workspaceId]/settings/[section]/page.tsx` | Route for extension settings sections |
+| `workspace/backend/app/muzmesh/` | `__init__.py` (router registry), `models.py` (table registry), `about.py`, `usage/` (router, services, providers, models) |
+| `workspace/backend/alembic/versions/109_*`, `110_muzmesh_*` | Muzmesh migrations (109: reasoning effort column; 110: usage tables) |
+| `packages/agent-connector/src/muzmesh/` | `usage/` (collectors, live, sync) and `runtime-commands/` (bridge, catalog, providers) |
+| `workspace/scripts/dev.sh`, `test-affected.sh` | Dev loop and affected tests |
+| `muzmesh/` | These docs |

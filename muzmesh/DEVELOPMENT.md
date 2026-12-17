@@ -25,13 +25,24 @@ Frontend uses `vitest related` on the import graph. Backend runs changed tests p
 
 ## Add a feature as an extension
 
-Frontend (`workspace/frontend/muzmesh/`):
-1. Create `muzmesh/<feature>/extension.ts` exporting a `MuzmeshExtension` with `views` (a sidebar, rail and mobile view at mode `ext:<id>`) and/or `settings` (a section at `/<workspace>/settings/<slug>`, `access: 'member' | 'admin'`).
-2. Add it to `EXTENSIONS` in `muzmesh/extensions.ts`. Labels are `{ 'en-US': ..., 'zh-CN': ... }`.
-3. The registry throws on duplicate ids, or on a slug that clashes with a core settings section (`registry.test.ts`).
+The full list of extension points is in ARCHITECTURE.md. Normally you don't edit any upstream file.
 
-Backend (`workspace/backend/app/muzmesh/`):
-1. Create `app/muzmesh/<feature>.py` with an `APIRouter` (prefix `/v1/muzmesh/<feature>` or an existing resource path).
-2. Add `("<feature>", router)` to `ROUTERS` in `app/muzmesh/__init__.py`. Use the existing auth dependencies, because permissions are enforced on the server.
+Frontend (`workspace/frontend/muzmesh/<feature>/`):
+1. `extension.ts` exports a `MuzmeshExtension`. It can declare:
+   - `views`: a page with nav entries, at mode `ext:<id>`
+   - `settings`: a section at `/<ws>/settings/<slug>`, with `access: 'member' | 'admin'`
+   - `slots`: widgets in the composer, rail footer, agent usage or agent directory
+   - `modelFields`: fields under the model picker
+2. Add it to `EXTENSIONS` in `muzmesh/extensions.ts`.
+3. Strings: add a namespace to `muzmesh/messages/en-US.ts` and `zh-CN.ts`, then use `t('<namespace>.key')`. Small extensions can use inline `{ 'en-US', 'zh-CN' }` labels instead.
+4. API: write an `api.ts` that calls `workspaceApi.extensionRequest<T>(path, init)`.
+5. To open your view from a widget, call `openExtensionView('<id>')`.
 
-You don't need to edit any upstream file. `/<workspace>/settings/muzmesh-about` is the working example.
+Backend (`workspace/backend/app/muzmesh/<feature>/`):
+1. `router.py` with an `APIRouter`. Add `("<feature>", "app.muzmesh.<feature>.router:router")` to `ROUTERS` in `app/muzmesh/__init__.py`. Use the existing auth dependencies, because permissions are enforced on the server.
+2. Tables: `models.py` with `muzmesh_<feature>_*` table names, imported from `app/muzmesh/models.py`. Then add an alembic migration with the next number and `deployment_backward_compatible = True` when it only adds tables.
+3. Tests: `tests/test_muzmesh_<feature>*.py`. `test-affected.sh` picks them up for changes under `app/muzmesh/<feature>/`.
+
+Connector (`packages/agent-connector/src/muzmesh/<feature>/`): keep the hooks in adapters and `daemon.js` to a call or two, and list them in CUSTOMIZATIONS.md.
+
+Working examples: `about` (settings section), `reasoning-effort` (model field), `usage` (view, slots, strings, API, tables, connector).

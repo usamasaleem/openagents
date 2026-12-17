@@ -22,24 +22,38 @@ How the system fits together, and how Muzmesh customisations attach to it. File 
 - **The connector polls the backend.** It makes no inbound connections. Settings reach it through the network router's agent config, and stop-style commands go through the control channel (`pollControl`). Native runtime commands (Phase 4) should use that control channel, not chat text.
 - **Web and desktop share one frontend.** Any new route needs a matching entry in `desktop/router.tsx`, enforced by `routes-parity.test.ts`.
 
-## Extension model
+## Extension model (Phase 2, complete)
 
-Built: nav items and views, settings sections, backend routes (M2); agent model fields, `modelFields` (M3). The rest of the table is still planned, and each piece gets built with its first real feature.
+A few small registries instead of a plugin framework. Upstream files only call them, one line each (all listed in CUSTOMIZATIONS.md). Muzmesh code lives in its own folders: `workspace/frontend/muzmesh/`, `workspace/backend/app/muzmesh/`, `packages/agent-connector/src/muzmesh/`.
 
-The plan is a few small registries at the places we customise most, instead of a plugin framework. Each upstream file gets at most a one-line hook that reads a registry. Muzmesh code lives in its own folders.
+### Built
 
-| Extension point | Upstream file that gets the one-line hook | Muzmesh registry (planned) |
+| Extension point | How an extension uses it | First user |
 |---|---|---|
-| Sidebar / rail / mobile nav items + views | `layout/nav-main.tsx`, `nav-rail.tsx`, `mobile-header.tsx`, `wrapper.tsx`, `ViewMode` | `frontend/muzmesh/nav.ts` |
-| Settings sections | `settings/settings-nav.tsx` (`SETTINGS_GROUPS`) + a catch-all settings route | `frontend/muzmesh/settings.ts` |
-| Composer quick controls (model, effort, usage) | `chat/chat-input.tsx` | `frontend/muzmesh/composer.ts` |
-| Agent model fields (built) | `agents/agent-profile-model-card.tsx`, `use-agent-model-options.ts` | registry `modelFields`, glue in `frontend/muzmesh/model-fields.tsx` |
-| Dashboard widgets | new Muzmesh home view (no upstream edit) | `frontend/muzmesh/widgets.ts` |
-| i18n strings | `lib/i18n/messages/*` | merged from `frontend/muzmesh/messages/*` |
-| Backend routes | `app/main.py` (before `install_static_route_index`) | `backend/app/muzmesh/__init__.py` → `register(app)` |
-| Backend events | the existing services where events are emitted | `backend/app/muzmesh/events.py` (simple in-process subscribers) |
-| Connector runtime commands | `adapters/base.js` control handling | `packages/agent-connector/src/runtime-commands/` (already started on the WIP branch) |
-| Connector usage reporting | `daemon.js` heartbeat payload | `packages/agent-connector/src/muzmesh/usage.js` |
+| Views with nav items (sidebar, rail, mobile, search palette, restore on reload) | `views: [{ id, label, icon, component }]` → mode `ext:<id>` | usage |
+| Settings sections | `settings: [{ slug, label, icon, component, group, access }]` → `/<ws>/settings/<slug>` (web and desktop) | about |
+| Widget slots | `slots: { composer, 'nav-rail-footer', 'agent-usage', 'agent-directory' }` (typed props, `<ExtensionSlot>`) | usage |
+| Agent model fields | `modelFields: [{ id, component, onModelChange }]` | reasoning-effort |
+| Strings (en-US, zh-CN) | add a namespace to `muzmesh/messages/*`; `t('<ns>.key')`, plurals and `MessageKey` types work as for core | usage |
+| API calls | `workspaceApi.extensionRequest<T>(path, init)` from the extension's own `api.ts` | usage |
+| Opening a view from a widget | `openExtensionView(id)` (`muzmesh/navigation.ts`) | usage |
+| Backend routes | `ROUTERS` in `app/muzmesh/__init__.py` (lazy `"module:attr"`) | about, usage |
+| Backend tables | models in `app/muzmesh/<ext>/models.py`, listed in `app/muzmesh/models.py`; tables `muzmesh_*`; normal alembic migration | usage (migration 110) |
+| Node commands | add the action to `ALLOWED_COMMAND_ACTIONS` (one line) | usage (`usage_refresh`) |
+| Push notification reasons | map in `services/push.py` | usage alerts |
+| Connector runtime commands | `src/muzmesh/runtime-commands/` providers per runtime; `command.run` / `commands.list` control actions | command bridge |
+| Connector usage reporting | `src/muzmesh/usage/` collectors, live reporting, sync | usage |
+
+### Deferred on purpose (the "two real users" rule)
+
+| Point from the Phase 2 brief | Why not now | Where it will come from |
+|---|---|---|
+| Dashboard widgets | No dashboard exists yet. Widget slots are the mechanism; a `dashboard` slot is one entry in `SlotProps`. | Phase 8 (custom dashboards); the usage widget is the first tenant |
+| Model providers, account management | These are Phase 4 features with credential and permission design; a registry before that would guess the shape. | Phase 4 accounts, on top of the connector's credential envelope |
+| Workflows | OpenAgents already has workflows (`components/workflows`, `services/workflow.py`); extend those rather than add a parallel registry. | Phase 7 business modules |
+| Backend event handling | No extension needs to react to core events yet; usage is fed by the connector. | First extension that needs it gets `app/muzmesh/events.py` (in-process subscribers) |
+| Themes and UI components | Upstream's shadcn `components/ui` and `next-themes` are the component and theme layer; extensions import them directly. | Phase 8 design system work |
+| Runtime commands from the UI | Needs a server endpoint with a permission rule (who may run commands on whose agent). | Phase 4 start, DEEP |
 
 Rules:
 - Prefer an existing OpenAgents component or API before adding a registry. Add a registry only once two or more features need it.

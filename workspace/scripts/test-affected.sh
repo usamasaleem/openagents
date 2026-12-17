@@ -7,7 +7,8 @@
 #
 # Frontend: `vitest related` follows the import graph from the changed files.
 # Backend: changed test files, plus tests whose name matches a changed app module,
-# run in parallel with pytest-xdist. Shared modules (conftest, database, models,
+# run in parallel with pytest-xdist (--dist loadfile: some upstream tests rely on
+# state left by others in the same file, and a per-test split breaks them). Shared modules (conftest, database, models,
 # main, config, alembic) fall back to the full backend suite.
 # Agent connector: node --test on the package when anything under it changed.
 set -o pipefail
@@ -28,6 +29,11 @@ for f in "${CHANGED[@]}"; do
     workspace/backend/app/main.py|workspace/backend/app/config.py|workspace/backend/alembic/*|workspace/backend/requirements*.txt)
       be_full=1 ;;
     workspace/backend/tests/test_*.py) be_tests+=("${f#workspace/backend/}") ;;
+    workspace/backend/app/muzmesh/*)
+      # Muzmesh extension: its own tests (tests/test_muzmesh_<ext>*.py) plus the registry tests.
+      ext="${f#workspace/backend/app/muzmesh/}"; ext="${ext%%/*}"; ext="${ext%.py}"
+      be_tests+=("tests/test_muzmesh_extensions.py")
+      for t in workspace/backend/tests/test_muzmesh_"$ext"*.py; do [[ -e "$t" ]] && be_tests+=("${t#workspace/backend/}"); done ;;
     workspace/backend/app/*.py)
       mod="$(basename "$f" .py)"
       for t in workspace/backend/tests/test_*"$mod"*.py; do [[ -e "$t" ]] && be_tests+=("${t#workspace/backend/}"); done ;;
@@ -47,11 +53,11 @@ PY="$ROOT/workspace/backend/.venv/bin/python"
 [[ -x "$PY" ]] || PY=python3
 if ((be_full)); then
   echo "== backend: full suite (parallel)"
-  (cd workspace/backend && "$PY" -m pytest tests -q -n auto) || status=1
+  (cd workspace/backend && "$PY" -m pytest tests -q -n auto --dist loadfile) || status=1
 elif ((${#be_tests[@]})); then
   uniq_tests=(); while IFS= read -r line; do uniq_tests+=("$line"); done < <(printf '%s\n' "${be_tests[@]}" | sort -u); be_tests=("${uniq_tests[@]}")
   echo "== backend: ${be_tests[*]}"
-  (cd workspace/backend && "$PY" -m pytest -q -n auto "${be_tests[@]}") || status=1
+  (cd workspace/backend && "$PY" -m pytest -q -n auto --dist loadfile "${be_tests[@]}") || status=1
 fi
 
 if ((connector)); then

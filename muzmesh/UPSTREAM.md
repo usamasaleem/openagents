@@ -17,3 +17,14 @@
 3. Resolve conflicts using CUSTOMIZATIONS.md. Check `alembic heads` shows exactly one head.
 4. `FULL=1 workspace/scripts/test-affected.sh`. Compare with the known failures in BENCHMARKS.md.
 5. Merge into `muzmesh/workspace` only after review. Deploy only with approval.
+
+## Trial merges
+
+| Date | Upstream ref | Size | Conflicts | Result |
+|---|---|---|---|---|
+| 2026-12-17 | `origin/openagents-release` 396393aa1 (`develop` had not moved past e1e50d0a9) | 406 commits, 339 files | 2: `backend/app/models.py` (keep upstream's new class, then our last-line import), `settings/admin-context.tsx` (keep our extension line, take upstream's section list) | One alembic head (110). Typecheck clean. Backend with `--dist loadfile`: 23 failed vs 24 on pure upstream, no Jam failures. Frontend: only `lib/workspace-loading.test.ts` added, which fails on pure upstream too. Connector: 3,791 pass, the known `signin-readiness` failure. Throwaway branch deleted; nothing merged. |
+
+Lessons:
+- Conflicts land on the hook lines, as designed. Resolve by keeping upstream's change and re-adding the Muzmesh line.
+- We don't take `openagents-release` itself: it is `develop` plus the openagents.org hosted layer. Merge `develop` only.
+- Run the backend with `--dist loadfile`. Upstream's Jam tests rely on a session secret another test in the same worker sets, and a per-test split makes 43 of them fail spuriously.
