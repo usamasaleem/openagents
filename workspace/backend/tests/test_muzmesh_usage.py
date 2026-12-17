@@ -383,3 +383,13 @@ def test_manual_refresh_enqueues_usage_refresh_for_owner_devices_only(client, wo
     r = client.post(f"/v1/nodes/{mine.id}/commands", json={"action": "usage_refresh", "args": {}}, headers=_bearer("mia", workspace))
     assert r.status_code == 200, r.text
 
+
+
+def test_agent_widget_never_falls_back_to_other_accounts(client, workspace, db, people, no_push):
+    """A thread with an agent that has used no account must not show someone else's limits."""
+    _node(db, workspace)
+    assert _ingest(client, _snapshot_payload(used=42.0)).status_code == 200
+    unscoped = client.get(f"/v1/usage/widget?network={workspace['id']}", headers=_bearer("mia", workspace)).json()["data"]
+    assert len(unscoped["accounts"]) == 1
+    scoped = client.get(f"/v1/usage/widget?network={workspace['id']}&agent=some-agent", headers=_bearer("mia", workspace)).json()["data"]
+    assert scoped["accounts"] == []

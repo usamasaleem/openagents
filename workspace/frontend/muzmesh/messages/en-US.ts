@@ -200,6 +200,7 @@ export const muzmeshMessagesEnUS = {
     limit5hShort: "5h",
     limitWeekShort: "Week",
     resetDue: "Reset due. Updates on the next refresh.",
+    limitsPending: "Limits not reported yet",
     composerHint: "Active model, context usage and quota. Click for details.",
     openDashboard: "Open usage dashboard",
     openDetail: "View details",

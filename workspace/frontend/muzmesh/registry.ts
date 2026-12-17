@@ -48,7 +48,7 @@ export interface ModelFieldExtension {
 /** Named places in upstream components where extensions render widgets. */
 export interface SlotProps {
   /** Chat composer toolbar (components/chat/chat-input.tsx). */
-  composer: { className?: string };
+  composer: { className?: string; /** The agent this draft is for (the thread's only agent, or the @mentioned one). */ agent?: string | null };
   /** Bottom of the icon rail (components/layout/nav-rail.tsx). */
   'nav-rail-footer': { showLabels: boolean };
   /** Agent profile usage card; `fallback` is upstream's own content. */

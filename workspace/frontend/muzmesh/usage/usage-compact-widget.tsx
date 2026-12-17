@@ -100,6 +100,8 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
               {limits.five && <span className={`shrink-0 tabular-nums ${tone(limits.five.usedPercent!)}`}>{t('usage.limit5hShort')} {formatPercent(limits.five.usedPercent, 0)}</span>}
               {limits.week && <span className={`shrink-0 tabular-nums font-medium ${tone(limits.week.usedPercent!)}`}>{t('usage.limitWeekShort')} {formatPercent(limits.week.usedPercent, 0)}</span>}
             </>
+          ) : win?.usedPercent == null && primary ? (
+            <span className="shrink-0">{t('usage.limitsPending')}</span>
           ) : win?.usedPercent != null && (
             <span className={`shrink-0 tabular-nums ${tone(win.usedPercent)}`}>
               {primary ? providerShort(primary.provider) : ''} {formatPercent(win.usedPercent, 0)}
@@ -249,8 +251,8 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
 }
 
 /** Compact pill for the composer toolbar. */
-export function UsageComposerWidget({ className }: { className?: string }) {
-  return <UsageCompactWidget variant="composer" className={className} />;
+export function UsageComposerWidget({ className, agent }: { className?: string; agent?: string | null }) {
+  return <UsageCompactWidget variant="composer" className={className} agent={agent || undefined} />;
 }
 
 /** Compact card for the workspace sidebar rail. */

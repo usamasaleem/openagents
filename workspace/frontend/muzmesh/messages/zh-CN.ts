@@ -198,6 +198,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     limit5hShort: "5小时",
     limitWeekShort: "本周",
     resetDue: "已到重置时间，下次刷新后更新。",
+    limitsPending: "额度暂未上报",
     composerHint: "当前模型、上下文占用与额度，点击查看详情。",
     openDashboard: "打开用量仪表盘",
     openDetail: "查看详情",

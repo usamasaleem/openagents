@@ -185,3 +185,10 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
 
   return { overlay, onKeyDown, trySubmit, menuOpen };
 }
+
+/** The agent a draft is for, so per-agent widgets (usage) match the conversation: the @mentioned agent, else the only one. */
+export function composerAgent(agents: WorkspaceAgent[], message: string): string | null {
+  const m = /(?:^|\s)@([^\s@]+)/.exec(message);
+  const picked = resolveTarget(agents, m ? m[1] : null);
+  return picked ? picked.agentName : null;
+}

@@ -464,7 +464,9 @@ def build_widget(db: Session, workspace: Workspace, ctx: dict, *, agent: Optiona
 
     compact_accounts = []
     for a in account_cards:
-        if agent_filter and linked_ids and a["id"] not in linked_ids:
+        # Scoped to an agent: only accounts that agent has actually used. Never fall back to other
+        # people's or other providers' accounts (a Claude thread must not show Codex limits).
+        if agent_filter and a["id"] not in linked_ids:
             continue
         compact_accounts.append({
             "id": a["id"],
