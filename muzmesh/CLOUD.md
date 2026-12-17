@@ -87,3 +87,20 @@ Run against the staging deployment first, then once more after DNS is switched:
 1. Cloudflare: Workers Paid plan; enable Containers; two private R2 buckets (`muzmesh-workspace-files`, `muzmesh-backups`) with separate bucket-scoped tokens; an API token for CI (Workers, Containers, R2 write on this account); an Access service token for the smoke test, allowed by a Service Auth rule on the application.
 2. A managed Postgres, then its `DATABASE_URL` into the GitHub environment secret. Load the existing data with the restore command in `DEPLOYMENT.md` (`pg_restore`).
 3. GitHub: a repository that holds the workspace source (see the open question in the roadmap), the `production` environment, the secrets above.
+
+## Zero out-of-pocket rule and verified entitlements (2026-12-17)
+
+Rule: monthly out-of-pocket infrastructure spend is $0. Nothing that bills outside the startup credits is activated without the owner's explicit approval.
+
+Verified against the live account (read-only API calls):
+
+| Item | Finding |
+|---|---|
+| Account type | `standard`; Enterprise applies per zone (quota 3 zones, 1 used: muzmeshcreative.com) |
+| Workers Paid | **Not active.** `wrangler containers list` returns "Containers requires the Workers Paid plan" |
+| R2 | Usable (bucket `launch-room-files` already exists); free tier is 10 GB-month, no egress fees |
+| Credit balance and expiry | **Not readable** with the current token (billing scope missing); owner to confirm in the dashboard |
+
+Consequences: the Container-based production in this document cannot be deployed until Workers Paid is enabled, which is a $5/month plan fee unless the credits cover it. This is held for approval. Until then production stays on the Mac behind the Access-protected tunnel, with the cloud stack fully built and tested up to the paid step.
+
+Safeguards to configure once billing access exists: a billing notification at 50% and 90% of credit use, `max_instances` of 1 per container (already set), and no PlanetScale or other external subscription.
