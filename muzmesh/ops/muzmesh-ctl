@@ -14,7 +14,7 @@
 #   muzmesh-ctl offsite-list   list encrypted backups in R2
 #   muzmesh-ctl offsite-verify [NAME]  download the newest (or NAME), decrypt, check the dump is readable (no database touched)
 #   muzmesh-ctl restore-offsite [NAME] KEYFILE  download + decrypt + restore into a NEW database
-#   muzmesh-ctl system-units   generate start-at-boot units and print the exact sudo commands (installs nothing)
+#   muzmesh-ctl system-units   explains why start-at-boot is not offered while FileVault is on
 #   muzmesh-ctl owner EMAIL    make EMAIL the workspace owner on first sign-in
 #   muzmesh-ctl tunnel-config  print the Cloudflare Tunnel + Access steps (nothing is enabled or contacted)
 #   muzmesh-ctl tunnel-setup [HOST] --approve-dns   create tunnel + DNS record (starts nothing; default ai.muzmeshcreative.com)
@@ -273,6 +273,11 @@ cmd_backup() {
     if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; if [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]]; then ( cmd_offsite_verify >/dev/null 2>&1 ) || say "WARNING: weekly off-site verification failed"; fi; else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi
   fi
   return 0
+}
+cmd_system_units() {
+  say "Not available. FileVault is on, so after a restart or power loss this Mac waits at the disk-unlock screen and nothing"
+  say "can start until someone types the password. Start-at-boot units would not change that."
+  say "Services already restart on crash and start at login. For availability that does not depend on this Mac, use the cloud or VM setup (muzmesh/CLOUD.md)."
 }
 cmd_restore() {
   local f="${1:?usage: restore FILE.dump}"; [[ -f "$f" ]] || die "no such file"
