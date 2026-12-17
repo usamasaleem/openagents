@@ -416,6 +416,12 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
       offline: "你的电脑已离线",
       attention: "你的电脑需要处理",
     },
+    server: {
+      mac: "服务器：Mac",
+      macHint: "工作区运行在 Mac 上。",
+      aws: "服务器：AWS 备用",
+      awsHint: "Mac 已离线。最近 15 分钟内的消息可能缺失。",
+    },
     chip: {
       ready: "你的电脑：在线",
       offline: "你的电脑：离线",

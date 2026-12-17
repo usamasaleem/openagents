@@ -418,6 +418,12 @@ export const muzmeshMessagesEnUS = {
       offline: "Your computer is offline",
       attention: "Your computer needs attention",
     },
+    server: {
+      mac: "Server: Mac",
+      macHint: "The workspace is running on the Mac.",
+      aws: "Server: AWS backup",
+      awsHint: "The Mac is offline. Up to 15 minutes of recent messages may be missing.",
+    },
     chip: {
       ready: "Your computer: online",
       offline: "Your computer: offline",
