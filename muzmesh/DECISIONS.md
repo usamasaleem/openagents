@@ -2,6 +2,14 @@
 
 Short records of architecture decisions: what was decided, why, and what would change it. Newest first. Status is one of: built, boundary (the seam exists, the system does not), rejected.
 
+## D4. Stable team environment: native launchd on this Mac, not Docker; token access for now (2026-12-17)
+
+**Decided.** The team environment runs natively under `launchd` (Postgres 16, uvicorn, `next start`, Caddy) from immutable git-built releases, driven by `muzmesh/ops/muzmesh-ctl`. Docker isn't installed here and a VM adds memory and file-sync cost on a laptop. Upstream's Compose files are untouched and read the same environment variables, so a container host stays possible. One origin (Caddy) with the frontend built for `/wsapi` means the public URL can change (tunnel, later cloud) without a rebuild.
+
+**Not solved: per-person identity.** Sign-in and email invites are built on Firebase (`IDENTITY_MODE` standalone has no login). Malik and Muzamil can join with the workspace token and connect their own AI accounts, but they appear as "Guest" and the token grants workspace-level access. Trigger to fix it: the first time the token is shared beyond the two named people, or before the tunnel goes live. Options, in order of preference: a Cloudflare Access policy at the edge plus a small local identity extension that trusts its signed header; or a self-hosted OIDC provider. Decide this before enabling the tunnel.
+
+**Also open.** Reboot before login doesn't start the services (LaunchAgents). Backups are on the same disk until copied elsewhere. The swap interrupts for about 2.6s; two-slot blue/green would make it zero but isn't justified yet.
+
 ## D3. Long-term acceleration: boundaries now, systems when justified (2026-12-17)
 
 **Goal.** Routine customizations should eventually need configuration or a natural-language request, not edits to the OpenAgents core. **Decision.** None of the advanced systems is built yet. For each one, the seam it needs already exists or is named below, together with the rule that keeps it open and the measured trigger that justifies building it. Build one only when its trigger fires, and record it here.

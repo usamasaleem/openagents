@@ -13,6 +13,10 @@ workspace/scripts/dev.sh backend    # or: frontend
 - Stop with **Ctrl-C** (or `kill -TERM` on the script). The script passes SIGINT to Next so the Turbopack cache is saved. `kill -9` loses it, and the next start compiles from cold (about 7.8s instead of about 1.3s).
 - `make dev` (Docker) still works and is unchanged, except the backend image now installs deps with uv and a BuildKit cache.
 
+## Run the stable environment
+
+`muzmesh start`, `muzmesh update`, `muzmesh status`: see DEPLOYMENT.md. Dev (above) and stable use different ports and databases and can run together.
+
 ## Test
 
 ```sh

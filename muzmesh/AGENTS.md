@@ -9,6 +9,7 @@ Read before exploring unrelated code. The upstream rules in `/AGENTS.md` and `wo
 5. `DEVELOPMENT.md`: start the app and run only the affected tests.
 6. `UPSTREAM.md`: how to merge official updates without losing custom work.
 7. `BENCHMARKS.md`: measured numbers and the largest remaining bottleneck.
-8. `DECISIONS.md`: why things are the way they are, and when each deferred capability should be built.
+8. `DEPLOYMENT.md`: the stable team environment and its commands.
+9. `DECISIONS.md`: why things are the way they are, and when each deferred capability should be built.
 
 Work on branches off `muzmesh/workspace`. Push to `fork`, never `origin`. No production deploys, data migrations or destructive Git operations without the user's approval.

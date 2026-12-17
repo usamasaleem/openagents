@@ -37,6 +37,16 @@ Measured on 2026-12-17 on the main dev Mac (Apple Silicon, macOS 27, Node 22.22,
 | Regression gate / connector selector overhead | 0.05s / 0.13s | |
 | Finding a regression in a run | manual diff of ~40 known failures → **automatic** | D1: exits 1 only on new failures |
 
+## Stable environment (Phase 3)
+
+| Step | Time |
+|---|---|
+| First install: Postgres init, migrations 001-110 on a fresh database | under 2s for migrations |
+| `muzmesh update` build of a new release (uv + npm ci + next build, warm caches) | 49s total, old release keeps serving |
+| Swap interruption (symlink flip + restart + health) | about 2.6s; `rollback` 2s |
+| Crash recovery (`kill -9` of each service) | restarted in about 1s |
+| Backup of a fresh database | 232 KB, under 1s |
+
 **Largest remaining bottleneck: connector wall clock.** Two upstream tests wait on real timers: `kimi.test.js` "KimiAdapter idle watchdog" (27s) and `opencode-create-model.test.js` (21s, spawns `agn create`). Any change that selects either one costs at least that long. The fix is fake timers in those upstream tests. Send it upstream rather than diverging (UPSTREAM.md). Next after that is the frontend registry hub (13s `related` runs).
 
 ## Test baseline (pre-existing failures, not caused by Phase 1)
