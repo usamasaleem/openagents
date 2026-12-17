@@ -22,6 +22,7 @@ const { execSync } = require('child_process');
 const { spawn } = require('../wsl');
 
 const BaseAdapter = require('./base');
+const { ClaudeCommandProvider, interceptClaudeFrame, failPending } = require('../runtime-commands/providers/claude');
 const { formatAttachmentsForPrompt, SESSION_DEFAULT_RE, generateSessionTitle, stripCliNoise, CREDIT_EXHAUSTED, REGION_BLOCKED } = require('./utils');
 const { buildClaudeSystemPrompt, buildClaudeSkillMd, buildPinnedSections, workspaceSkillName } = require('./workspace-prompt');
 const { pinnedFingerprint, sampleRecap } = require('./decision-log');
@@ -535,6 +536,11 @@ class ClaudeAdapter extends BaseAdapter {
     return true;
   }
 
+  /** Runtime commands over the CLI's stream-json control protocol. */
+  runtimeCommandProvider() {
+    return new ClaudeCommandProvider(this);
+  }
+
   _buildClaudeCmd(prompt, channelName, { skipResume = false, browserEnabled = false, glossary = null } = {}) {
     const claudeBin = this._findClaudeBinary();
     if (!claudeBin) {
@@ -563,8 +569,14 @@ class ClaudeAdapter extends BaseAdapter {
 
     cmd.push('--append-system-prompt', systemPrompt);
     // Workspace-picked model (agent profile panel). Absent = CLI's own default.
-    if (this.workspaceModel) {
-      cmd.push('--model', this.workspaceModel);
+    // A /model or /effort choice for this thread (runtime-commands) wins.
+    const threadModel = this.runtimeOverride(channelName, 'model') || this.workspaceModel;
+    if (threadModel) {
+      cmd.push('--model', threadModel);
+    }
+    const threadEffort = this.runtimeOverride(channelName, 'effort');
+    if (threadEffort) {
+      cmd.push('--effort', threadEffort);
     }
     const disallowedTools = ['AskUserQuestion', 'CronCreate', 'CronDelete', 'CronList', 'ScheduleWakeup'];
     if (runMode === 'guest') {
@@ -1192,6 +1204,9 @@ class ClaudeAdapter extends BaseAdapter {
         let event;
         try { event = JSON.parse(line); } catch { continue; }
         if (!event) continue;
+        // Control answers and a runtime command's own output (runtime-commands)
+        // are not part of any turn.
+        if (interceptClaudeFrame(pp, event)) continue;
         if (event.type !== 'rate_limit_event') checkNextFrame?.(event);
         const blocks = event.message?.content;
         const singleText = event.type === 'assistant' && blocks?.length === 1
@@ -1203,6 +1218,7 @@ class ClaudeAdapter extends BaseAdapter {
 
     proc.on('exit', (code) => {
       this._log(`Persistent process exited: channel=${channel} code=${code}`);
+      failPending(pp, 'Claude Code exited');
       const tail = this._stderrTail(pp);
       if (tail) this._log(`stderr: ${tail}`);
       pp.alive = false;
@@ -1746,7 +1762,7 @@ class ClaudeAdapter extends BaseAdapter {
 
     // When starting without a session (no --resume), prepend channel
     // history so the fresh CLI has conversation context.
-    if (!this._channelSessions[msgChannel]) {
+    if (!this._channelSessions[msgChannel] && !msg.runtimeCommand) {
       try {
         const recap = await this._buildChannelRecap(msgChannel, recapExclude, msg);
         if (recap) effectiveContent = `${recap}\n\n---\n\n${content}`;
@@ -1758,8 +1774,9 @@ class ClaudeAdapter extends BaseAdapter {
 
       if (attempt > 0) {
         await this._killPersistentProc(msgChannel);
-        // Rebuild recap for retry without resume
-        try {
+        // Rebuild recap for retry without resume (never for a runtime command,
+        // which the CLI's own dispatcher must see verbatim)
+        if (!msg.runtimeCommand) try {
           const recap = await this._buildChannelRecap(msgChannel, recapExclude, msg);
           if (recap) effectiveContent = `${recap}\n\n---\n\n${content}`;
         } catch {}

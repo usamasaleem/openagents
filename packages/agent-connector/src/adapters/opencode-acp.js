@@ -43,6 +43,7 @@ const { buildOpenCodeSystemPrompt } = require('./workspace-prompt');
 const { rememberWorkspaceSessions } = require('../session-origins');
 const { descendantsOf, parseProcessTable } = require('./qoder-runtime');
 const { truncate } = require('./kiro-runtime');
+const { noteSessionUpdate } = require('../runtime-commands/providers/opencode-acp');
 const {
   OPENCODE_V2_VERIFIED_VERSION,
   ACP_PROTOCOL_VERSION,
@@ -184,10 +185,10 @@ class OpenCodeAcpRunner {
     return toAcpMcpServer(WORKSPACE_MCP_NAME, { command: process.execPath, args, env });
   }
 
-  /** The model this agent asks for: the workspace's pick, then its own settings. */
-  _wantedModel() {
+  /** The model this agent asks for: the thread's /model, the workspace's pick, then its own settings. */
+  _wantedModel(channel) {
     const a = this.a;
-    return String(a.workspaceModel || '').trim() || a._resolveModel();
+    return String((channel && a.runtimeOverride(channel, 'model')) || a.workspaceModel || '').trim() || a._resolveModel();
   }
 
   /** Recent channel chat, to seed a fresh session (a resumed one has it). */
@@ -256,7 +257,7 @@ class OpenCodeAcpRunner {
     // .opencode/opencode.json, which 2.x reads as 1.x does.
     a._ensureCustomProviderConfig(cwd);
 
-    const wanted = this._wantedModel();
+    const wanted = this._wantedModel(channel);
     const secrets = a._knownSecrets();
     const env = this._env();
     const mcpServers = mcp ? [this._workspaceMcpServer(channel)] : [];
@@ -281,10 +282,17 @@ class OpenCodeAcpRunner {
     for (let attempt = 0; attempt < 2; attempt++) {
       const resumable = attempt === 0 && !fresh ? this._resumable(channel, cwd) : null;
       const blocks = [];
-      if (!resumable || resumable.briefing !== briefingHash) {
+      // A runtime command (runtime-commands) is the prompt's only block, so
+      // OpenCode's own command dispatch sees `/name args`.
+      const verbatim = Boolean(msg.runtimeCommand);
+      // After /clear the new session starts with no recap of the old one.
+      const cleared = this._clearedChannels && this._clearedChannels.delete(channel);
+      if (verbatim) {
+        // nothing but the command
+      } else if (!resumable || resumable.briefing !== briefingHash) {
         blocks.push({ type: 'text', text: `<openagents_workspace_briefing>\n${briefing}\n</openagents_workspace_briefing>` });
       }
-      if (!resumable) {
+      if (!resumable && !verbatim && !cleared) {
         a._ensureWorkspaceSkill(channel);
         const seed = a._seedTranscript(channel, {
           known: this._sessions,
@@ -300,7 +308,7 @@ class OpenCodeAcpRunner {
 
       const run = await this._runTurn({
         channel, bin, cwd, env, resumeId: resumable ? resumable.sessionId : null,
-        mcpServers, blocks, secrets, wanted,
+        mcpServers, blocks, secrets, wanted, effort: a.runtimeOverride(channel, 'effort'),
       });
 
       if (run.staleSession) {
@@ -417,7 +425,7 @@ class OpenCodeAcpRunner {
    *   userStopped, staleSession, modelMissing, error, providerError, stderr,
    *   watchdog, spawnError, exitCode }
    */
-  async _runTurn({ channel, bin, cwd, env, resumeId, mcpServers, blocks, secrets, wanted }) {
+  async _runTurn({ channel, bin, cwd, env, resumeId, mcpServers, blocks, secrets, wanted, effort = null }) {
     const a = this.a;
     if (a._stoppedBeforeStart(channel)) return { userStopped: true };
 
@@ -478,6 +486,8 @@ class OpenCodeAcpRunner {
     let lastFrameAt = Date.now();
     const onNotification = (method, params) => {
       if (method !== 'session/update' || replaying) return;
+      // What OpenCode advertises and measures, for /help and /context.
+      noteSessionUpdate(a, channel, params);
       const ev = interpretUpdate(params, secrets, toolNames);
       switch (ev.kind) {
         case 'message':
@@ -632,6 +642,13 @@ class OpenCodeAcpRunner {
         }
       } else if (!choice.value && current) {
         a._log(`No model configured for this agent — OpenCode runs its default (${current.currentValue})`);
+      }
+      // A /effort choice for this thread (runtime-commands), when the model
+      // has that level: OpenCode's `effort` option (category thought_level).
+      const effortOption = configOption(options, 'effort');
+      const effortValues = effortOption && Array.isArray(effortOption.options) ? effortOption.options.map((o) => o && o.value) : [];
+      if (effort && effortValues.includes(effort) && effortOption.currentValue !== effort) {
+        await client.request('session/set_config_option', { sessionId, configId: 'effort', value: effort }, hs);
       }
       // Plan mode is OpenCode's own read-only `plan` agent.
       const modeOption = configOption(options, 'mode');
