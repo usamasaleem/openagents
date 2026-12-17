@@ -24,7 +24,7 @@ How the system fits together, and how Muzmesh customisations attach to it. File 
 
 ## Extension model
 
-Built (Phase 2 M2): nav items and views, settings sections, backend routes. The rest of the table is still planned, and each piece gets built with its first real feature.
+Built: nav items and views, settings sections, backend routes (M2); agent model fields, `modelFields` (M3). The rest of the table is still planned, and each piece gets built with its first real feature.
 
 The plan is a few small registries at the places we customise most, instead of a plugin framework. Each upstream file gets at most a one-line hook that reads a registry. Muzmesh code lives in its own folders.
 
@@ -33,7 +33,7 @@ The plan is a few small registries at the places we customise most, instead of a
 | Sidebar / rail / mobile nav items + views | `layout/nav-main.tsx`, `nav-rail.tsx`, `mobile-header.tsx`, `wrapper.tsx`, `ViewMode` | `frontend/muzmesh/nav.ts` |
 | Settings sections | `settings/settings-nav.tsx` (`SETTINGS_GROUPS`) + a catch-all settings route | `frontend/muzmesh/settings.ts` |
 | Composer quick controls (model, effort, usage) | `chat/chat-input.tsx` | `frontend/muzmesh/composer.ts` |
-| Agent profile cards | agent profile page | `frontend/muzmesh/agent-cards.ts` |
+| Agent model fields (built) | `agents/agent-profile-model-card.tsx`, `use-agent-model-options.ts` | registry `modelFields`, glue in `frontend/muzmesh/model-fields.tsx` |
 | Dashboard widgets | new Muzmesh home view (no upstream edit) | `frontend/muzmesh/widgets.ts` |
 | i18n strings | `lib/i18n/messages/*` | merged from `frontend/muzmesh/messages/*` |
 | Backend routes | `app/main.py` (before `install_static_route_index`) | `backend/app/muzmesh/__init__.py` → `register(app)` |

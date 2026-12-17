@@ -17,7 +17,7 @@ function subscribeLang(onChange: () => void) {
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   return () => observer.disconnect();
 }
-function useLocale(): string {
+export function useLocale(): string {
   return useSyncExternalStore(subscribeLang, () => document.documentElement.lang || 'en-US', () => 'en-US');
 }
 

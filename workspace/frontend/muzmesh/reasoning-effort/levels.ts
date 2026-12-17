@@ -1,4 +1,4 @@
-import type { AgentCatalogModel } from './types';
+import type { AgentCatalogModel } from '@/lib/types';
 
 /**
  * The reasoning effort levels to offer for `modelId`, from what the agent's

@@ -4,7 +4,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 
 | Change | Files | Branch / status |
 |---|---|---|
-| Per-agent reasoning effort | migration `109_member_reasoning_effort`, `models.py`, `routers/workspaces.py`, `routers/network.py`, connector adapters, `agent-profile-model-card.tsx`, `lib/reasoning-effort.ts` | In `muzmesh/workspace` (from `feat/agent-reasoning-effort`, commit 46864de1c) |
+| Per-agent reasoning effort | UI: `frontend/muzmesh/reasoning-effort/*` (extension, own en-US/zh-CN strings). Upstream: migration `109_member_reasoning_effort`, `models.py`, `routers/workspaces.py`, `routers/network.py`, `lib/api.ts`, `lib/types.ts`, connector adapters | In `muzmesh/workspace` (from `feat/agent-reasoning-effort`, 46864de1c; UI moved onto the extension in Phase 2 M3) |
 | Native dev loop | `workspace/scripts/dev.sh`, `workspace/scripts/test-affected.sh`, `workspace/backend/requirements-dev.txt` | `muzmesh/workspace` (new files only) |
 | Docker dev backend uses uv + cache mount | `workspace/backend/backend.Dockerfile` | `muzmesh/workspace` (small edit; dev image only, production Dockerfile untouched) |
 | Muzmesh docs | `muzmesh/*` | `muzmesh/workspace` (new folder) |
@@ -26,6 +26,8 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/layout/app-header.tsx` | `extensionTitle ?? t(VIEW_TITLE_KEYS[viewMode])` |
 | `frontend/components/settings/settings-nav.tsx` | extension sections merged into the Personal/Workspace groups; optional `label` on `Section` |
 | `frontend/components/settings/admin-context.tsx` | `canAccessSettingsSection` allows `access: 'member'` extension sections |
+| `frontend/components/agents/agent-profile-model-card.tsx` | `<ModelFieldExtensions m={m} />` under the model picker |
+| `frontend/components/agents/use-agent-model-options.ts` | `...modelChangeExtras(...)` in the model PATCH; returns `agent, refreshWorkspace` |
 | `frontend/desktop/app.tsx` | `settingsRoute('/:workspaceId/settings/:section', ...)` after every core section |
 
 ## Work in progress, preserved but not merged
@@ -37,3 +39,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | Reasoning effort rebased on newer develop (uncommitted) | `~/openagents-dev/openagents-today`, `local/effort-today` | `checkpoint/2026-12-17/effort-today` |
 
 The checkpoint branches are commit snapshots that include untracked files. The working trees were left exactly as they were.
+
+## Why some reasoning-effort code stays in upstream files
+
+The server and connector parts ride OpenAgents' existing model path: the `workspace_members` row, `PATCH /members/{name}`, the `model.set` control event and the CLI adapters. Moving them out would duplicate that path, which costs more on every upstream merge than the few lines it saves. The UI is fully in the extension.

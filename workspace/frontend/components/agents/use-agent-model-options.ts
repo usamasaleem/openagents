@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { curatedModelsFitEndpoint } from '@/lib/model-picker';
-import { effortLevelsFor } from '@/lib/reasoning-effort';
+import { modelChangeExtras } from '@/muzmesh/model-fields';
 import type { CloudAgentConfig, AgentCatalogModel, NodeCommand, WorkspaceAgent, WorkspaceNode } from '@/lib/types';
 
 /**
@@ -185,10 +185,7 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
         const configs = await workspaceApi.listCloudAgents();
         setCloudConfig(configs.find((c) => c.agentName === agent.agentName) || null);
       } else {
-        // An effort the new model does not take is cleared in the same save.
-        const dropEffort = agent.reasoningEffort
-          && !effortLevelsFor(accountModels, value).includes(agent.reasoningEffort);
-        await workspaceApi.updateMember(agent.agentName, { model: value, ...(dropEffort && { reasoning_effort: '' }) });
+        await workspaceApi.updateMember(agent.agentName, { model: value, ...modelChangeExtras(agent, accountModels, value) }); // Muzmesh
         await refreshWorkspace();
       }
       toast.success(t('agents.modelSaved'));
@@ -199,29 +196,8 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
     }
   }, [agent, isCloud, accountModels, refreshWorkspace, t]);
 
-  const currentEffort = agent?.reasoningEffort || '';
-  const effortLevels = effortLevelsFor(accountModels, currentModel);
-  // Offered only when both ends support it: the server returns the field, and
-  // the agent's launcher reports levels for at least one of its CLI's models.
-  const effortApplies = !isCloud && modelApplies && agent?.reasoningEffort !== undefined
-    && Boolean(accountModels?.some((m) => m.efforts?.length));
-
-  const handleEffortChange = useCallback(async (value: string) => {
-    if (!agent) return;
-    setSavingModel(true);
-    try {
-      await workspaceApi.updateMember(agent.agentName, { reasoning_effort: value });
-      await refreshWorkspace();
-      toast.success(t('agents.effortSaved'));
-    } catch {
-      toast.error(t('agents.effortSaveFailed'));
-    } finally {
-      setSavingModel(false);
-    }
-  }, [agent, refreshWorkspace, t]);
-
   return {
-    currentEffort, effortLevels, effortApplies, handleEffortChange,
+    agent, refreshWorkspace, // Muzmesh: model field extensions
     isCloud, cloudConfig, currentModel, modelDraft, setModelDraft, pickerOptions, modelLoading, typeModel,
     savingModel, modelApplies, endpointHost, catalogFits, liveModels, liveLoading, liveError,
     accountModels, setManualEntry, modelLoadError, reload: () => setModelReload((value) => value + 1),

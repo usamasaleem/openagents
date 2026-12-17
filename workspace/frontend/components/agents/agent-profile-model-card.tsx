@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ProfileSection } from './agent-profile-section';
 import type { AgentModelOptions } from './use-agent-model-options';
+import { ModelFieldExtensions } from '@/muzmesh/model-fields';
 
 /** "Provider default", as a value a Select can hold. See NO_AGENT elsewhere. */
 const DEFAULT_MODEL = '__default__';
@@ -24,60 +25,6 @@ function ModelSection({ busy, children }: { busy?: boolean; children: ReactNode 
     <ProfileSection title={t('agents.fieldModel')} action={busy && <Spinner className="text-muted-foreground" />}>
       <div className="flex flex-col gap-2">{children}</div>
     </ProfileSection>
-  );
-}
-
-const EFFORT_KEYS = {
-  minimal: 'agents.effortMinimal',
-  low: 'agents.effortLow',
-  medium: 'agents.effortMedium',
-  high: 'agents.effortHigh',
-  xhigh: 'agents.effortXhigh',
-  max: 'agents.effortMax',
-  ultra: 'agents.effortUltra',
-  persistent: 'agents.effortPersistent',
-} as const;
-
-/** Reasoning effort, under the model it belongs to, and what the next reply runs on. */
-function EffortField({ m }: { m: AgentModelOptions }) {
-  const t = useT();
-  const { currentModel, currentEffort, effortLevels, pickerOptions } = m;
-  // A level the CLI has not heard of yet is shown by its own name.
-  const label = (level: string) => (level in EFFORT_KEYS ? t(EFFORT_KEYS[level as keyof typeof EFFORT_KEYS]) : level);
-  // A saved level the list lacks stays listed, as an unlisted model does.
-  const options = currentEffort && !effortLevels.includes(currentEffort)
-    ? [currentEffort, ...effortLevels]
-    : effortLevels;
-  const model = currentModel
-    ? pickerOptions?.find((o) => o.id === currentModel)?.label || currentModel
-    : pickerOptions?.find((o) => o.cliDefault)?.label || t('agents.effortDefaultModel');
-  return (
-    <>
-      <span className="pt-1 text-xs font-medium text-foreground/80">{t('agents.fieldEffort')}</span>
-      <Select
-        value={currentEffort || DEFAULT_MODEL}
-        onValueChange={(v) => void m.handleEffortChange(v === DEFAULT_MODEL ? '' : v)}
-        disabled={m.savingModel || options.length === 0}
-      >
-        <SelectTrigger className="w-full" aria-label={t('agents.fieldEffort')}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem value={DEFAULT_MODEL}>{t('agents.effortDefault')}</SelectItem>
-            {options.map((level) => (
-              <SelectItem key={level} value={level}>{label(level)}</SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      {options.length === 0 && <p className={HINT}>{t('agents.effortUnsupported')}</p>}
-      <p className={HINT} data-effective-model>
-        {currentEffort
-          ? t('agents.effortEffective', { model, effort: label(currentEffort) })
-          : t('agents.effortEffectiveDefault', { model })}
-      </p>
-    </>
   );
 }
 
@@ -187,7 +134,7 @@ export function ModelCard({ m }: { m: AgentModelOptions }) {
           </SelectContent>
         </Select>
       )}
-      {m.effortApplies && !modelLoading && <EffortField m={m} />}
+      {!modelLoading && <ModelFieldExtensions m={m} />}{/* Muzmesh */}
       {modelApplies && !catalogFits && endpointHost && (
         <p className={HINT}>
           {liveLoading

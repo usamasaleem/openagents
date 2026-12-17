@@ -7,6 +7,8 @@
  */
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import type { AgentModelOptions } from '@/components/agents/use-agent-model-options';
+import type { AgentCatalogModel, WorkspaceAgent } from '@/lib/types';
 
 /** Extension views live beside the core `ViewMode`s under an `ext:` prefix. */
 export type ExtensionViewMode = `ext:${string}`;
@@ -35,10 +37,19 @@ export interface SettingsExtension {
   access: 'member' | 'admin';
 }
 
+/** A field under Model in an agent's settings (agent-profile-model-card.tsx). */
+export interface ModelFieldExtension {
+  id: string;
+  component: ComponentType<{ m: AgentModelOptions }>;
+  /** Extra member fields to send in the same PATCH when the model changes. */
+  onModelChange?: (agent: WorkspaceAgent, models: AgentCatalogModel[] | null, modelId: string) => Record<string, string>;
+}
+
 export interface MuzmeshExtension {
   id: string;
   views?: ViewExtension[];
   settings?: SettingsExtension[];
+  modelFields?: ModelFieldExtension[];
 }
 
 /** Core settings slugs (app/[workspaceId]/settings/*). Extensions may not reuse them. */
@@ -83,10 +94,12 @@ export function createRegistry(extensions: MuzmeshExtension[]) {
   validateExtensions(extensions);
   const views = extensions.flatMap((ext) => ext.views ?? []);
   const settings = extensions.flatMap((ext) => ext.settings ?? []);
+  const modelFields = extensions.flatMap((ext) => ext.modelFields ?? []);
   return {
     extensionIds: extensions.map((ext) => ext.id),
     views,
     settings,
+    modelFields,
     findView: (mode: string) =>
       isExtensionViewMode(mode) ? views.find((view) => viewModeFor(view.id) === mode) : undefined,
     findSettings: (slug: string) => settings.find((section) => section.slug === slug),

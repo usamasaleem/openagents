@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effortLevelsFor } from './reasoning-effort';
+import { effortLevelsFor } from './levels';
 
 const codex = [
   { id: 'sol', label: 'Sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] },
