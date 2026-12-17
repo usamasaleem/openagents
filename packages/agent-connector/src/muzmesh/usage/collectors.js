@@ -431,13 +431,23 @@ function collectCodex({ env = process.env, now = Date.now(), live = null, home =
     let lastOccurredAt = null;
     let sessionStartedAt = null;
     const pending = [];
-    const pushRate = (rl) => {
+    const pushRate = (rl, seenAt) => {
       if (!rl || typeof rl !== 'object') return;
       latestRateLimitSeen = true;
       const wins = codexRateWindows(rl);
       for (const w of wins) {
+        // A newer window (later reset) always wins. Readings of the same window (resets within a
+        // minute of each other) are ordered by when they were seen, not by file order: an older
+        // session's lower percentage must never replace a newer one.
+        const seenMs = Date.parse(seenAt) || 0;
         const existing = windowsByKey.get(w.key);
-        if (!existing || (w.resetsAt || 0) >= (existing.resetsAt || 0)) windowsByKey.set(w.key, w);
+        const resets = w.resetsAt || 0;
+        const had = existing ? (existing.resetsAt || 0) : 0;
+        const newerWindow = resets > had + 60;
+        const sameWindow = Math.abs(resets - had) <= 60;
+        if (!existing || newerWindow || (sameWindow && seenMs >= (existing._seenMs || 0))) {
+          windowsByKey.set(w.key, Object.assign({}, w, { _seenMs: seenMs }));
+        }
       }
       if (rl.plan_type || rl.planType) planType = safeLabel(rl.plan_type || rl.planType, planType, 40);
       if (rl.credits && typeof rl.credits === 'object') {
@@ -467,7 +477,7 @@ function collectCodex({ env = process.env, now = Date.now(), live = null, home =
       } else if (type === 'event_msg' && payload.type === 'token_count') {
         const occurredAt = toIso(entry.timestamp) || new Date(now).toISOString();
         lastOccurredAt = occurredAt;
-        pushRate(payload.rate_limits || (payload.info && payload.info.rate_limits) || null);
+        pushRate(payload.rate_limits || (payload.info && payload.info.rate_limits) || null, occurredAt);
         const info = payload.info && typeof payload.info === 'object' ? payload.info : null;
         if (!info) continue;
         const total = info.total_token_usage && typeof info.total_token_usage === 'object' ? info.total_token_usage : null;
@@ -603,7 +613,7 @@ function collectCodex({ env = process.env, now = Date.now(), live = null, home =
     context: latestContext,
     observedAt: toIso(liveSessionState.observedAt) || latestObservedAt || new Date(now).toISOString(),
   } : null;
-  const windows = Array.from(windowsByKey.values());
+  const windows = Array.from(windowsByKey.values()).map(({ _seenMs, ...w }) => w);
   const hasAuth = !!(auth || apiKey);
   const health = hasAuth ? { status: 'connected' } : { status: 'unavailable', errorCode: 'not_exposed' };
   const accounts = [{

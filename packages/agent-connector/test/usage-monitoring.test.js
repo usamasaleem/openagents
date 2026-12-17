@@ -252,3 +252,27 @@ test('account fingerprints are one-way, stable and scoped to the provider', () =
   assert.match(k, /^[0-9a-f]{32}$/);
   assert.notEqual(k, fingerprint('claude', 'sk-test-not-a-real-key'));
 });
+
+test('codex 5h and weekly readings: the newest reading of a window wins, whatever file order', () => {
+  const home = tempHome();
+  const auth = JSON.stringify({ OPENAI_API_KEY: null, tokens: { id_token: 'x.y.z', access_token: 'a' } });
+  writeFile(path.join(home, '.codex', 'auth.json'), auth);
+  const rec = (ts, five, week, resetsFive) => JSON.stringify({
+    type: 'event_msg', timestamp: ts,
+    payload: { type: 'token_count', rate_limits: {
+      primary: { used_percent: five, window_minutes: 300, resets_at: resetsFive },
+      secondary: { used_percent: week, window_minutes: 10080, resets_at: 1798140097 },
+    } },
+  });
+  const session = (lines) => lines.join('\n') + '\n';
+  // The newer session sorts first, the older one last: file order must not decide.
+  writeFile(path.join(home, '.codex', 'sessions', '2026', '12', '17', 'rollout-b-new.jsonl'),
+    session([rec('2026-12-17T20:55:21.000Z', 100, 16, 1797553297)]));
+  writeFile(path.join(home, '.codex', 'sessions', '2026', '12', '17', 'rollout-z-old.jsonl'),
+    session([rec('2026-12-17T20:30:00.000Z', 3, 1, 1797553298)]));
+  const acct = collectCodex({ env: { HOME: home }, now: Date.parse('2026-12-17T21:00:00Z'), home }).accounts[0];
+  const five = acct.snapshot.windows.find((w) => w.key === 'five_hour');
+  const week = acct.snapshot.windows.find((w) => w.key === 'seven_day');
+  assert.equal(five.usedPercent, 100);
+  assert.equal(week.usedPercent, 16);
+});
