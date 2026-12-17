@@ -393,3 +393,32 @@ def test_agent_widget_never_falls_back_to_other_accounts(client, workspace, db, 
     assert len(unscoped["accounts"]) == 1
     scoped = client.get(f"/v1/usage/widget?network={workspace['id']}&agent=some-agent", headers=_bearer("mia", workspace)).json()["data"]
     assert scoped["accounts"] == []
+
+
+def test_windows_merge_newest_wins_and_expired_are_dropped():
+    from datetime import datetime, timedelta, timezone
+    from app.muzmesh.usage.service import merge_windows
+    now = datetime.now(timezone.utc)
+    t = lambda m: (now - timedelta(minutes=m)).isoformat()
+    future = int(now.timestamp()) + 3600
+    old = [{"key": "seven_day", "usedPercent": 40.0, "resetsAt": future, "observedAt": t(30)},
+           {"key": "five_hour", "usedPercent": 90.0, "resetsAt": int(now.timestamp()) - 5, "observedAt": t(60)}]
+    new = [{"key": "seven_day", "usedPercent": 41.0, "resetsAt": future, "observedAt": t(2)}]
+    merged = {w["key"]: w for w in merge_windows(old, new, now - timedelta(minutes=30), now, now)}
+    assert merged["seven_day"]["usedPercent"] == 41.0       # the fresher report
+    assert "five_hour" not in merged                         # its reset has passed
+    # a computer with older data cannot overwrite a newer number
+    stale = [{"key": "seven_day", "usedPercent": 10.0, "resetsAt": future, "observedAt": t(90)}]
+    kept = merge_windows(new, stale, now, now - timedelta(minutes=90), now)
+    assert kept[0]["usedPercent"] == 41.0
+
+
+def test_older_report_from_another_computer_does_not_replace_the_newer_snapshot(client, workspace, db, people, no_push):
+    _node(db, workspace)
+    newer = _snapshot_payload(used=42.0)
+    assert _ingest(client, newer).status_code == 200
+    older = _snapshot_payload(used=None)                      # another computer: no limits, older clock
+    older["accounts"][0]["snapshot"]["observedAt"] = int(time.time() * 1000) - 3_600_000
+    assert _ingest(client, older).status_code == 200
+    acct = client.get(f"/v1/usage/overview?network={workspace['id']}", headers=_bearer("mia", workspace)).json()["data"]["accounts"][0]
+    assert [w["usedPercent"] for w in acct["windows"]] == [42.0]

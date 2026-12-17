@@ -16,6 +16,8 @@ export interface UsageWindow {
   resetsAtMs: number | null;
   resetsInSeconds: number | null;
   windowMinutes: number | null;
+  /** When the provider last reported this window; older than a few minutes means a held value, not a live one. */
+  observedAt?: string | null;
   usedUsd: number | null;
   limitUsd: number | null;
   limitRemainingUsd: number | null;

@@ -78,6 +78,9 @@ export function QuotaWindowBar({ win, now }: { win: UsageWindow; now: number }) 
           <span className="tabular-nums">{formatUsd(win.usedUsd)} / {formatUsd(win.limitUsd)}</span>
         )}
         <span className="text-[10px] uppercase tracking-wide text-muted-foreground/70">{t('usage.providerReportedTag')}</span>
+        {win.observedAt && now - Date.parse(win.observedAt) > 10 * 60_000 && (
+          <span className="text-[10px] text-muted-foreground/70">{t('usage.asOf', { time: relativeTime(win.observedAt, now) })}</span>
+        )}
       </div>
     </div>
   );

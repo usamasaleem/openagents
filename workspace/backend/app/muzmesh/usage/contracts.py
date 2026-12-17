@@ -146,6 +146,7 @@ def normalize_window(raw: Any) -> Optional[dict]:
         "limitUsd": _clean_float(raw.get("limitUsd"), lo=0),
         "limitRemainingUsd": _clean_float(raw.get("limitRemainingUsd"), lo=0),
         "period": _clean_text(raw.get("period"), 20),
+        "observedAt": iso(parse_dt(raw.get("observedAt"))),   # when the provider last reported this window
         "source": "provider",
     }
     # A window with no actual number is not a metric.

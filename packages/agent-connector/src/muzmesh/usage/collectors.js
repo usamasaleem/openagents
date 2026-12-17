@@ -218,6 +218,12 @@ function collectClaude({ env = process.env, now = Date.now(), live = null, home 
       });
     }
   }
+  // Claude Code's own statusLine hook (claude-statusline.js): real percentages, newer than the stream's.
+  const hook = require('./claude-statusline').readWindows({ env, nowMs: now });
+  for (const w of hook) {
+    const i = windows.findIndex((x) => x.key === w.key);
+    if (i >= 0) windows[i] = w; else windows.push(w);
+  }
   const events = [];
   const projectsDir = path.join(claudeDir, 'projects');
   const files = walkFiles(projectsDir, { sinceMs, maxFiles: MAX_FILES });

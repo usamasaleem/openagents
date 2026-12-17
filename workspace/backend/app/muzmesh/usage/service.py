@@ -225,6 +225,27 @@ def _snapshot_meaningfully_differs(old_payload: dict, new_payload: dict) -> bool
     return old_clean != new_clean
 
 
+def _win_seen(win: dict, fallback: Optional[datetime]) -> Optional[datetime]:
+    return parse_dt(win.get("observedAt")) or fallback
+
+
+def merge_windows(old: list, new: list, old_seen: Optional[datetime], new_seen: Optional[datetime], now: datetime) -> list:
+    """One window per key from every device that reports this account: the most recently observed wins,
+    so a computer with older or no data never hides a fresher number. Windows past their reset are dropped."""
+    best: dict[str, dict] = {}
+    for win, fallback in [(w, old_seen) for w in (old or [])] + [(w, new_seen) for w in (new or [])]:
+        if not isinstance(win, dict) or not win.get("key"):
+            continue
+        reset = win.get("resetsAt")
+        if isinstance(reset, (int, float)) and not isinstance(reset, bool) and reset < 10_000_000_000 and reset <= now.timestamp():
+            continue
+        cur = best.get(win["key"])
+        seen, cur_seen = _win_seen(win, fallback), (_win_seen(cur, None) if cur else None)
+        if cur is None or (seen and (cur_seen is None or aware(seen) >= aware(cur_seen))):
+            best[win["key"]] = win
+    return list(best.values())
+
+
 def record_snapshot(
     db: Session,
     account: UsageAccount,
@@ -249,6 +270,14 @@ def record_snapshot(
     ).scalar_one_or_none()
     previous_payload = (snap.payload or {}) if snap else {}
     now = now_utc()
+    if snap is not None:
+        old_seen = aware(snap.observed_at)
+        payload["windows"] = merge_windows(previous_payload.get("windows") or [], payload.get("windows") or [], old_seen, aware(observed), now)
+        if old_seen and aware(observed) < old_seen:
+            # An older report from another computer: keep the newer snapshot, only merge the windows above.
+            snap.payload = {**previous_payload, "windows": payload["windows"]}
+            account.updated_at = now
+            return snap
     if snap is None:
         snap = UsageProviderSnapshot(
             account_id=account.id,
@@ -929,6 +958,7 @@ def serialize_account(
             "resetsAtMs": int(resets_at) * 1000 if isinstance(resets_at, (int, float)) and not isinstance(resets_at, bool) and resets_at < 10_000_000_000 else reset_iso and int(parse_dt(resets_at).timestamp() * 1000),
             "resetsInSeconds": reset_in,
             "windowMinutes": win.get("windowMinutes"),
+            "observedAt": win.get("observedAt"),
             "usedUsd": win.get("usedUsd"),
             "limitUsd": win.get("limitUsd"),
             "limitRemainingUsd": win.get("limitRemainingUsd"),
