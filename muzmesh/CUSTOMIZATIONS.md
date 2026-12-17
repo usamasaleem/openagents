@@ -22,6 +22,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | File | Hook |
 |---|---|
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
+| `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |
 | `frontend/components/layout/layout-context.tsx` | `ViewMode` union gains `ExtensionViewMode` (`ext:<id>`) |
 | `frontend/components/layout/nav-main.tsx` | `useExtensionNavItems({ hasAgents })` appended to `items` |
 | `frontend/components/layout/nav-rail.tsx` | `useExtensionNavItems({ hasAgents: true })` appended to `items` |

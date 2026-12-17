@@ -5,7 +5,10 @@ const HOSTED_API = 'https://workspace-endpoint.openagents.org';
  * Creating the preview ticket still uses the normal authenticated transport.
  */
 export function getProjectPreviewUrl(path: string, apiBase = getApiBaseUrl()): string {
-  return (apiBase === '/wsapi' ? HOSTED_API : apiBase) + path;
+  // Muzmesh: a self-hosted build whose proxy also serves /v1 on its own origin sets
+  // NEXT_PUBLIC_DIRECT_API_BASE=same-origin so preview frames stay on that origin.
+  const direct = process.env.NEXT_PUBLIC_DIRECT_API_BASE === 'same-origin' ? '' : HOSTED_API;
+  return (apiBase === '/wsapi' ? direct : apiBase) + path;
 }
 
 /** Keep API traffic direct so frequent browser polling bypasses the frontend CDN. */
