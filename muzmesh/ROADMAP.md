@@ -8,7 +8,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |
 | 1. Development acceleration | STANDARD | Done 2026-12-17 | `workspace/scripts/dev.sh`, `test-affected.sh`; see BENCHMARKS.md |
-| 2. Modular customization architecture | DEEP | Next | |
+| 2. Modular customization architecture | DEEP | In progress | M1 done: CODEMAP.md, ARCHITECTURE.md. Next M2: registries + hooks |
 | 3. Centralized team deployment | DEEP | Not started | Needs approval before touching any production data |
 | 4. AI control centre | DEEP | Partly prototyped | Reasoning effort merged here; usage monitoring and command bridge are WIP checkpoints |
 | 5. Team collaboration | DEEP | Not started | |
@@ -29,6 +29,14 @@ Optimize for fast changes, low repeated token use, low maintenance, modular exte
 - Task modes: **QUICK** (small UI change, isolated fix), **STANDARD** (feature, integration), **DEEP** (architecture, security, auth, permissions, major migration).
 - Parallel work only for independent tasks, each in its own Git worktree.
 - No full-repository audits for routine changes. Read `muzmesh/CODEMAP.md` (when present) and these docs first.
+
+## Phase 2 milestones
+
+1. Code map and architecture (QUICK). Done 2026-12-17.
+2. Registries and one-line hooks for nav, settings, composer, backend routes, connector commands (DEEP).
+3. Move reasoning effort onto the hooks as the proof.
+4. Rebuild usage monitoring and the command bridge from checkpoints as the first extensions.
+5. Validate: affected tests plus a trial merge of the latest upstream `develop`.
 
 ## Phases
 
