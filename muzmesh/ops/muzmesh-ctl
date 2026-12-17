@@ -542,9 +542,12 @@ cmd_tunnel_stop() { stop_one tunnel; set_env MUZMESH_PUBLIC_URL "http://127.0.0.
 
 # An unauthenticated visitor must be sent to the Cloudflare login and must never see the app.
 cmd_tunnel_verify() {
-  load_env; local host="${MUZMESH_TUNNEL_HOST:-$DEFAULT_HOST}" bad=0 path out code loc
+  load_env; local host="${MUZMESH_TUNNEL_HOST:-$DEFAULT_HOST}" bad=0 path out code loc ip resolve=()
+  # Ask a public resolver, so a stale local DNS cache (e.g. a cached "no such host") cannot fake a failure.
+  ip="$(dig +short "$host" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | head -1)"
+  [[ -n "$ip" ]] && resolve=(--resolve "$host:443:$ip")
   for path in / /wsapi/v1/muzmesh/about /v1/muzmesh/about /wsapi/health; do
-    out="$(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' "https://$host$path")"; code="${out%% *}"; loc="${out#* }"
+    out="$(curl -s -o /dev/null -m 15 ${resolve[@]+"${resolve[@]}"} -w '%{http_code} %{redirect_url}' "https://$host$path")"; code="${out%% *}"; loc="${out#* }"
     if [[ "$code" =~ ^30[12378]$ && "$loc" == *cloudflareaccess.com* ]]; then say "ok   $path -> Access login ($code)"
     else say "FAIL $path -> $code ${loc:+($loc)}"; bad=1; fi
   done
