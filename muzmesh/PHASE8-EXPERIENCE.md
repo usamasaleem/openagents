@@ -20,3 +20,7 @@ Gaps: no single place showing my agents, models, limits, computer and work toget
 ## Verification
 
 TypeScript clean. New Home tests (layout merge, reorder, hide, saved per person, agent list) pass. Full Vitest: 1341 passed, 13 failed, in the same five baseline files (`browser-thumbnail`, `chat-header`, `use-landing-note`, `handle-prompt`, `cloudflare-login`). Production build passes. Not checked in a signed-in browser, because the local app needs Google sign-in. No backend or database changes.
+
+## Production 2026-12-18
+
+Deployed c9c3f4de6 → 36eb9457f with `muzmesh update` after approval (backup taken; no migration ran). `/wsapi/ready` 200, anonymous public request redirected to Cloudflare Access (302). The live build's workspace first-load JS is 2,594,532 B (764,697 B gzipped), matching the local measurement. Pending: signed-in look at Home, Customize and the ⌘K Actions group.
