@@ -118,6 +118,10 @@ def test_ingest_snapshot_and_overview_normalizes_without_fabrication(client, wor
 
     # Non-owner cannot open detail or change visibility (not even discover it).
     acct_id = acct["id"]
+    # The owner can open the account details (the sheet behind the composer usage chip).
+    mine = client.get(f"/v1/usage/accounts/{acct_id}?network={workspace['id']}", headers=_bearer("mia", workspace))
+    assert mine.status_code == 200, mine.text
+    assert mine.json()["data"]["account"]["id"] == acct_id
     assert client.get(f"/v1/usage/accounts/{acct_id}?network={workspace['id']}", headers=_bearer("adam", workspace)).status_code == 404
     forbidden = client.patch(
         f"/v1/usage/accounts/{acct_id}", json={"network": workspace["id"], "visibility": "workspace"},

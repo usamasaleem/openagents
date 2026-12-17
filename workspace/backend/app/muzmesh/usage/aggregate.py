@@ -23,6 +23,7 @@ from app.muzmesh.usage.models import (
     UsageAccount,
     UsageActivityEvent,
     UsageProviderSnapshot,
+    UsageSnapshotPoint,
     UsageSyncState,
 )
 from app.muzmesh.usage.alerts import visible_recent_alerts
