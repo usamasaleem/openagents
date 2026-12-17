@@ -40,6 +40,12 @@ async def gate_requests(event, context):
         from app.services.message_identity import human_sender_email
         email = human_sender_email(event.payload or {}, event.metadata)
         for member in members:
+            # Muzmesh: router fallback alone cannot wake a teammate's device.
+            from app.muzmesh.team.dispatch import requested_device
+            if channel_row and event.source.startswith("human:") and not requested_device(
+                    db, member, email, (event.payload or {}).get("content") or ""):
+                targets = [name for name in targets if name != member.agent_name]
+                continue
             reviewer = member.request_approver_email
             kind = KIND
             if channel_row and event.source.startswith("human:") and (email or context.extra.get("bearer_token")):

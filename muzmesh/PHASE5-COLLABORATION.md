@@ -13,3 +13,7 @@
 2. Test role and grant boundaries across reads, writes, mentions and agent dispatch before defaulting fresh team threads to shared. Keep private choice, resumes and personal contexts separate.
 3. Add server-synced shared projects with backend project permissions. Reuse knowledge, task assignment, activity and workflows incrementally with access tests.
 4. Offer explicit bulk sharing with a preview and per-thread authorization. Never change old visibility by default.
+
+## Phase 5 M2 team defaults and dispatch
+
+Fresh New Thread dialog defaults to workspace visibility, with private choice and private reset on resume. API omissions unchanged. Human chat requires an explicit mention for a teammate’s paired device plus existing permission checks. Verified locally with 96 backend and 7 dialog tests.
