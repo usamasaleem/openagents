@@ -203,6 +203,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     modeLeft: "剩余",
     modeUsed: "已用",
     toggleMode: "切换已用与剩余",
+    noReading: "暂无当前读数，下次上报后显示。",
     composerHint: "当前模型、上下文占用与额度，点击查看详情。",
     openDashboard: "打开用量仪表盘",
     openDetail: "查看详情",

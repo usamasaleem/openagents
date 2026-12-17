@@ -205,6 +205,7 @@ export const muzmeshMessagesEnUS = {
     modeLeft: "Left",
     modeUsed: "Used",
     toggleMode: "Switch between used and left",
+    noReading: "No current reading. Shown again after the next report.",
     composerHint: "Active model, context usage and quota. Click for details.",
     openDashboard: "Open usage dashboard",
     openDetail: "View details",

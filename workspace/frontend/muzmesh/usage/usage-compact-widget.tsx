@@ -105,8 +105,8 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
           )}
           {limits && (limits.five || limits.week) ? (
             <>
-              {limits.five && <span className={`shrink-0 tabular-nums ${tone(limits.five.usedPercent!)}`}>{t('usage.limit5hShort')} {formatPercent(shownPercent(limits.five.usedPercent!, mode), 0)}</span>}
-              {limits.week && <span className={`shrink-0 tabular-nums font-medium ${tone(limits.week.usedPercent!)}`}>{t('usage.limitWeekShort')} {formatPercent(shownPercent(limits.week.usedPercent!, mode), 0)}</span>}
+              <span className={`shrink-0 tabular-nums ${limits.five ? tone(limits.five.usedPercent!) : ''}`}>{t('usage.limit5hShort')} {limits.five ? formatPercent(shownPercent(limits.five.usedPercent!, mode), 0) : '—'}</span>
+              <span className={`shrink-0 tabular-nums font-medium ${limits.week ? tone(limits.week.usedPercent!) : ''}`}>{t('usage.limitWeekShort')} {limits.week ? formatPercent(shownPercent(limits.week.usedPercent!, mode), 0) : '—'}</span>
             </>
           ) : win?.usedPercent == null && primary ? (
             <span className="shrink-0">{t('usage.limitsPending')}</span>
@@ -160,27 +160,27 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
           <div className="mt-1.5 space-y-1.5">
             {accounts.slice(0, 3).map((account) => {
               const { five, week } = limitWindows(account);
-              const rows = [five && { label: t('usage.limit5hShort'), win: five }, week && { label: t('usage.limitWeekShort'), win: week }].filter(Boolean) as { label: string; win: NonNullable<typeof five> }[];
-              const soonest = rows.map((r) => r.win.resetsAtMs).filter((v): v is number => v != null && v > now).sort((x, y) => x - y)[0];
+              const rows = [{ label: t('usage.limit5hShort'), key: 'five_hour', win: five }, { label: t('usage.limitWeekShort'), key: 'seven_day', win: week }];
+              const soonest = rows.map((r) => r.win?.resetsAtMs).filter((v): v is number => v != null && v > now).sort((x, y) => x - y)[0];
               return (
                 <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full rounded-md p-1 text-left hover:bg-muted/60">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 truncate text-[11px] font-medium">{account.label}</span>
                     {soonest != null && <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{t('usage.resetsIn', { time: countdownTo(soonest, now) ?? '' })}</span>}
                   </div>
-                  {rows.length === 0 && <div className="text-[10px] text-muted-foreground">{t('usage.limitsPending')}</div>}
-                  {rows.map(({ label, win }) => {
-                    const fill = shownPercent(win.usedPercent!, mode);
+                  {rows.map(({ label, key, win }) => {
+                    const fill = win?.usedPercent != null ? shownPercent(win.usedPercent, mode) : 0;
                     return (
-                      <div key={win.key} className="mt-0.5 grid grid-cols-[1.75rem_minmax(0,1fr)_2.25rem] items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <div key={key} className="mt-0.5 grid grid-cols-[1.75rem_minmax(0,1fr)_2.25rem] items-center gap-1.5 text-[10px] text-muted-foreground">
                         <span>{label}</span>
                         <div className="h-1 overflow-hidden rounded-full bg-muted">
-                          <div className={`h-full rounded-full ${quotaFill(win.usedPercent!)}`} style={{ width: `${fill}%` }} />
+                          {win?.usedPercent != null && <div className={`h-full rounded-full ${quotaFill(win.usedPercent)}`} style={{ width: `${fill}%` }} />}
                         </div>
-                        <span className="text-right tabular-nums text-foreground/80">{formatPercent(fill, 0)}</span>
+                        <span className="text-right tabular-nums text-foreground/80" title={win ? undefined : t('usage.noReading')}>{win?.usedPercent != null ? formatPercent(fill, 0) : '—'}</span>
                       </div>
                     );
                   })}
+                  {!five && !week && <div className="mt-0.5 text-[10px] text-muted-foreground">{t('usage.limitsPending')}</div>}
                 </button>
               );
             })}
