@@ -172,7 +172,7 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
                     return (
                       <div key={key} className="mt-0.5 grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_2.25rem] items-center gap-1.5 text-[10px] text-muted-foreground">
                         <span>{label}</span>
-                        <div className="h-1 overflow-hidden rounded-full bg-muted">
+                        <div className={win?.usedPercent != null ? 'h-1 overflow-hidden rounded-full bg-muted' : 'h-0 border-t border-dashed border-muted-foreground/40'}>
                           {win?.usedPercent != null && <div className={`h-full rounded-full ${quotaFill(win.usedPercent)}`} style={{ width: `${fill}%` }} />}
                         </div>
                         <span className="text-right tabular-nums" title={t('usage.resetsIn', { time: win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) ?? '' : '—' })}>{win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) : ''}</span>
