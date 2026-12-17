@@ -11,6 +11,7 @@ import { extractMentionedAgents, extractMentionedHumans } from '@/lib/people-men
 import { humanMentionDisplay, editHumanMentionDraft, updateHumanMentionDraft } from './composer-human-mentions';
 import { ComposerAddMenu } from './composer-add-menu';
 import { ComposerAttachments } from './composer-attachments';
+import { UsageComposerWidget } from '@/components/usage/usage-compact-widget';
 import { ComposerMentionMenu } from './composer-mention-menu';
 import { subscribeComposerAttach } from './composer-prefill';
 import { FILE_ACCEPT, useComposerFiles, type PendingFile } from './use-composer-files';
@@ -274,6 +275,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
 
         <InputGroupAddon align="block-end">
           <ComposerAddMenu onPickFile={files.openFilePicker} onCreateRoutine={onCreateRoutine} />
+          <UsageComposerWidget className="ml-1 hidden sm:flex" />
 
           <div className="ml-auto flex items-center gap-2">
             {/* Keyboard affordance for the global 'type anywhere' shortcut */}

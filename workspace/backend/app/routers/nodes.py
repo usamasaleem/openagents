@@ -158,7 +158,7 @@ BROWSER_LOGIN_METHODS = {
     "cursor": {"default"},
     "opencode": {"chatgpt", "copilot"},
 }
-ALLOWED_COMMAND_ACTIONS = {"login_start", "login_status", "login_input", "login_cancel", "credential_key", "create_agent", "configure_agent", "start_agent", "stop_agent", "remove_agent", "detect_runtimes", "list_dir", "probe_agent", "list_models", "list_local_sessions", "import_local_session"}
+ALLOWED_COMMAND_ACTIONS = {"login_start", "login_status", "login_input", "login_cancel", "credential_key", "create_agent", "configure_agent", "start_agent", "stop_agent", "remove_agent", "detect_runtimes", "list_dir", "probe_agent", "list_models", "list_local_sessions", "import_local_session", "usage_refresh"}
 # Local CLI sessions a device owner may import as threads
 # (app/routers/imported_sessions.py).
 IMPORTABLE_SESSION_TYPES = {"claude", "codex", "opencode", "hermes"}

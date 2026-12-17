@@ -30,6 +30,7 @@ const BaseAdapter = require('./base');
 const { createCliEventQueue } = require('./cli-event-queue');
 const { diskFullNotice } = require('./run-failure');
 const { pendingImport } = require('../session-imports');
+const liveUsage = require('../usage/live');
 const { redactSecrets, formatAttachmentsForPrompt, decodeConsoleOutput, BENIGN_CLI_OUTPUT, networkErrorText, stripAnsi } = require('./utils');
 const { buildOpenclawSystemPrompt } = require('./workspace-prompt');
 
@@ -917,7 +918,20 @@ class CodexAdapter extends BaseAdapter {
         } else if (eventType === 'turn.started') {
           turnStarted = true;
         } else if (eventType === 'turn.completed') {
-          if (event.usage && typeof event.usage === 'object') usage = event.usage;
+          if (event.usage && typeof event.usage === 'object') {
+            usage = event.usage;
+            try {
+              liveUsage.codexTurnCompleted({
+                channel: msgChannel,
+                agentName: this.agentName,
+                model: this._effectiveModel() || this._planFallbackModel || this.modelLabel() || null,
+                threadId: this._channelThreads[msgChannel] || null,
+                usage: event.usage,
+                reasoningEffort: this._customProvider && this._customProvider.reasoningEffort
+                  ? this._customProvider.reasoningEffort : null,
+              });
+            } catch {}
+          }
         } else if (eventType === 'item.completed') {
           const item = event.item || {};
           const kind = String(item.type || 'unknown');

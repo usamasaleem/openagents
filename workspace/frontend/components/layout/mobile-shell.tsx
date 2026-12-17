@@ -15,6 +15,7 @@ import { KnowledgeList } from '@/components/knowledge/knowledge-list';
 import { KnowledgeView } from '@/components/knowledge/knowledge-view';
 import { RoutineList } from '@/components/routines/routine-list';
 import { SkillsView } from '@/components/skills/skills-view';
+import { UsageView } from '@/components/usage/usage-view';
 import { NewThreadDialogHost } from '@/components/threads/new-thread-dialog-host';
 import { ThreadList } from '@/components/threads/thread-list';
 import { WorkflowsView } from '@/components/workflows/workflows-view';
@@ -87,6 +88,10 @@ export function MobileShell({
           ) : viewMode === 'agents' ? (
             <div className="h-full bg-background overflow-hidden">
               <AgentDirectoryView />
+            </div>
+          ) : viewMode === 'usage' ? (
+            <div className="h-full bg-background overflow-hidden">
+              <UsageView />
             </div>
           ) : viewMode === 'routines' ? (
             <div className="h-full overflow-hidden bg-background"><RoutineList /></div>

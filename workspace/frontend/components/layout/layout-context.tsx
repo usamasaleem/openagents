@@ -19,7 +19,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { FileSortKey, FileTypeFilter } from '@/components/files/file-utils';
 
-export type ViewMode = 'threads' | 'files' | 'knowledge' | 'browser' | 'issues' | 'workflows' | 'routines' | 'inbox' | 'connect' | 'skills' | 'agents';
+export type ViewMode = 'threads' | 'files' | 'knowledge' | 'browser' | 'issues' | 'workflows' | 'routines' | 'inbox' | 'connect' | 'skills' | 'agents' | 'usage';
 
 /** The Files view has two halves the folder panel switches between. */
 export type FilesSection = 'folders' | 'trash';
@@ -462,6 +462,8 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     </LayoutContext.Provider>
   );
 }
+
+export const useOptionalLayout = () => useContext(LayoutContext);
 
 export const useLayout = () => {
   const context = useContext(LayoutContext);

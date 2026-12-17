@@ -308,7 +308,20 @@ def agent_usage(
     windows = [{"days": days, "since": now_ms - days * day_ms,
                 "replies": int(row[2 * i] or 0), "threads": int(row[2 * i + 1] or 0)}
                for i, days in enumerate(USAGE_WINDOWS_DAYS)]
-    return success_response({"agent_name": member.agent_name, "generated_at": now_ms, "windows": windows})
+    monitoring = None
+    try:
+        from app.services.usage.aggregate import build_widget
+        from app.services.usage.service import viewer_context
+        usage_ctx = viewer_context(db, workspace, x_workspace_token, authorization)
+        monitoring = build_widget(db, workspace, usage_ctx, agent=member.agent_name)
+    except Exception:
+        logger.debug("usage monitoring block unavailable", exc_info=True)
+    return success_response({
+        "agent_name": member.agent_name,
+        "generated_at": now_ms,
+        "windows": windows,
+        "monitoring": monitoring,
+    })
 
 
 # ---------------------------------------------------------------------------

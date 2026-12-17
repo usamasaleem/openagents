@@ -307,6 +307,9 @@ class Daemon {
     this._nodeHeartbeatInterval = null;  // device-level heartbeat (connect-a-node)
     this._displayNameInterval = null;    // pulls workspace-side renames back
     this._nodeClients = new Map();       // node_id -> WorkspaceClient, one per private connection
+    this._usageSyncInterval = null;      // periodic local usage collection + ingest
+    this._usageSyncInFlight = new Set(); // node_ids with an upload in flight
+    this._usageLastSyncAt = new Map();   // node_id -> ms epoch of last attempt
     this._runningCommands = new Set();   // node-command ids currently executing
     this._runtimes = [];                 // detected agent runtimes for the node view
     this._signInProofs = new Map();      // type -> { fingerprint, verdict, at }: does the CLI's sign-in really work (sign-in-proof.js)
@@ -808,6 +811,43 @@ class Daemon {
         info._credRestartPending = false;
         this._log(`${name}: credential-rotation restart failed: ${e.message}`, 'warn');
       });
+    }
+  }
+
+  /** One usage sync pass for every paired workspace (or a single forced node). */
+  _usageSyncTick(onlyNodeId = null) {
+    const nodeCfg = require('./node-config');
+    const pairings = nodeCfg.listPairings().filter((p) => p && p.node_id && p.token);
+    for (const n of pairings) {
+      if (onlyNodeId && n.node_id !== onlyNodeId) continue;
+      this._usageSyncNode(nodeCfg, n).catch(() => {});
+    }
+  }
+
+  async _usageSyncNode(nodeCfg, n, { force = false } = {}) {
+    const key = String(n.node_id);
+    if (this._usageSyncInFlight.has(key)) return { ok: false, skipped: true, reason: 'in-flight' };
+    const last = this._usageLastSyncAt.get(key) || 0;
+    if (!force && Date.now() - last < 45 * 1000) return { ok: false, skipped: true, reason: 'throttled' };
+    this._usageSyncInFlight.add(key);
+    this._usageLastSyncAt.set(key, Date.now());
+    try {
+      const { syncUsageForNode } = require('./usage/sync');
+      const result = await syncUsageForNode({
+        client: this._nodeClientFor(n),
+        pairing: n,
+        env: process.env,
+        log: (m) => this._log(m),
+      });
+      if (result.ok && !result.empty && (result.eventsCreated || result.alertsEvaluated)) {
+        this._log(`usage sync: ${result.accounts || 0} account(s), ${result.eventsCreated || 0} new event(s), ${result.alertsEvaluated || 0} alert(s)`);
+      }
+      return result;
+    } catch (e) {
+      this._log(`usage sync failed: ${e.message || e}`, 'warn');
+      return { ok: false, error: e.message || String(e) };
+    } finally {
+      this._usageSyncInFlight.delete(key);
     }
   }
 
@@ -1728,6 +1768,16 @@ async _runNodeCommand(n, cmd) {
         ok = listed.models.length > 0;
         message = ok ? `Listed ${listed.models.length} model(s)` : listed.error;
         data = { models: listed.models };
+      } else if (action === 'usage_refresh') {
+        // Manual "Refresh" in the workspace's Usage dashboard: run a full
+        // local usage pass for this device right now.
+        const nodeCfg = require('./node-config');
+        const result = await this._usageSyncNode(nodeCfg, n, { force: true });
+        data = result;
+        ok = !!(result && result.ok);
+        message = ok
+          ? `Refreshed usage (${result.accounts || 0} account(s), ${result.eventsCreated || 0} new event(s))`
+          : `Usage refresh failed: ${(result && result.error) || (result && result.reason) || 'unknown error'}`;
       } else if (action === 'list_dir') {
         data = this._listDir(args.path);
         ok = true;
@@ -1891,6 +1941,14 @@ async _runNodeCommand(n, cmd) {
     this._nodeHeartbeat();
     this._nodeHeartbeatInterval = setInterval(() => this._nodeHeartbeat(), 10000);
 
+    // Local usage & model monitoring: read the CLI logs / live spool and push
+    // normalized snapshots/events to every paired workspace. Runs off the
+    // heartbeat path; collectors are local file reads only (no provider API
+    // calls, no credentials leave the device). A remote `usage_refresh`
+    // command triggers the same pass immediately.
+    this._usageSyncTick();
+    this._usageSyncInterval = setInterval(() => this._usageSyncTick(), 60000);
+
     // Credential-rotation watch. Re-pairing a device rotates the workspace
     // token (and revokes the old one) while adapters holding the old token
     // keep 401-ing forever — the "agent stuck spinning up after re-pair"
@@ -1973,6 +2031,7 @@ async _runNodeCommand(n, cmd) {
     if (this._statusInterval) clearInterval(this._statusInterval);
     if (this._cmdInterval) clearInterval(this._cmdInterval);
     if (this._nodeHeartbeatInterval) clearInterval(this._nodeHeartbeatInterval);
+    if (this._usageSyncInterval) clearInterval(this._usageSyncInterval);
     if (this._credReconcileInterval) clearInterval(this._credReconcileInterval);
     if (this._runtimesInterval) clearInterval(this._runtimesInterval);
     if (this._displayNameInterval) clearInterval(this._displayNameInterval);

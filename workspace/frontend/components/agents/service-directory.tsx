@@ -10,6 +10,7 @@ import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import type { AgentService, AgentServiceInput, TeamMember } from '@/lib/types';
 import { AgentAvatar } from './agent-avatar';
+import { UsageDirectoryWidget } from '@/components/usage/usage-compact-widget';
 import { AgentAccessSection } from '@/components/sharing/agent-access-section';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -64,6 +65,7 @@ export function ServiceDirectory() {
     </div>} />
     <div className="flex flex-col gap-3 border-b px-5 py-3">
       <p className="text-sm text-muted-foreground">{t('services.subtitle')}</p>
+      <UsageDirectoryWidget />
       <Badge variant="warning" className="self-start"><FlaskConical data-icon="inline-start" />{t('services.experimental')}</Badge>
       <InputGroup className="max-w-sm"><InputGroupAddon><Search /></InputGroupAddon><InputGroupInput aria-label={t('services.search')} placeholder={t('services.search')} value={search} onChange={event => setSearch(event.target.value)} /></InputGroup>
     </div>

@@ -12,6 +12,7 @@ import { SETTINGS_GROUPS } from '@/components/settings/settings-nav';
 import { currentRouteSearch } from '@/lib/route-search';
 import { useOpenConnect } from './onboarding-surface';
 import type { ViewMode } from './layout-context';
+import { Gauge } from 'lucide-react';
 import {
   Command,
   CommandDialog,
@@ -80,6 +81,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
     { mode: 'inbox', label: t('views.inbox'), icon: <Inbox /> },
     { mode: 'skills', label: t('views.skills'), icon: <Sparkles /> },
     { mode: 'workflows', label: t('views.workflows'), icon: <Waypoints /> },
+    { mode: 'usage', label: t('views.usage'), icon: <Gauge /> },
     ...(workspace?.settings?.services_enabled === true
       ? [{ mode: 'agents' as const, label: t('collab.viewAgents'), icon: <Users /> }]
       : []),

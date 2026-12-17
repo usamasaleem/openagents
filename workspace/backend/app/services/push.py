@@ -126,6 +126,10 @@ _REASON_PREF_KEY = {
     "task_completed": "taskCompletions",
     "error": "agentErrors",
     "approval": "approvals",
+    "usage_quota": "usageAlerts",
+    "usage_reset": "usageAlerts",
+    "usage_spend": "usageAlerts",
+    "usage_health": "usageAlerts",
 }
 
 

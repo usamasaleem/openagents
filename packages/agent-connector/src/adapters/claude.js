@@ -29,6 +29,7 @@ const { defaultAgentWorkdir, whichBinary, whereBinary } = require('../paths');
 const { isPostinstallStub } = require('../postinstall-stub');
 const { claudeConfigDir, claudeProjectDir, findClaudeTranscript, stageTranscript } = require('../host-agent');
 const { pendingImport } = require('../session-imports');
+const liveUsage = require('../usage/live');
 
 const IS_WINDOWS = process.platform === 'win32';
 const DAEMON_STOP_NOTICE = 'Task interrupted — daemon restarting. Send another message to continue.';
@@ -1058,6 +1059,25 @@ class ClaudeAdapter extends BaseAdapter {
       // Some CLIs can echo the requested resume ID. It is the person's source,
       // never a workspace fork to record, resume, or hide from the picker.
       const sessionId = event.session_id === forkSourceId ? null : event.session_id;
+      // Local usage & model monitoring: record observed rate limits, model /
+      // context and per-result token usage in the on-device live spool. This
+      // is local-only observational data (no prompts, no credentials) and is
+      // uploaded asynchronously by the daemon's usage collector.
+      try {
+        if (eventType === 'rate_limit_event') {
+          liveUsage.claudeRateLimitEvent(event);
+        } else if (eventType === 'assistant') {
+          liveUsage.claudeAssistantEvent(event, { channel: pp.msgChannel, agentName: this.agentName });
+        } else if (eventType === 'result') {
+          liveUsage.claudeResultEvent(event, {
+            channel: pp.msgChannel,
+            agentName: this.agentName,
+            model: pp.responseModel || null,
+            sessionId: sessionId || null,
+            effort: null,
+          });
+        }
+      } catch {}
       // An interrupted run may report its ID only on init. Guest transcripts
       // also belong in the workspace history used to filter the picker.
       const isInit = eventType === 'system' && event.subtype === 'init';

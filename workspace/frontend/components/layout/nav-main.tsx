@@ -4,7 +4,7 @@ import { useOnboardingSurface, useDismissOnboarding, useWelcomeSurface, useWelco
 import { isRoutineSession, isIssueWorkSession } from '@/lib/conversation-list';
 
 import {
-  BookOpen, Bot, CircleDot, CalendarClock, FileText, Globe, Inbox, MessageSquare, Sparkles, Waypoints,
+  BookOpen, Bot, CircleDot, CalendarClock, FileText, Globe, Gauge, Inbox, MessageSquare, Sparkles, Waypoints,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { UnreadBadge } from '@/components/ui/unread-badge';
@@ -93,6 +93,7 @@ export function NavMain({ onNavigate }: { onNavigate?: () => void }) {
             label: t('views.workflows'),
             icon: <Waypoints />,
           },
+          { mode: 'usage', label: t('views.usage'), icon: <Gauge /> },
           // v1.1 M2: team specialists directory
           { mode: 'agents', label: t('collab.viewAgents'), icon: <Bot /> },
         ] as NavItem[])

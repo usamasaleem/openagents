@@ -3,6 +3,16 @@ import { currentCatalogEntry } from './agent-catalog-renames';
 import { getApiBaseUrl, getProjectPreviewUrl } from '@/lib/api-base';
 import type { ProjectPreview, ProjectUpload } from './web-projects';
 import type { LivePreview, LivePreviewStatus } from './live-previews';
+import type {
+  UsageAccount,
+  UsageAccountDetail,
+  UsageAdminMonitoring,
+  UsageNotificationPrefs,
+  UsageNotificationPrefsResponse,
+  UsageOverview,
+  UsageRefreshResponse,
+  UsageWidget,
+} from './usage-types';
 import type { ArtifactReference, ThreadArtifactSetting } from './thread-artifacts';
 import type {
   AgentCatalogDetail,
@@ -2958,6 +2968,73 @@ class WorkspaceApi {
     return this.request<AgentUsage>(`/v1/agents/${encodeURIComponent(agentName)}/usage?${params}`);
   }
 
+  // ── AI usage & model monitoring ──────────────────────────────────────────
+
+  async getUsageOverview(params: {
+    range?: string;
+    granularity?: string;
+    provider?: string;
+    accountId?: string;
+    agent?: string;
+    project?: string;
+    source?: string;
+  } = {}): Promise<UsageOverview> {
+    const query = new URLSearchParams({ network: this.requireWorkspace() });
+    if (params.range) query.set('range', params.range);
+    if (params.granularity) query.set('granularity', params.granularity);
+    if (params.provider) query.set('provider', params.provider);
+    if (params.accountId) query.set('account_id', params.accountId);
+    if (params.agent) query.set('agent', params.agent);
+    if (params.project) query.set('project', params.project);
+    if (params.source) query.set('source', params.source);
+    return this.request<UsageOverview>(`/v1/usage/overview?${query}`);
+  }
+
+  async getUsageWidget(agent?: string): Promise<UsageWidget> {
+    const query = new URLSearchParams({ network: this.requireWorkspace() });
+    if (agent) query.set('agent', agent);
+    return this.request<UsageWidget>(`/v1/usage/widget?${query}`);
+  }
+
+  async getUsageAccountDetail(accountId: string, params: { range?: string; granularity?: string } = {}): Promise<UsageAccountDetail> {
+    const query = new URLSearchParams({ network: this.requireWorkspace() });
+    if (params.range) query.set('range', params.range);
+    if (params.granularity) query.set('granularity', params.granularity);
+    return this.request<UsageAccountDetail>(`/v1/usage/accounts/${encodeURIComponent(accountId)}?${query}`);
+  }
+
+  async updateUsageAccount(accountId: string, update: { visibility?: 'private' | 'workspace' | 'admins'; label?: string }): Promise<{ account: UsageAccount | null }> {
+    return this.request(`/v1/usage/accounts/${encodeURIComponent(accountId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ network: this.requireWorkspace(), ...update }),
+    });
+  }
+
+  async refreshUsage(params: { provider?: string; accountId?: string } = {}): Promise<UsageRefreshResponse> {
+    return this.request('/v1/usage/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ network: this.requireWorkspace(), ...params }),
+      signal: AbortSignal.timeout(25_000),
+    });
+  }
+
+  async getUsageNotificationPrefs(): Promise<UsageNotificationPrefsResponse> {
+    const query = new URLSearchParams({ network: this.requireWorkspace() });
+    return this.request<UsageNotificationPrefsResponse>(`/v1/usage/notification-prefs?${query}`);
+  }
+
+  async saveUsageNotificationPrefs(prefs: Partial<UsageNotificationPrefs>): Promise<UsageNotificationPrefsResponse> {
+    return this.request('/v1/usage/notification-prefs', {
+      method: 'PUT',
+      body: JSON.stringify({ network: this.requireWorkspace(), prefs }),
+    });
+  }
+
+  async getUsageAdminMonitoring(): Promise<UsageAdminMonitoring> {
+    const query = new URLSearchParams({ network: this.requireWorkspace() });
+    return this.request<UsageAdminMonitoring>(`/v1/usage/admin/monitoring?${query}`);
+  }
+
   /** "Why can I see this?" for the caller — or, with `right`, whether they may
    * do that (`act` is what editing a file's content takes). */
   async explainAccess(resourceKind: ResourceKind, resourceId: string, right?: 'read' | 'act'): Promise<AccessExplanation> {
@@ -3109,6 +3186,8 @@ export interface AgentUsage {
   agent_name: string;
   generated_at: number;
   windows: { days: number; since: number; replies: number; threads: number }[];
+  /** Additive usage-monitoring block (model/context/quota), when available. */
+  monitoring?: UsageWidget;
 }
 
 /** POST /v1/events/{id}/routing with several agents. `results[agent]` is

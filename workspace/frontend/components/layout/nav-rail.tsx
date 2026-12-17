@@ -4,7 +4,7 @@ import { ConnectAgentButton } from './connect-agent-button';
 import * as React from 'react';
 import Image from 'next/image';
 import {
-BookOpen,Bot,CircleDot,CalendarClock,FileText,Globe,
+BookOpen,Bot,CircleDot,CalendarClock,FileText,Globe,Gauge,
 Inbox,Mail,MessageSquare,Sparkles,Waypoints
 } from 'lucide-react';
 import {
@@ -38,6 +38,7 @@ import { UserMenu } from './user-menu';
 import { SidebarMembers } from './sidebar-members';
 import { RailEdge } from './rail-edge';
 import { RailAgents } from './rail-agents';
+import { UsageSidebarWidget } from '@/components/usage/usage-compact-widget';
 
 interface RailItem {
   mode: ViewMode;
@@ -106,6 +107,7 @@ export function NavRail() {
     },
     { mode: 'skills', label: t('views.skills'), icon: <Sparkles /> },
     { mode: 'workflows', label: t('views.workflows'), icon: <Waypoints /> },
+    { mode: 'usage', label: t('views.usage'), icon: <Gauge /> },
     // v1.1 M2: team specialists directory
     { mode: 'agents', label: t('collab.viewAgents'), icon: <Bot /> },
   ];
@@ -284,6 +286,7 @@ export function NavRail() {
         <RailAgents showLabels={showLabels} />
 
         <SidebarMembers showLabels={showLabels} />
+        <UsageSidebarWidget showLabels={showLabels} />
       </SidebarContent>
 
       {/* Notification permission stays inside the rail, above the global tools. */}
