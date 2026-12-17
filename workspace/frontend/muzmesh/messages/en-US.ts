@@ -5,6 +5,15 @@
  */
 export const muzmeshMessagesEnUS = {
   team: {
+    bulk: "Share older threads",
+    eligible: "Select up to 50 private threads you own. Resumed and personal conversations are excluded.",
+    reviewSharing: "Review selection",
+    warning: "Everyone in this workspace, including guests, will be able to read the entire history and join these threads.",
+    confirm: "Share with the whole workspace",
+    cancel: "Cancel",
+    shared: "Selected threads shared with the workspace.",
+    none: "No eligible private threads.",
+
     title: "Team projects",
     refresh: "Refresh",
     error: "Check access and inputs. Refresh before retrying if the project changed.",

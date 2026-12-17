@@ -21,3 +21,18 @@ Fresh New Thread dialog defaults to workspace visibility, with private choice an
 ## Phase 5 M3 shared projects
 
 Implemented explicit project membership, workspace thread links, shared knowledge, human task assignment, owner review and recent activity. Refresh reads server state. Workspace role caps project rights. Local checks passed for API, three UI roles, types and migration 112 shape. Migration not applied to live data.
+
+### Implementation boundaries
+
+- Open Team projects and create a project. The creator manages access by workspace email. An invited editor can update shared notes and assign human tasks. The assignee submits for review and the owner approves. Workspace admins receive no implicit project access. Viewers can read only invited projects. Activity retains the last 50 changes.
+- Refresh or reopen to sync. A revision mismatch rejects the edit. Project links point to active workspace-visible threads only. Agent grants, approval settings and native thread workflows remain in the existing thread controls. Project membership does not authorize execution.
+- The fresh New Thread dialog shares with the entire workspace, including guests. Select Private for an invited audience. Legacy API callers retain their defaults. Personal folders are never imported.
+- Release requires approval for migration 112 and deployment. Verify with two signed-in browsers on the release candidate: invite, refresh, assign, submit, approve, revoke, verify denial. Use disposable private threads for the sharing test. Never test on real private history. Real-device work remains under Phase 4.
+
+### Local regression record
+
+TypeScript passed. 11 focused frontend tests passed. Full Vitest on Node 25 had 1329 passes and 13 failures. The same five files reproduced all 13 failures on the pre-phase revision 1681c2993. On Node 22 the suite had 1327 passes and 15 failures in the repository baseline areas. Backend selection had 249 passes and the existing InsForge schema snapshot failure. Alembic has one head, 112. The new table matches the model and the upgrade ran in isolated SQLite with JSONB mapped to JSON. PostgreSQL, live browsers and devices remain unverified.
+
+## Phase 5 M4 explicit bulk sharing
+
+M1–M4 implemented. Owners review up to 50 eligible private threads and confirm workspace visibility. Server rechecks ownership, title and last activity before a single commit. Local tests only. Migration 112 and deployment pending approval.

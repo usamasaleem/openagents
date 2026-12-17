@@ -64,6 +64,7 @@ export function Projects() {
           <Input name="name" placeholder={t('team.name')} required maxLength={100} />
           <Button>{t('team.create')}</Button>
         </form>}
+        {data.editable && <Sharing reload={load}/>}
         {!p ? <p>{t('team.empty')}</p> : <>
           <nav className="flex flex-wrap gap-2">{data.projects.map(x =>
             <Button key={x.id} className="max-w-full" variant={x.id === p.id ? 'default' : 'outline'}
@@ -152,4 +153,52 @@ function Detail({ p, data, save }: { p: Project; data: Overview; save: (action: 
       {p.activity.map((a,i) => <p key={i}>{a.actor} · {t(`team.${a.action}`)} · {new Date(a.at).toLocaleString()}</p>)}
     </section>
   </>;
+}
+
+interface Candidate { id: string; name: string; title: string; last: number | null }
+export function Sharing({ reload }: { reload: () => Promise<void> }) {
+  const t = useT();
+  const [items, setItems] = useState<Candidate[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [step, setStep] = useState<'closed' | 'pick' | 'review' | 'busy' | 'shared' | 'error'>('closed');
+  const choices = items.filter(item => selected.includes(item.id));
+  async function start() {
+    setSelected([]);
+    setStep('busy');
+    try {
+      setItems(await teamRequest<Candidate[]>('/sharing'));
+      setStep('pick');
+    } catch { setStep('error'); }
+  }
+  async function confirm() {
+    setStep('busy');
+    try {
+      await teamRequest('/sharing', 'POST', { audience: 'workspace', confirm: true, threads: choices });
+      setItems([]);
+      setSelected([]);
+      setStep('shared');
+      await reload();
+    } catch { setStep('error'); }
+  }
+  if (step !== 'review' && step !== 'pick') return <div className={row}>
+    <Button variant="outline" disabled={step === 'busy'} onClick={start}>{t('team.bulk')}</Button>
+    {step === 'shared' && <p role="status">{t('team.shared')}</p>}
+    {step === 'error' && <p role="alert">{t('team.error')}</p>}
+  </div>;
+  const review = step === 'review';
+  return <section className={card}>
+    <h2>{t('team.bulk')}</h2>
+    <p>{t(review ? 'team.warning' : items.length ? 'team.eligible' : 'team.none')}</p>
+    {(review ? choices : items).map(item => <label key={item.id} className="flex items-center gap-2">
+      {!review && <input type="checkbox" checked={selected.includes(item.id)}
+        disabled={selected.length >= 50 && !selected.includes(item.id)}
+        onChange={e => setSelected(e.target.checked ? [...selected, item.id] : selected.filter(id => id !== item.id))}/>}
+      <span className="min-w-0">{item.title} <small className="text-muted-foreground">{item.name}</small></span>
+    </label>)}
+    <div className={row}>
+      <Button variant="outline" onClick={() => { setItems([]); setSelected([]); setStep('closed'); }}>{t('team.cancel')}</Button>
+      {review ? <Button variant="destructive" onClick={confirm}>{t('team.confirm')} ({choices.length})</Button>
+        : <Button disabled={!choices.length} onClick={() => setStep('review')}>{t('team.reviewSharing')}</Button>}
+    </div>
+  </section>;
 }

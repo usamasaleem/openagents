@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { Projects } from './extension';
+import { Projects, Sharing } from './extension';
 import { teamRequest } from './api';
 
 vi.mock('./api', () => ({ teamRequest: vi.fn() }));
@@ -29,6 +29,30 @@ it.each(['viewer', 'member', 'owner'])('renders permitted controls for %s', asyn
     await act(async () => submit.click());
     expect(teamRequest).toHaveBeenCalledWith('/p', 'PATCH', { revision: 2, action: 'advance', value: '0', email: '' });
   }
+  await act(async () => root.unmount());
+  host.remove();
+});
+
+it('shares only reviewed threads after a separate confirmation', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const first = { id: 'a', name: 'one', title: 'One', last: null };
+  vi.mocked(teamRequest).mockClear().mockResolvedValue([first, { ...first, id: 'b', name: 'two', title: 'Two' }]);
+  await act(async () => root.render(React.createElement(Sharing, { reload: vi.fn() })));
+  const click = async (key: string) => act(async () => {
+    [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith('team.' + key))!.click();
+  });
+  for (const action of ['cancel', 'confirm']) {
+    await click('bulk');
+    await act(async () => host.querySelector('input')!.click());
+    await click('reviewSharing');
+    expect(host.textContent).toContain('team.warning');
+    expect(host.textContent).not.toContain('Two');
+    expect(vi.mocked(teamRequest).mock.calls.every(args => args.length === 1)).toBe(true);
+    await click(action);
+  }
+  expect(teamRequest).toHaveBeenLastCalledWith('/sharing', 'POST', { audience: 'workspace', confirm: true, threads: [first] });
   await act(async () => root.unmount());
   host.remove();
 });

@@ -76,3 +76,30 @@ def test_project_permissions_and_review(client, workspace, people, db):
     edit("mia", 8, "link", str(channel.id), status=404)
     edit("mia", 8, "access", "remove", "adam@acme.test")
     assert not read("adam")["projects"]
+
+
+def test_sharing_requires_current_owner_and_matching_preview(client, workspace, people, db):
+    from app.models import Channel
+    from sqlalchemy import select
+    path = "/v1/muzmesh/team/sharing?network=" + workspace["id"]
+    for name in ("a", "b", "c", "dm:secret"):
+        _create_thread(client, workspace, name=name, by="mia")
+    mia = _bearer("mia", workspace)
+    adam = _bearer("adam", workspace)
+    assert client.get(path, headers=adam).json()["data"] == []
+    assert client.get(path, headers=_bearer("vic", workspace)).status_code == 403
+    rows = client.get(path, headers=mia).json()["data"]
+    assert [r["name"] for r in rows] == ["a", "b", "c"]
+    body = dict(audience="workspace", threads=rows[:2])
+    assert client.post(path, headers=mia, json=body).status_code == 422
+    body["confirm"] = True
+    assert client.post(path, headers=adam, json=body).status_code == 409
+    b = db.scalar(select(Channel).where(Channel.name == "b"))
+    b.title = "changed"
+    db.commit()
+    assert client.post(path, headers=mia, json=body).status_code == 409
+    assert db.scalar(select(Channel.visibility).where(Channel.name == "a")) == "private"
+    body["threads"] = client.get(path, headers=mia).json()["data"][:2]
+    assert client.post(path, headers=mia, json=body).json()["data"]["shared"] == 2
+    assert client.post(path, headers=mia, json=body).status_code == 409
+    assert set(db.scalars(select(Channel.name).where(Channel.visibility == "private"))) == {"c", "dm:secret"}

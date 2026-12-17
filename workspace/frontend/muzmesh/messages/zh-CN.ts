@@ -3,6 +3,15 @@ import type { muzmeshMessagesEnUS } from './en-US';
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
   team: {
+    bulk: "共享已有会话",
+    eligible: "最多选择 50 个你拥有的私密会话。续接会话和个人会话除外。",
+    reviewSharing: "检查所选会话",
+    warning: "工作区中的所有人（包括访客）都能查看这些会话的全部历史记录并加入会话。",
+    confirm: "与整个工作区共享",
+    cancel: "取消",
+    shared: "所选会话已与工作区共享。",
+    none: "没有可共享的私密会话。",
+
     title: "团队项目",
     refresh: "刷新",
     error: "请检查权限和输入。如果项目有更新，请刷新后重试。",

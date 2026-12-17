@@ -144,3 +144,56 @@ def change(key: str, body: Change, ctx=Depends(person), db=Depends(get_db)):
         raise HTTPException(409)
     db.commit()
     return success_response({"revision": body.revision + 1})
+
+
+def eligible(db, ctx, ch):
+    from app.services.access_model import can_manage_thread_settings
+    return (ch.owner_email == ctx.viewer.email and ch.visibility == "private" and ch.status == "active"
+            and not ch.service_id and not ch.resume_from and (ch.created_by or "").startswith("human:")
+            and not ch.name.startswith(("dm:", "task:", "routine:", "routines:", "issue-work-"))
+            and not is_personal_channel(db, ch) and can_manage_thread_settings(db, ctx.viewer, ch)
+            and can_view_channel(db, ctx.wid, ctx.viewer, ch))
+
+
+def preview(ch):
+    return dict(id=str(ch.id), name=ch.name, title=ch.title or ch.name, last=ch.last_event_at)
+
+
+@router.get("/sharing")
+def candidates(ctx=Depends(person), db=Depends(get_db)):
+    writer(ctx)
+    rows = db.scalars(select(Channel).where(Channel.workspace_id == ctx.wid, Channel.visibility == "private",
+                                            Channel.owner_email == ctx.viewer.email).order_by(Channel.name))
+    return success_response([preview(ch) for ch in rows if eligible(db, ctx, ch)])
+
+
+class Selection(BaseModel):
+    id: str
+    name: str
+    title: str
+    last: int | None
+
+
+class Publication(BaseModel):
+    audience: Literal["workspace"]
+    confirm: Literal[True]
+    threads: list[Selection] = Field(min_length=1, max_length=50)
+
+
+@router.post("/sharing")
+def publish(body: Publication, ctx=Depends(person), db=Depends(get_db)):
+    writer(ctx)
+    from uuid import UUID
+    try:
+        selected = {str(UUID(item.id)): item.model_dump() for item in body.threads}
+    except ValueError:
+        raise HTTPException(422)
+    rows = db.scalars(select(Channel).where(Channel.workspace_id == ctx.wid, Channel.id.in_(selected))
+                      .order_by(Channel.id).with_for_update(of=Channel)).all()
+    if len(rows) != len(body.threads) or any(
+            not eligible(db, ctx, ch) or selected[str(ch.id)] != preview(ch) for ch in rows):
+        raise HTTPException(409)
+    for ch in rows:
+        ch.visibility = "public"
+    db.commit()
+    return success_response({"shared": len(rows)})
