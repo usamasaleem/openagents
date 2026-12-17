@@ -56,3 +56,18 @@ Deployed `533492c1b` to the Mac (migration 111 applied after an encrypted off-si
 ## Where cloud execution plugs in later
 
 Add a resolver to `RESOLVERS` in `targets.py` and a way to mark an agent as `cloud`. It must run in an isolated environment, not on the production host, and needs approval and credit coverage first. Nothing else changes.
+
+## Claude Code usage limits (5-hour and weekly)
+
+**Supported source:** Claude Code's documented `statusLine` hook. In interactive sessions Claude Code pipes its status line command a JSON document that includes `rate_limits.five_hour` and `rate_limits.seven_day` (`used_percentage`, `resets_at`) for Claude.ai subscribers (https://code.claude.com/docs/en/statusline). `src/muzmesh/usage/claude-statusline.js` is that command. It keeps only those numbers and the time they were seen, in `~/.openagents/usage-live/claude-statusline.json` (mode 600). It reads no credentials, prompts or transcripts, and sends nothing itself; the connector reports the numbers like any other usage snapshot.
+
+**Opt-in, reversible:** `node packages/agent-connector/src/muzmesh/usage/claude-statusline.js enable | disable | status`. `enable` backs up `~/.claude/settings.json` once, keeps the person's own status line working (chained), and `disable` restores it.
+
+**What is not used:** Anthropic's undocumented `api/oauth/usage` endpoint (what Orca calls with the Keychain token). It needs the subscription token read from the Keychain and is not a supported interface, so it is not implemented. The module is separate, so a different source can replace it without touching the rest.
+
+**Honest limits**
+- Claude Code only runs the status line in interactive sessions, never in the headless runs the workspace's agent uses. The numbers therefore update while someone has Claude Code open on that computer (for example in a terminal) and are held between sessions. Each window carries the time it was observed; the sheet shows "seen Xm ago" after 10 minutes, and a window is dropped after its reset or after 12 hours.
+- Claude's stream gives only a reset time and a status, no percentage, and the connector does not guess.
+- The JSON shape is taken from Anthropic's documentation. It has not yet been confirmed against a real interactive session on this Mac. A reported Claude Code bug (v2.1.96) omitted `rate_limits` in some setups; installed here is 2.1.346.
+- Dedupe across computers: one account row per Claude identity; per window the most recently observed value wins, an older report never replaces a newer one (`merge_windows`, tested).
+- Real versus estimated: these percentages are provider-reported. Estimated cost stays labelled as local estimate; nothing here is inferred.
