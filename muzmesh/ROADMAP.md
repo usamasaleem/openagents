@@ -8,7 +8,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |
 | 1. Development acceleration | STANDARD | Done 2026-12-17 | `workspace/scripts/dev.sh`, `test-affected.sh`; see BENCHMARKS.md |
-| 2. Modular customization architecture | DEEP | In progress | M1 done: CODEMAP.md, ARCHITECTURE.md. Next M2: registries + hooks |
+| 2. Modular customization architecture | DEEP | In progress | M1-M2 done (map, registries + hooks). Next M3: move reasoning effort onto hooks |
 | 3. Centralized team deployment | DEEP | Not started | Needs approval before touching any production data |
 | 4. AI control centre | DEEP | Partly prototyped | Reasoning effort merged here; usage monitoring and command bridge are WIP checkpoints |
 | 5. Team collaboration | DEEP | Not started | |
@@ -33,7 +33,7 @@ Optimize for fast changes, low repeated token use, low maintenance, modular exte
 ## Phase 2 milestones
 
 1. Code map and architecture (QUICK). Done 2026-12-17.
-2. Registries and one-line hooks for nav, settings, composer, backend routes, connector commands (DEEP).
+2. Registries and one-line hooks for nav, views, settings and backend routes (DEEP). Done 2026-12-17. Composer, agent cards and connector commands are deferred to M3/M4, where their first real users are.
 3. Move reasoning effort onto the hooks as the proof.
 4. Rebuild usage monitoring and the command bridge from checkpoints as the first extensions.
 5. Validate: affected tests plus a trial merge of the latest upstream `develop`.

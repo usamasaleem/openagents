@@ -8,6 +8,25 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Native dev loop | `workspace/scripts/dev.sh`, `workspace/scripts/test-affected.sh`, `workspace/backend/requirements-dev.txt` | `muzmesh/workspace` (new files only) |
 | Docker dev backend uses uv + cache mount | `workspace/backend/backend.Dockerfile` | `muzmesh/workspace` (small edit; dev image only, production Dockerfile untouched) |
 | Muzmesh docs | `muzmesh/*` | `muzmesh/workspace` (new folder) |
+| Extension registry (frontend) | new: `workspace/frontend/muzmesh/*`, `app/[workspaceId]/settings/[section]/page.tsx` | `muzmesh/workspace` |
+| Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
+
+## Hooks in upstream files (each marked `Muzmesh` in a comment)
+
+On a merge conflict in one of these, keep upstream's change and re-add the hook line.
+
+| File | Hook |
+|---|---|
+| `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
+| `frontend/components/layout/layout-context.tsx` | `ViewMode` union gains `ExtensionViewMode` (`ext:<id>`) |
+| `frontend/components/layout/nav-main.tsx` | `useExtensionNavItems({ hasAgents })` appended to `items` |
+| `frontend/components/layout/nav-rail.tsx` | `useExtensionNavItems({ hasAgents: true })` appended to `items` |
+| `frontend/components/layout/wrapper.tsx` | `<ExtensionViews viewMode visited />` after the core views |
+| `frontend/components/layout/mobile-shell.tsx` | `isExtensionViewMode(viewMode) ? <ExtensionView />` branch |
+| `frontend/components/layout/app-header.tsx` | `extensionTitle ?? t(VIEW_TITLE_KEYS[viewMode])` |
+| `frontend/components/settings/settings-nav.tsx` | extension sections merged into the Personal/Workspace groups; optional `label` on `Section` |
+| `frontend/components/settings/admin-context.tsx` | `canAccessSettingsSection` allows `access: 'member'` extension sections |
+| `frontend/desktop/app.tsx` | `settingsRoute('/:workspaceId/settings/:section', ...)` after every core section |
 
 ## Work in progress, preserved but not merged
 

@@ -38,6 +38,7 @@ import { UserMenu } from './user-menu';
 import { SidebarMembers } from './sidebar-members';
 import { RailEdge } from './rail-edge';
 import { RailAgents } from './rail-agents';
+import { useExtensionNavItems } from '@/muzmesh/hooks';
 
 interface RailItem {
   mode: ViewMode;
@@ -79,6 +80,7 @@ export function NavRail() {
 
   // Unread threads, @mentions and DMs — only what the Threads view lists.
 
+  const extensionItems = useExtensionNavItems({ hasAgents: true }); // Muzmesh
   const items: RailItem[] = [
     {
       mode: 'threads',
@@ -108,6 +110,7 @@ export function NavRail() {
     { mode: 'workflows', label: t('views.workflows'), icon: <Waypoints /> },
     // v1.1 M2: team specialists directory
     { mode: 'agents', label: t('collab.viewAgents'), icon: <Bot /> },
+    ...extensionItems,
   ];
 
   const onboarding = useOnboardingSurface();

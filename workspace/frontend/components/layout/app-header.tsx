@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator"
 import { useLayout, type ViewMode } from "./layout-context"
 import { ListToggleButton } from "./list-collapse-button"
 import { ThreadTitle } from './thread-title'
+import { useExtensionViewTitle } from '@/muzmesh/hooks'
 
 const ACTIONS_SLOT_ID = "app-header-actions"
 const TITLE_SLOT_ID = "app-header-title"
@@ -140,6 +141,7 @@ function HeaderTitle({ children }: { children: React.ReactNode }) {
 export function AppHeader() {
   const { viewMode, isSidebarOpen, hasListPanel } = useLayout()
   const t = useT()
+  const extensionTitle = useExtensionViewTitle(viewMode) // Muzmesh
   const {
     files,
     selectedFileId,
@@ -180,7 +182,7 @@ export function AppHeader() {
     )
   } else {
     title = (
-      <HeaderTitle>{t(VIEW_TITLE_KEYS[viewMode])}</HeaderTitle>
+      <HeaderTitle>{extensionTitle ?? t(VIEW_TITLE_KEYS[viewMode])}</HeaderTitle>
     )
   }
 

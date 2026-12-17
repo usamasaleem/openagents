@@ -25,6 +25,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { KeyboardEvent } from 'react';
 import { useLayout, type ViewMode } from './layout-context';
+import { useExtensionNavItems } from '@/muzmesh/hooks';
 
 interface NavItem {
   mode: ViewMode;
@@ -56,6 +57,7 @@ export function NavMain({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   const hasAgents = agents.filter((a) => isRecentAgent(a) && !a.builtin).length > 0;
+  const extensionItems = useExtensionNavItems({ hasAgents }); // Muzmesh
   const items: NavItem[] = [
     {
           mode: 'threads',
@@ -97,6 +99,7 @@ export function NavMain({ onNavigate }: { onNavigate?: () => void }) {
           { mode: 'agents', label: t('collab.viewAgents'), icon: <Bot /> },
         ] as NavItem[])
       : []),
+    ...extensionItems,
   ];
 
   return (

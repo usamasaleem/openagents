@@ -22,7 +22,9 @@ How the system fits together, and how Muzmesh customisations attach to it. File 
 - **The connector polls the backend.** It makes no inbound connections. Settings reach it through the network router's agent config, and stop-style commands go through the control channel (`pollControl`). Native runtime commands (Phase 4) should use that control channel, not chat text.
 - **Web and desktop share one frontend.** Any new route needs a matching entry in `desktop/router.tsx`, enforced by `routes-parity.test.ts`.
 
-## Extension model (Phase 2 target)
+## Extension model
+
+Built (Phase 2 M2): nav items and views, settings sections, backend routes. The rest of the table is still planned, and each piece gets built with its first real feature.
 
 The plan is a few small registries at the places we customise most, instead of a plugin framework. Each upstream file gets at most a one-line hook that reads a registry. Muzmesh code lives in its own folders.
 
