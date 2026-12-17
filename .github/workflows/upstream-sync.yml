@@ -1,11 +1,18 @@
 name: Upstream sync
 
-# Brings new OpenAgents commits into a pull request. Never pushes to main by itself: the PR runs the same
-# validation as any change, and a person merges it. Conflicts open an issue instead.
+# Detects new official OpenAgents commits and writes a compatibility report (muzmesh/scripts/upstream-report.py).
+# A mergeable update becomes a sync/upstream-<date> integration branch plus a pull request (or an issue with a
+# compare link when the organization blocks Actions from opening pull requests). Conflicts open an issue with
+# the report. Never pushes to main: the PR runs the normal validation, a person merges, and production is
+# updated separately with `muzmesh update` after approval (muzmesh/UPSTREAM.md).
 on:
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Upstream branch or tag
+        default: develop
 
 permissions:
   contents: write
@@ -19,40 +26,40 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Merge upstream into a sync branch
-        id: merge
+      - name: Compatibility report and integration branch
+        id: report
         run: |
           git config user.name  "muzmesh-upstream-sync"
           git config user.email "upstream-sync@users.noreply.github.com"
-          git remote add upstream https://github.com/openagents-org/openagents.git
-          git fetch --quiet upstream develop
-          behind="$(git rev-list --count HEAD..upstream/develop)"
-          echo "behind=$behind" >> "$GITHUB_OUTPUT"
-          [ "$behind" = 0 ] && exit 0
+          ref="${{ inputs.ref || 'develop' }}"
           branch="sync/upstream-$(date -u +%Y%m%d)"
+          set +e
+          python3 muzmesh/scripts/upstream-report.py --ref "$ref" --branch "$branch" --out report.md
+          code=$?
+          set -e
+          [ "$code" = 2 ] && exit 1
+          echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
-          git checkout -b "$branch"
-          if git merge --no-edit upstream/develop; then
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if grep -q "Upstream is 0 commits ahead" report.md; then echo "behind=0" >> "$GITHUB_OUTPUT"; else echo "behind=1" >> "$GITHUB_OUTPUT"; fi
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if git rev-parse --verify --quiet "refs/heads/$branch" >/dev/null; then
             git push --force-with-lease origin "$branch"
-            echo "conflict=false" >> "$GITHUB_OUTPUT"
-          else
-            git merge --abort
-            echo "conflict=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Open the pull request
-        if: steps.merge.outputs.behind != '0' && steps.merge.outputs.conflict == 'false'
+        if: steps.report.outputs.behind == '1' && steps.report.outputs.code != '20'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          B="${{ steps.merge.outputs.branch }}"
+          B="${{ steps.report.outputs.branch }}"
           gh pr list --head "$B" --json number --jq '.[0].number' | grep -q . && exit 0
-          gh pr create --base main --head "$B" \
-            --title "Upstream: ${{ steps.merge.outputs.behind }} new OpenAgents commits" \
-            --body "Automatic merge of openagents-org/openagents develop. Review the hooks in muzmesh/CUSTOMIZATIONS.md if checks fail." \
-          || gh issue create --title "Upstream sync ready: $B" \
-            --body "The organization blocks Actions from opening pull requests. Open it here: https://github.com/${{ github.repository }}/compare/main...$B?expand=1"
-      - name: Report a conflict
-        if: steps.merge.outputs.conflict == 'true'
+          gh pr create --base main --head "$B" --title "Upstream: OpenAgents ${{ steps.report.outputs.ref }}" --body-file report.md \
+          || { printf 'The organization blocks Actions from opening pull requests. Open it here: https://github.com/%s/compare/main...%s?expand=1\n\n' \
+                 "${{ github.repository }}" "$B" | cat - report.md > issue.md
+               gh issue create --title "Upstream update ready: $B" --body-file issue.md; }
+      - name: Report conflicts
+        if: steps.report.outputs.code == '20'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh issue create --title "Upstream sync has conflicts" \
-            --body "Merging upstream develop into main conflicts. Merge it locally with git fetch upstream develop, then git merge upstream/develop. Hooks are listed in muzmesh/CUSTOMIZATIONS.md."
+          title="Upstream update has conflicts: ${{ steps.report.outputs.ref }} $(date -u +%Y-%m-%d)"
+          gh issue list --state open --search "$title in:title" --json number --jq '.[0].number' | grep -q . && exit 0
+          gh issue create --title "$title" --body-file report.md

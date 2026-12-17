@@ -21,7 +21,8 @@ set -o pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
-BASE="${1:-$(git merge-base HEAD origin/develop)}"
+# Upstream develop is `origin` in a fork checkout and `upstream` in CI; fall back to HEAD (FULL runs need no base).
+BASE="${1:-$(git merge-base HEAD origin/develop 2>/dev/null || git merge-base HEAD upstream/develop 2>/dev/null || echo HEAD)}"
 CHANGED=()
 while IFS= read -r line; do CHANGED+=("$line"); done < <( { git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | sort -u)
 status=0

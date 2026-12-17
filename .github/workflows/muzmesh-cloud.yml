@@ -1,6 +1,7 @@
 name: Muzmesh cloud
 
-# PR: validate everything, build both images (no deploy). main: back up, migrate, deploy, smoke-test.
+# PR and main: validate everything and build both images. Cloud deploy and nightly cloud backup only when
+# the repository variable MUZMESH_CLOUD_DEPLOY is 'true' (off today; production runs on the Mac).
 on:
   pull_request:
     paths: ['workspace/**', 'muzmesh/**', 'packages/agent-connector/**', '.github/workflows/muzmesh-cloud.yml']
@@ -30,7 +31,15 @@ jobs:
         with: { enable-cache: true }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
-      - name: "Backend tests (known failures tolerated, new ones fail the build)"
+      - name: Install test dependencies (backend venv, frontend and connector packages)
+        run: |
+          uv venv workspace/backend/.venv
+          uv pip install --python workspace/backend/.venv -r workspace/backend/requirements.txt -r workspace/backend/requirements-dev.txt
+          (cd workspace/frontend && npm ci --no-audit --no-fund)
+          (cd packages/agent-connector && npm ci --no-audit --no-fund)
+      - name: Upstream compatibility report self-test
+        run: python3 -m unittest muzmesh/scripts/test_upstream_report.py
+      - name: "Tests (known failures tolerated, new ones fail the build)"
         working-directory: workspace
         run: ./scripts/test-affected.sh
         env:
@@ -53,7 +62,9 @@ jobs:
           docker build -f muzmesh/cloud/frontend.Dockerfile workspace/frontend
 
   deploy:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Off until the cloud failover is funded and its secrets exist (muzmesh/CLOUD.md): set the repository
+    # variable MUZMESH_CLOUD_DEPLOY=true to turn it on. Production today is `muzmesh update` on the Mac.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.MUZMESH_CLOUD_DEPLOY == 'true'
     needs: validate
     runs-on: ubuntu-latest
     environment: production        # add required reviewers on this environment for a manual gate
@@ -100,7 +111,7 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
   nightly-backup:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' && vars.MUZMESH_CLOUD_DEPLOY == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
