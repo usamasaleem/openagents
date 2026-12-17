@@ -1,0 +1,55 @@
+name: muzmesh-uptime
+# Checks the public workspace every 30 minutes (a free-plan-friendly rate: about 1,440 of the 2,000 free Actions minutes a month).
+# Opens one issue when it is down and closes it when it recovers. GitHub emails repository watchers.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: muzmesh-uptime
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      URL: ${{ vars.PUBLIC_URL || 'https://ai.muzmeshcreative.com' }}
+      ID: ${{ secrets.MONITOR_CF_ACCESS_CLIENT_ID }}
+      SECRET: ${{ secrets.MONITOR_CF_ACCESS_CLIENT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Probe
+        id: probe
+        run: |
+          problems=""
+          # 1. Security: an anonymous visitor must be sent to the Cloudflare login, never reach the app.
+          anon=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/wsapi/ready" || echo 000)
+          case "$anon" in 302|401|403) ;; *) problems="$problems anonymous request got $anon (expected a login redirect);";; esac
+          # 2. Availability: the app itself, through Access with the monitor service token.
+          if [ -n "$ID" ] && [ -n "$SECRET" ]; then
+            ok=0
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 -H "CF-Access-Client-Id: $ID" -H "CF-Access-Client-Secret: $SECRET" "$URL/wsapi/ready" || echo 000)
+              [ "$code" = 200 ] && { ok=1; break; }; sleep 10
+            done
+            [ "$ok" = 1 ] || problems="$problems app /ready returned $code after 3 tries;"
+          else
+            echo "monitor service token not configured: availability check skipped"
+          fi
+          echo "problems=$problems" >> "$GITHUB_OUTPUT"
+          [ -z "$problems" ]
+      - name: Open or update the outage issue
+        if: failure()
+        run: |
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --label uptime --state open --json number --jq '.[0].number')
+          body="Workspace check failed at $(date -u +%FT%TZ): ${{ steps.probe.outputs.problems }} If the Mac is the host, check that it is on, awake and online (muzmesh status)."
+          if [ -z "$n" ]; then gh label create uptime -R "$GITHUB_REPOSITORY" --color B60205 2>/dev/null || true
+            gh issue create -R "$GITHUB_REPOSITORY" --label uptime --title "Workspace is down or misconfigured" --body "$body"
+          else gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$body"; fi
+      - name: Close the issue on recovery
+        if: success()
+        run: |
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --label uptime --state open --json number --jq '.[].number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Recovered at $(date -u +%FT%TZ)."
+          done
