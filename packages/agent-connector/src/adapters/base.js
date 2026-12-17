@@ -189,6 +189,12 @@ function watchProcessRegistry(adapter, registry) {
   });
 }
 
+/** An effort level safe to put on a CLI's command line, or null. */
+function cleanEffort(value) {
+  const effort = String(value || '').trim();
+  return /^[a-z][a-z0-9_-]{0,31}$/.test(effort) ? effort : null;
+}
+
 class BaseAdapter {
   get _channelProcesses() {
     return this.__channelProcesses;
@@ -259,6 +265,9 @@ class BaseAdapter {
     // discover at startup and via the `model.set` control event; null means
     // the agent CLI runs with its own default.
     this.workspaceModel = null;
+    // Workspace-selected reasoning effort (WorkspaceMember.reasoning_effort),
+    // synced the same way; null means the CLI runs at its own default.
+    this.workspaceEffort = null;
     this._lastControlId = null;
     this._controlWake = null;
     this._CONTROL_POLL_DEADLINE_MS = CONTROL_POLL_DEADLINE_MS;
@@ -507,6 +516,11 @@ class BaseAdapter {
 
     // Announce agent to workspace
     await this._joinWorkspace();
+
+    try {
+      this.workspaceEffort = cleanEffort(fs.readFileSync(this._localEffortPath(), 'utf-8').trim());
+      if (this.workspaceEffort) this._log(`Loaded reasoning effort: ${this.workspaceEffort}`);
+    } catch {}
 
     // Sync workspace-managed skills into disabledModules
     try {
@@ -1112,6 +1126,26 @@ class BaseAdapter {
       // a staleness check (claude.js) respawn on the next message.
       this.workspaceModel = (payload && payload.model) || null;
       this._log(`Workspace model set to ${this.workspaceModel || '(default)'}`);
+    } else if (action === 'effort.set') {
+      this.workspaceEffort = cleanEffort(payload && payload.reasoning_effort);
+      this._saveLocalEffort();
+      this._log(`Reasoning effort set to ${this.workspaceEffort || '(default)'}`);
+    }
+  }
+
+  /** Local patch: the effort choice lives on this computer, one file per agent. */
+  _localEffortPath() {
+    const safe = (s) => String(s).replace(/[^\w.-]/g, '_');
+    return path.join(os.homedir(), '.openagents', 'reasoning-effort', `${safe(this.workspaceId)}__${safe(this.agentName)}`);
+  }
+
+  _saveLocalEffort() {
+    try {
+      const file = this._localEffortPath();
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, this.workspaceEffort || '');
+    } catch (e) {
+      this._log(`Could not save reasoning effort: ${e.message}`, 'warn');
     }
   }
 

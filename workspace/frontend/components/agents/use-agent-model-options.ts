@@ -4,7 +4,14 @@ import { toast } from 'sonner';
 import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { curatedModelsFitEndpoint } from '@/lib/model-picker';
+import { effortLevelsFor } from '@/lib/reasoning-effort';
 import type { CloudAgentConfig, AgentCatalogModel, NodeCommand, WorkspaceAgent, WorkspaceNode } from '@/lib/types';
+
+const effortKey = (name: string) => `oa-local-effort:${name}`;
+function readEffort(name?: string): string {
+  if (!name) return '';
+  try { return window.localStorage.getItem(effortKey(name)) || ''; } catch { return ''; }
+}
 
 /**
  * Ask the agent's node which models its endpoint serves. The node holds the
@@ -175,6 +182,16 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
     || (!catalogFits && !liveModels?.length)
   );
 
+  // Local build: the hosted server has no effort field, so the choice goes to
+  // the agent as a control event (its launcher persists it) and is remembered
+  // here for display.
+  const [effortState, setEffortState] = useState<{ name?: string; value: string }>({ value: '' });
+  const saveEffort = useCallback(async (name: string, value: string) => {
+    await workspaceApi.sendAgentControl(name, 'effort.set', { reasoning_effort: value || null });
+    try { window.localStorage.setItem(effortKey(name), value); } catch {}
+    setEffortState({ name, value });
+  }, []);
+
   const handleModelChange = useCallback(async (value: string) => {
     if (!agent) return;
     setSavingModel(true);
@@ -184,6 +201,9 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
         const configs = await workspaceApi.listCloudAgents();
         setCloudConfig(configs.find((c) => c.agentName === agent.agentName) || null);
       } else {
+        // An effort the new model does not take is cleared in the same save.
+        const stored = readEffort(agent.agentName);
+        if (stored && !effortLevelsFor(accountModels, value).includes(stored)) await saveEffort(agent.agentName, '');
         await workspaceApi.updateMember(agent.agentName, { model: value });
         await refreshWorkspace();
       }
@@ -193,9 +213,30 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
     } finally {
       setSavingModel(false);
     }
-  }, [agent, isCloud, refreshWorkspace, t]);
+  }, [agent, isCloud, accountModels, refreshWorkspace, saveEffort, t]);
+
+  const currentEffort = effortState.name === agent?.agentName ? effortState.value : readEffort(agent?.agentName);
+  const effortLevels = effortLevelsFor(accountModels, currentModel);
+  // Offered only when both ends support it: the server returns the field, and
+  // the agent's launcher reports levels for at least one of its CLI's models.
+  const effortApplies = !isCloud && modelApplies && Boolean(agent)
+    && Boolean(accountModels?.some((m) => m.efforts?.length));
+
+  const handleEffortChange = useCallback(async (value: string) => {
+    if (!agent) return;
+    setSavingModel(true);
+    try {
+      await saveEffort(agent.agentName, value);
+      toast.success(t('agents.effortSaved'));
+    } catch {
+      toast.error(t('agents.effortSaveFailed'));
+    } finally {
+      setSavingModel(false);
+    }
+  }, [agent, saveEffort, t]);
 
   return {
+    currentEffort, effortLevels, effortApplies, handleEffortChange,
     isCloud, cloudConfig, currentModel, modelDraft, setModelDraft, pickerOptions, modelLoading, typeModel,
     savingModel, modelApplies, endpointHost, catalogFits, liveModels, liveLoading, liveError,
     accountModels, setManualEntry, modelLoadError, reload: () => setModelReload((value) => value + 1),
