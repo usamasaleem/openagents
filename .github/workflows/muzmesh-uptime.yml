@@ -32,7 +32,7 @@ jobs:
             for i in 1 2 3; do
               code=$(curl -s -o /tmp/body -D /tmp/hdr -w '%{http_code}' --max-time 25 -H "CF-Access-Client-Id: $ID" -H "CF-Access-Client-Secret: $SECRET" "$URL/wsapi/ready" || echo 000)
               [ "$code" = 200 ] && { ok=1; break; }
-              echo "attempt $i: HTTP $code; headers: $(grep -iE '^(server|cf-ray|cf-access|www-authenticate|location):' /tmp/hdr | tr -d '\r' | tr '\n' ' ')"; echo "body: $(head -c 300 /tmp/body | tr '\n' ' ')"; sleep 10
+              echo "attempt $i: HTTP $code; headers: $(grep -iE '^(server|cf-ray|cf-access|www-authenticate|location):' /tmp/hdr | tr -d '\r' | tr '\n' ' ')"; echo "page text: $(sed -e 's/<style.*<\/style>//g' -e 's/<script[^>]*>[^<]*<\/script>//g' -e 's/<[^>]*>/ /g' /tmp/body | tr -s ' \n' ' ' | grep -oiE '(forbidden|invalid|unauthori[sz]ed|not authori[sz]ed|expired|token|policy|denied)[^.]{0,120}' | head -4 | tr '\n' '|')"; sleep 10
             done
             [ "$ok" = 1 ] || problems="$problems app /ready returned $code after 3 tries;"
           else
