@@ -33,6 +33,13 @@ No new tables, services, dependencies or hosting.
 - Frontend: `tsc` clean; new parser and target tests pass.
 - Connector: 3793 of 3813 passed, 1 failed (`signin-readiness: running-session files are not a sign-in`). It reads this Mac's own Claude files, so it is probably environment-dependent. Not investigated, not caused by these changes (nothing in the connector changed).
 
+## Deployment and smoke test (2026-12-17)
+
+Deployed `533492c1b` to the Mac (migration 111 applied after an encrypted off-site backup). Checked: health ok; `about` lists `commands` and `execution`; the new endpoints answer (not 404 routes); anonymous access still redirects to Cloudflare login (tunnel-verify 4/4); the built frontend contains the composer chip and the confirmation dialog; backend log shows no new errors. **Not checked in a browser:** the browser extension was not connected, so the new screens were not seen rendered while signed in.
+
+### Connector sign-in test
+`signin-readiness: running-session files are not a sign-in` failed only because this Mac has a real Claude Code sign-in in its Keychain. With the Keychain hidden the whole connector suite passes (3794 passed, 0 failed, 19 skipped). No connector code changed in Phase 4. Not a regression.
+
 ## Not verified yet (needs a real person and computer)
 
 - A real Claude Code or Codex run on Malik's and Muzamil's computers through `ai.muzmeshcreative.com`, including streaming, tool activity, approvals and cancel. The connector path is upstream's, but it has not been exercised end to end through Cloudflare Access (see CONNECT-AGENTS.md).
