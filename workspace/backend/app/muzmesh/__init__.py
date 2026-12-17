@@ -20,6 +20,7 @@ ROUTERS: list[tuple[str, str]] = [
     ("about", "app.muzmesh.about:router"),
     ("usage", "app.muzmesh.usage.router:router"),
     ("access", "app.muzmesh.access.router:router"),
+    ("commands", "app.muzmesh.commands.router:router"),
 ]
 
 
