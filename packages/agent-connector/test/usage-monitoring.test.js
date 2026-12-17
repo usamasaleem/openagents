@@ -322,3 +322,28 @@ test('claude oauth usage: other account, expired token, opt-out and failure all 
   assert.equal(calls, 1, 'backs off after a failure');
   cu.resetCacheForTests();
 });
+
+test('claude oauth usage: extra logins listed in the config file become their own accounts, token never included', async () => {
+  const cu = require('../src/muzmesh/usage/claude-oauth-usage');
+  cu.resetCacheForTests();
+  const home = tempHome();
+  const extra = path.join(home, 'extra-login');
+  writeFile(path.join(extra, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok-extra-999', accountUuid: 'u-extra', subscriptionType: 'pro', expiresAt: Date.now() + 3600_000 } }));
+  writeFile(path.join(extra, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: 'u-extra', emailAddress: 'Extra@Example.test' } }));
+  writeFile(path.join(home, '.openagents', 'usage-extra-claude.json'), JSON.stringify({ configDirs: [extra, 'relative/ignored'] }));
+  const auths = [];
+  const fetchFn = async (url, init) => { auths.push(init.headers.Authorization); return { ok: true, json: async () => ({
+    five_hour: { utilization: 51, resets_at: '2026-12-18T00:30:00+00:00' },
+    seven_day: { utilization: 16, resets_at: '2026-12-24T16:00:00+00:00' } }) }; };
+  const accounts = await cu.fetchExtraClaudeAccounts({ env: { HOME: home }, now: Date.now(), platform: 'linux', fetchFn, force: true });
+  assert.equal(accounts.length, 1);
+  assert.deepEqual(auths, ['Bearer tok-extra-999']);
+  assert.equal(accounts[0].provider, 'claude_code');
+  assert.equal(accounts[0].meta.accountEmail, 'extra@example.test');
+  assert.deepEqual(accounts[0].snapshot.windows.map((w) => [w.key, w.usedPercent]), [['five_hour', 51], ['seven_day', 16]]);
+  assert.ok(!JSON.stringify(accounts).includes('tok-extra'));
+  // Two logins never share a fingerprint, and the default login's is unaffected.
+  const { fingerprint } = require('../src/muzmesh/usage/fingerprint');
+  assert.equal(accounts[0].accountFingerprint, fingerprint('claude_code', 'u-extra'));
+  cu.resetCacheForTests();
+});

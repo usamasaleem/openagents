@@ -15,11 +15,14 @@ function eventKey(e) {
   return `${e.provider}:${e.externalEventId}`;
 }
 
-function buildUsageBatches({ env = process.env, now = Date.now(), liveDir = null, agentNames = [], maxEvents = MAX_EVENTS_PER_POST, claudeWindows = null } = {}) {
+function buildUsageBatches({ env = process.env, now = Date.now(), liveDir = null, agentNames = [], maxEvents = MAX_EVENTS_PER_POST, claudeWindows = null, extraAccounts = [] } = {}) {
   const opts = { env, now, live, claudeWindows };
   if (liveDir) opts.env = { ...env, OPENAGENTS_USAGE_LIVE_DIR: liveDir };
   const local = collectLocalUsage(opts);
   const accounts = local.accounts.map((a) => ({ ...a }));
+  for (const extra of extraAccounts || []) {
+    if (!accounts.some((a) => a.provider === extra.provider && a.accountFingerprint === extra.accountFingerprint)) accounts.push({ ...extra });
+  }
   const fpByProvider = new Map();
   for (const acct of accounts) {
     if (!fpByProvider.has(acct.provider)) fpByProvider.set(acct.provider, acct.accountFingerprint);
@@ -67,7 +70,9 @@ async function syncUsageForNode({ client, pairing, env = process.env, now = Date
   if (!client || !pairing || !pairing.node_id || !pairing.token) return { ok: false, skipped: true };
   let claudeWindows = null;
   try { claudeWindows = await require('./claude-oauth-usage').fetchClaudeWindows({ env, now }); } catch { claudeWindows = null; }
-  const { payload, liveEventKeys } = buildUsageBatches({ env, now, claudeWindows });
+  let extraAccounts = [];
+  try { extraAccounts = await require('./claude-oauth-usage').fetchExtraClaudeAccounts({ env, now }); } catch { extraAccounts = []; }
+  const { payload, liveEventKeys } = buildUsageBatches({ env, now, claudeWindows, extraAccounts });
   if (!payload.accounts.length && !payload.events.length) return { ok: true, empty: true, accounts: 0, eventsCreated: 0 };
   payload.deviceId = String(pairing.node_id).slice(0, 80);
   const resp = await client.ingestUsage(pairing.node_id, pairing.token, payload);
