@@ -76,11 +76,11 @@ export function NodeAgentItem({
         </ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Badge variant={tone} title={health ? statusLabel : undefined}>
+        <Badge variant={tone} title={statusLabel} className="max-w-[9rem] min-w-0">
           {health === 'checking' ? <Spinner data-icon="inline-start" /> : (
             <span className={cn('size-1.5 rounded-full', tone === 'success' ? 'bg-success' : tone === 'destructive' ? 'bg-destructive' : 'bg-muted-foreground/60')} />
           )}
-          {label}
+          <span className="truncate">{label}</span>
         </Badge>
       </ItemActions>
 
