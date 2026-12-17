@@ -11,6 +11,7 @@ import { useTeamRoster } from '@/hooks/use-team-roster';
 import { useChannelParticipants } from '@/lib/channel-participants-store';
 import { useThreadMentionParticipants } from '@/hooks/use-thread-mention-emails';
 import { filterMentionPeople, type MentionPerson } from '@/lib/people-mentions';
+import { bestFirst, isBestQuery, pickBest, useAgentHeadroom } from '@/muzmesh/usage/best-available'; // Muzmesh
 
 export type MentionItem =
   | { type: 'all' }
@@ -49,6 +50,8 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
     agentAvailability(a, pendingApprovalsByAgent[a.agentName] ?? 0, health.get(a.agentName));
 
   const filter = mentionFilter.toLowerCase();
+  const bestQuery = isBestQuery(filter); // Muzmesh: "@best" lists every candidate
+  const headroom = useAgentHeadroom(showMentions); // Muzmesh
 
   // Suggest online agents plus recently-seen / device-offline ones — the
   // request queues for those (v1.1 M3), so they stay pickable with a muted
@@ -59,7 +62,7 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
   const inThread = agents
     .filter(a => participants.agents.includes(a.agentName))
     .filter(
-      (a) => (a.status === 'online' || isRecentAgent(a)) && (
+      (a) => (a.status === 'online' || isRecentAgent(a)) && (bestQuery ||
         a.agentName.toLowerCase().includes(filter) ||
         (a.displayName || '').toLowerCase().includes(filter)
       )
@@ -71,11 +74,13 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
   const canAddAgents = !!conversationId && !conversationId.startsWith('dm:') && !!access?.can_add_agents;
   const outside = canAddAgents
     ? agents
-      .filter(a => a.status === 'online' && !participants.agents.includes(a.agentName) && (
+      .filter(a => a.status === 'online' && !participants.agents.includes(a.agentName) && (bestQuery ||
         a.agentName.toLowerCase().includes(filter) || (a.displayName || '').toLowerCase().includes(filter)))
     : [];
   const addableAgents = new Set(outside.map(a => a.agentName));
-  const filteredAgents = [...inThread, ...outside];
+  // Muzmesh: per runtime, the pickable agent with the most subscription room goes first.
+  const best = pickBest([...inThread, ...outside], headroom, availabilityOf);
+  const filteredAgents = bestFirst([...inThread, ...outside], best);
 
   const filteredKnowledge = knowledge.filter(
     (k) => knowledgeTitle(k.title, sessions).toLowerCase().includes(filter) ||
@@ -105,6 +110,8 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
     filteredPeople,
     filteredAgents,
     addableAgents,
+    headroom,
+    best,
     filteredKnowledge,
     mentionItems,
   };

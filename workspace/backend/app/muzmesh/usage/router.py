@@ -47,6 +47,7 @@ from app.routers.network import _resolve_workspace, _verify_workspace_access
 from app.muzmesh.usage.aggregate import (
     build_account_detail,
     build_admin_monitoring,
+    build_headroom,
     build_overview,
     build_widget,
 )
@@ -325,6 +326,20 @@ def usage_widget(
     if err is not None:
         return err
     return success_response(build_widget(db, workspace, ctx, agent=agent))
+
+
+@router.get("/headroom")
+def usage_headroom(
+    network: str = Query(...),
+    db: Session = Depends(get_db),
+    x_workspace_token: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
+    """Per-agent subscription headroom for the composer's "best available" pick."""
+    workspace, ctx, err = _authorize(db, network, x_workspace_token, authorization)
+    if err is not None:
+        return err
+    return success_response(build_headroom(db, workspace, ctx))
 
 
 @router.get("/agents/{agent}/summary")

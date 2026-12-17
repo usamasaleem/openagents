@@ -28,6 +28,16 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     close: "清除",
   },
   palette: { actions: "操作", newThread: "新建会话", home: "打开主页" },
+  bestAvailable: {
+    best: "最佳",
+    leftFiveHour: "剩余 {percent}%（5 小时）",
+    leftWeekly: "剩余 {percent}%（每周）",
+    why: "在你现在可用的 {runtime} 智能体中剩余额度最多。",
+    reported: "数据来自服务商自己的 5 小时和每周限额。",
+    noReading: "按可用性选出；暂无限额读数。",
+    account: "使用 {account}。",
+    sendsTo: "选择后会提及 @{name}。",
+  },
   home: {
     title: "主页",
     customize: "自定义",

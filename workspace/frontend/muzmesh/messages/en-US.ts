@@ -30,6 +30,16 @@ export const muzmeshMessagesEnUS = {
     close: "Clear",
   },
   palette: { actions: "Actions", newThread: "New thread", home: "Open Home" },
+  bestAvailable: {
+    best: "Best",
+    leftFiveHour: "{percent}% left (5h)",
+    leftWeekly: "{percent}% left (weekly)",
+    why: "Most room left among the {runtime} agents you can use right now.",
+    reported: "From the provider's own 5-hour and weekly limits.",
+    noReading: "Picked for availability; no limit reading yet.",
+    account: "Runs on {account}.",
+    sendsTo: "Picking it mentions @{name}.",
+  },
   home: {
     title: "Home",
     customize: "Customize",

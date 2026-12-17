@@ -422,3 +422,35 @@ def test_older_report_from_another_computer_does_not_replace_the_newer_snapshot(
     assert _ingest(client, older).status_code == 200
     acct = client.get(f"/v1/usage/overview?network={workspace['id']}", headers=_bearer("mia", workspace)).json()["data"]["accounts"][0]
     assert [w["usedPercent"] for w in acct["windows"]] == [42.0]
+
+
+def test_headroom_links_agents_to_their_account_and_never_guesses(client, workspace, db, people, no_push):
+    _node(db, workspace)
+    payload = _snapshot_payload(used=30.0)
+    payload["accounts"][0]["snapshot"]["windows"].append({
+        "key": "seven_day", "label": "Weekly", "usedPercent": 70.0,
+        "resetsAt": int(time.time()) + 86400, "windowMinutes": 10080,
+    })
+    payload["events"] = [_event(agentName="agent-alpha")]
+    assert _ingest(client, payload).status_code == 200
+
+    mine = client.get(f"/v1/usage/headroom?network={workspace['id']}", headers=_bearer("mia", workspace))
+    assert mine.status_code == 200, mine.text
+    alpha = mine.json()["data"]["agents"]["agent-alpha"]
+    # The tighter (weekly) window decides, straight from the provider's numbers.
+    assert alpha["headroom"] == 30.0
+    assert alpha["basis"] == "provider" and alpha["limitedBy"] == "seven_day"
+    assert alpha["fiveHourUsedPercent"] == 30.0 and alpha["weeklyUsedPercent"] == 70.0
+
+    # A private account never shows through an agent to a teammate.
+    theirs = client.get(f"/v1/usage/headroom?network={workspace['id']}", headers=_bearer("adam", workspace)).json()["data"]
+    assert theirs["agents"] == {}
+
+
+def test_headroom_is_unknown_without_provider_windows():
+    from app.muzmesh.usage.aggregate import account_headroom
+    card = {"id": "a1", "provider": "claude_code", "windows": [], "health": {"status": "connected"}}
+    assert account_headroom(card)["basis"] == "unknown" and account_headroom(card)["headroom"] is None
+    card = {"id": "a1", "provider": "claude_code", "health": {"status": "auth_required"},
+            "windows": [{"key": "five_hour", "usedPercent": 10}]}
+    assert account_headroom(card)["headroom"] is None

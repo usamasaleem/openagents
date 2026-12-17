@@ -236,6 +236,8 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
           people={mentions.filteredPeople}
           agents={mentions.filteredAgents}
           addable={mentions.addableAgents}
+          headroom={mentions.headroom}
+          best={mentions.best}
           knowledge={mentions.filteredKnowledge}
           sessions={mentions.sessions}
           activeIndex={mentionIndex}
