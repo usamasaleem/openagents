@@ -8,7 +8,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |
 | 1. Development acceleration | STANDARD | Done 2026-12-17 | `workspace/scripts/dev.sh`, `test-affected.sh`; see BENCHMARKS.md |
-| 2. Modular customization architecture | DEEP | In progress | M1-M3 done, M4a (usage monitoring) done. Next M4b: runtime command bridge |
+| 2. Modular customization architecture | DEEP | In progress | M1-M4 done (usage + command bridge ported). Next M5: upstream trial merge, then the command endpoint and composer UI |
 | 3. Centralized team deployment | DEEP | Not started | Needs approval before touching any production data |
 | 4. AI control centre | DEEP | Partly prototyped | Reasoning effort merged here; usage monitoring and command bridge are WIP checkpoints |
 | 5. Team collaboration | DEEP | Not started | |
@@ -35,8 +35,9 @@ Optimize for fast changes, low repeated token use, low maintenance, modular exte
 1. Code map and architecture (QUICK). Done 2026-12-17.
 2. Registries and one-line hooks for nav, views, settings and backend routes (DEEP). Done 2026-12-17. Composer, agent cards and connector commands are deferred to M3/M4, where their first real users are.
 3. Move reasoning effort onto the hooks as the proof. Done 2026-12-17: new `modelFields` slot; upstream frontend footprint for the feature went from about 145 lines in 7 files to about 19 in 4.
-4. Rebuild usage monitoring and the command bridge from checkpoints as the first extensions. Usage done 2026-12-17 (adds widget slots, i18n merge, `extensionRequest`, view navigator, model registration; tables renamed `muzmesh_usage_*`, migration renumbered 110). Command bridge next.
+4. Rebuild usage monitoring and the command bridge from checkpoints as the first extensions. Usage done 2026-12-17 (adds widget slots, i18n merge, `extensionRequest`, view navigator, model registration; tables renamed `muzmesh_usage_*`, migration renumbered 110). Command bridge connector side done 2026-12-17; the server endpoint and composer UI that send `command.run` are a new DEEP milestone (who may run commands on whose agent).
 5. Validate: affected tests plus a trial merge of the latest upstream `develop`.
+6. (Phase 4 start) Runtime commands from the composer: `POST` endpoint that emits `workspace.agent.control {action: 'command.run'}` after a backend permission check, plus a `/` command menu in the composer slot. DEEP.
 
 ## Phases
 

@@ -27,6 +27,7 @@ const https = require('https');
 
 const { whereBinary } = require('../paths');
 const BaseAdapter = require('./base');
+const { CodexCommandProvider } = require('../muzmesh/runtime-commands/providers/codex');
 const { createCliEventQueue } = require('./cli-event-queue');
 const { diskFullNotice } = require('./run-failure');
 const { pendingImport } = require('../session-imports');
@@ -625,6 +626,11 @@ class CodexAdapter extends BaseAdapter {
   // CLI subprocess mode (primary)
   // ------------------------------------------------------------------
 
+  /** Runtime commands over `codex app-server` (runtime-commands/providers/codex.js). */
+  runtimeCommandProvider() {
+    return this._codexBin ? new CodexCommandProvider(this) : null;
+  }
+
   /** The workspace picker can change the model while this adapter is running. */
   _effectiveModel() {
     const workspaceModel = String(this.workspaceModel || '').trim();
@@ -647,7 +653,8 @@ class CodexAdapter extends BaseAdapter {
     const env = { ...(this.agentEnv || process.env) };
     // No model chosen: Codex's own default, unless the account's plan already
     // refused that once and a model it does list was picked instead.
-    let effectiveModel = this._effectiveModel() || this._planFallbackModel || '';
+    // A /model choice for this thread (runtime-commands) comes first.
+    let effectiveModel = (this._effectiveMode(msgChannel) === 'guest' ? '' : this.runtimeOverride(msgChannel, 'model')) || this._effectiveModel() || this._planFallbackModel || '';
     let planRetried = false;
 
     // Set model via env if configured
@@ -703,10 +710,13 @@ class CodexAdapter extends BaseAdapter {
         cmd.push(...(effectiveModel ? own.filter((arg, i) => !(arg.startsWith('model=') || own[i + 1]?.startsWith('model='))) : own));
       }
 
-      // Workspace-picked effort (agent profile panel). After the provider and
-      // guest args, so it wins over an effort either of them carries.
-      if (this.workspaceEffort) {
-        cmd.push('-c', `model_reasoning_effort=${JSON.stringify(this.workspaceEffort)}`);
+      // Reasoning effort: a /effort choice for this thread (runtime-commands)
+      // outranks the workspace-picked effort (agent profile panel). After the
+      // provider and guest args, so it wins over an effort either carries.
+      const threadEffort = guest ? null : this.runtimeOverride(msgChannel, 'effort');
+      const effort = threadEffort || this.workspaceEffort;
+      if (effort) {
+        cmd.push('-c', `model_reasoning_effort=${JSON.stringify(effort)}`);
       }
 
       // Working directory
@@ -729,6 +739,11 @@ class CodexAdapter extends BaseAdapter {
 
       try {
         const result = await this._spawnCodex(cmd, env, msgChannel, fullPrompt);
+        // The last request's token count, which /context reports (runtime-commands).
+        if (result && result.usage && !guest) {
+          this._lastTurnUsage = this._lastTurnUsage || {};
+          this._lastTurnUsage[msgChannel] = { usage: result.usage, model: effectiveModel || null, at: Date.now() };
+        }
 
         if (dropped) {
           const { id, unusable } = dropped;

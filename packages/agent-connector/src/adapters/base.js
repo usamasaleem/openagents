@@ -38,6 +38,7 @@ const { buildThreadHistory } = require('./thread-history');
 const { publishResponseArtifacts } = require('./response-artifacts');
 const { ResponseOutbox } = require('./response-outbox');
 const { diskFullNotice } = require('./run-failure');
+const { RuntimeCommandBridge } = require('../muzmesh/runtime-commands/bridge');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -268,6 +269,11 @@ class BaseAdapter {
     // Workspace-selected reasoning effort (WorkspaceMember.reasoning_effort),
     // synced the same way; null means the CLI runs at its own default.
     this.workspaceEffort = null;
+    // Per-thread runtime choices made with /model and /effort (runtime-commands):
+    // channel → { model?, effort? }. They outrank workspaceModel for that
+    // thread only and last as long as the adapter runs.
+    this._runtimeOverrides = {};
+    this._runtimeCommandBridge = null;
     this._lastControlId = null;
     this._controlWake = null;
     this._CONTROL_POLL_DEADLINE_MS = CONTROL_POLL_DEADLINE_MS;
@@ -580,6 +586,39 @@ class BaseAdapter {
   stop() {
     this._stopRequested = true;
     this._running = false;
+    if (this._runtimeCommandBridge) this._runtimeCommandBridge.close().catch(() => {});
+  }
+
+  // ------------------------------------------------------------------
+  // Runtime commands (src/runtime-commands): slash commands the workspace
+  // composer sends as `command.run` / `commands.list` control actions.
+  // ------------------------------------------------------------------
+
+  /**
+   * This adapter's runtime command provider (runtime-commands/provider.js),
+   * or null for "no runtime operations": the bridge then answers /help and
+   * /stop and says every other command is not supported here.
+   */
+  runtimeCommandProvider() {
+    return null;
+  }
+
+  _runtimeCommands() {
+    if (!this._runtimeCommandBridge) this._runtimeCommandBridge = new RuntimeCommandBridge(this);
+    return this._runtimeCommandBridge;
+  }
+
+  /** A /model or /effort choice for one thread, or null. */
+  runtimeOverride(channel, key) {
+    const o = channel && this._runtimeOverrides && this._runtimeOverrides[channel];
+    return (o && o[key]) || null;
+  }
+
+  setRuntimeOverride(channel, key, value) {
+    if (!channel) return;
+    if (!this._runtimeOverrides) this._runtimeOverrides = {};
+    const o = this._runtimeOverrides[channel] || (this._runtimeOverrides[channel] = {});
+    if (value) o[key] = value; else delete o[key];
   }
 
   // ------------------------------------------------------------------
@@ -1120,6 +1159,10 @@ class BaseAdapter {
       await this._handleSkillUninstall(payload);
     } else if (action === 'relocate') {
       await this._handleRelocate(payload || {});
+    } else if (action === 'command.run' || action === 'commands.list') {
+      // Starts the work and returns: a command can outlast the control
+      // action deadline, and this poller is also what delivers Stop.
+      this._runtimeCommands().handle(action, payload);
     } else if (action === 'model.set') {
       // Adapters read workspaceModel when (re)spawning their CLI; ones with
       // a staleness check (claude.js) respawn on the next message.
@@ -1557,6 +1600,11 @@ class BaseAdapter {
         const msgId = msg.id || msg.messageId;
         if (msgId && this._processedIds.has(msgId)) continue;
         if (msg.messageType === 'status') continue;
+        // Runtime command answers are for people, never a prompt for an agent.
+        if (msg.messageType === 'command_result' || msg.messageType === 'runtime_catalog') {
+          if (msgId) this._processedIds.add(msgId);
+          continue;
+        }
         if (isReplay && this._isStaleMessage(msg)) {
           if (msgId) this._processedIds.add(msgId);
           const ch = msg.sessionId || this.channelName || 'general';
@@ -1842,9 +1890,12 @@ class BaseAdapter {
         }
         this._channelRequestContent[channel] = current.originalContent ?? current.content;
         const pinned = this._prefetchPinnedContext(channel);
-        const includeHistory = channel && !channel.startsWith('dm:') && current.messageId
+        // A runtime command (/name from the composer, runtime-commands) goes
+        // to the CLI's own command dispatch verbatim: no history, no context.
+        const verbatim = Boolean(current.runtimeCommand);
+        const includeHistory = !verbatim && channel && !channel.startsWith('dm:') && current.messageId
           && typeof this.client?.getRecentMessages === 'function';
-        const requester = this._sharedContextCandidate(current) ? this._sharedContextEmail(current) : null;
+        const requester = !verbatim && this._sharedContextCandidate(current) ? this._sharedContextEmail(current) : null;
         let sharedContext;
         if (includeHistory || requester) {
           // Fetch independent inputs together. Only history mutates the prompt here.
@@ -1857,7 +1908,7 @@ class BaseAdapter {
         } else {
           await pinned;
         }
-        this._applyThreadCollaboration(channel, current);
+        if (!verbatim) this._applyThreadCollaboration(channel, current);
         if (requester) await this._applySharedContext(channel, current, sharedContext);
         // Checked after the round trips above, which a stop can land inside:
         // a message from before the stop never reaches the CLI.
@@ -1871,7 +1922,11 @@ class BaseAdapter {
           this._stopNoticeSent.delete(channel);
           this._stoppingChannels.delete(channel);
           this._channelTriggerId[channel] = current.messageId || null;
-          if (this._isRestrictedTurn(current)) {
+          if (typeof current.runtimeOperation === 'function') {
+            // A state-changing runtime command (/compact, /clear) queued
+            // behind this thread's turns, so it never runs under one.
+            await current.runtimeOperation();
+          } else if (this._isRestrictedTurn(current)) {
             if (!this.supportsGuestRuns) {
               await this.sendResponse(channel, GUEST_DECLINED_TEXT);
             } else {

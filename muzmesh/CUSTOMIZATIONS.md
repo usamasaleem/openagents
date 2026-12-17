@@ -10,6 +10,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Muzmesh docs | `muzmesh/*` | `muzmesh/workspace` (new folder) |
 | Extension registry (frontend) | new: `workspace/frontend/muzmesh/*`, `app/[workspaceId]/settings/[section]/page.tsx` | `muzmesh/workspace` |
 | AI usage monitoring | Frontend `muzmesh/usage/*` (view `ext:usage`, 4 slot widgets, strings in `muzmesh/messages/*`). Backend `app/muzmesh/usage/*` (router `/v1/usage/*`, tables `muzmesh_usage_*`, migration `110_muzmesh_usage_monitoring`). Connector `src/muzmesh/usage/*` | `muzmesh/workspace` (ported from checkpoint `usage`, Phase 2 M4) |
+| Runtime command bridge (connector side) | `packages/agent-connector/src/muzmesh/runtime-commands/*` (bridge, catalog, Claude/Codex/OpenCode providers); hooks in `adapters/base.js` (`command.run` / `commands.list` control actions, per-thread overrides), `claude.js`, `codex.js`, `opencode.js`, `opencode-acp.js` | `muzmesh/workspace` (ported from checkpoint `cmd-bridge`, Phase 2 M4b). **Not reachable from the UI yet:** needs a server endpoint and composer UI (next milestone) |
 | Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
 
 ## Hooks in upstream files (each marked `Muzmesh` in a comment)
@@ -47,7 +48,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 
 | Work | Where | Checkpoint |
 |---|---|---|
-| Runtime command bridge (uncommitted) | worktree `~/openagents-dev/openagents-cmd-bridge`, branch `feat/runtime-command-bridge` | `checkpoint/2026-12-17/cmd-bridge` |
+| Runtime command bridge (uncommitted) | worktree `~/openagents-dev/openagents-cmd-bridge`, branch `feat/runtime-command-bridge`. **Ported into `muzmesh/workspace` in Phase 2 M4b**; the old worktree can be retired once you confirm | `checkpoint/2026-12-17/cmd-bridge` |
 | Usage monitoring (uncommitted) | `~/openagents-dev/openagents-usage`, `feat/usage-monitoring`. **Ported into `muzmesh/workspace` in Phase 2 M4**; the old worktree can be retired once you confirm | `checkpoint/2026-12-17/usage` |
 | Reasoning effort rebased on newer develop (uncommitted) | `~/openagents-dev/openagents-today`, `local/effort-today` | `checkpoint/2026-12-17/effort-today` |
 
@@ -56,3 +57,7 @@ The checkpoint branches are commit snapshots that include untracked files. The w
 ## Why some reasoning-effort code stays in upstream files
 
 The server and connector parts ride OpenAgents' existing model path: the `workspace_members` row, `PATCH /members/{name}`, the `model.set` control event and the CLI adapters. Moving them out would duplicate that path, which costs more on every upstream merge than the few lines it saves. The UI is fully in the extension.
+
+## Where reasoning effort meets the command bridge
+
+Both set Claude Code's `--effort` and Codex's `model_reasoning_effort`. Order: a thread's `/effort` choice, then the agent's saved effort, then the CLI default. Only one flag is passed (tests in `test/reasoning-effort.test.js`, bottom section). The Claude respawn check stays keyed on the saved workspace values, as both original branches had it; the bridge applies thread changes to a live process itself.

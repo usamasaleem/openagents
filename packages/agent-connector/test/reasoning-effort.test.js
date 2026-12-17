@@ -183,3 +183,39 @@ describe('Codex adapter', () => {
     assert.deepEqual(efforts(await run()), ['model_reasoning_effort="xhigh"']);
   });
 });
+
+// Muzmesh: reasoning effort (agent profile) meets the runtime command bridge
+// (/effort in a thread). The thread's choice wins, and only one effort is passed.
+describe('workspace effort with a per-thread /effort override', () => {
+  it('Claude Code passes the thread effort once', async () => {
+    const a = claude();
+    await a._onControlAction('model.set', { model: 'opus', reasoning_effort: 'low' });
+    a.setRuntimeOverride('general', 'effort', 'max');
+    const { cmd } = await spawnFor(a);
+    assert.equal(cmd.filter((arg) => arg === '--effort').length, 1);
+    assert.equal(effortArg(cmd), 'max');
+  });
+
+  it('Claude Code falls back to the workspace effort', async () => {
+    const a = claude();
+    await a._onControlAction('model.set', { model: 'opus', reasoning_effort: 'low' });
+    const { cmd } = await spawnFor(a);
+    assert.equal(cmd.filter((arg) => arg === '--effort').length, 1);
+    assert.equal(effortArg(cmd), 'low');
+  });
+
+  it('Codex passes the thread effort once', async () => {
+    const calls = [];
+    const a = Object.assign(Object.create(CodexAdapter.prototype), {
+      agentEnv: {}, workspaceModel: null, workspaceEffort: 'low', _runtimeOverrides: { general: { effort: 'high' } },
+      _directModel: '', _directApiKey: '', _directBaseUrl: '',
+      _codexBin: 'codex', _channelThreads: {}, workingDir: '',
+      _buildSystemContext: () => 'system context', _log: () => {},
+      _adoptImportedThread: () => {},
+      _spawnCodex: async (cmd) => { calls.push(cmd); return { responseText: 'ok', exitCode: 0 }; },
+      sendResponse: async () => {},
+    });
+    await a._handleViaSubprocess('hello', 'general');
+    assert.deepEqual(calls.at(-1).filter((arg) => arg.startsWith('model_reasoning_effort=')), ['model_reasoning_effort="high"']);
+  });
+});
