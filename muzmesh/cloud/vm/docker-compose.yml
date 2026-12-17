@@ -1,0 +1,59 @@
+# Portable production bundle: the same two images the Cloudflare Worker uses, on any always-on Linux host.
+# Used if Workers Paid cannot be activated at $0. Public traffic arrives only through Cloudflare Tunnel + Access.
+# Usage: cp env.example .env, fill it in, then: docker compose up -d --build
+name: muzmesh-workspace
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: muzmesh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: muzmesh
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U muzmesh"], interval: 10s, retries: 6 }
+  backend:
+    build: { context: ../../../workspace/backend, dockerfile: production.Dockerfile }
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://muzmesh:${POSTGRES_PASSWORD}@postgres:5432/muzmesh
+      WORKSPACE_SESSION_SECRET: ${WORKSPACE_SESSION_SECRET:?set WORKSPACE_SESSION_SECRET}
+      AUTH_MODE: workspace_token
+      IDENTITY_MODE: standalone
+      MUZMESH_PUBLIC_URL: ${PUBLIC_URL}
+      CORS_ORIGINS: ${PUBLIC_URL}
+      FRONTEND_BASE_URL: ${PUBLIC_URL}
+      PUBLIC_API_BASE: ${PUBLIC_URL}
+      MUZMESH_CF_ACCESS_TEAM_DOMAIN: ${MUZMESH_CF_ACCESS_TEAM_DOMAIN}
+      MUZMESH_CF_ACCESS_AUD: ${MUZMESH_CF_ACCESS_AUD}
+      MUZMESH_ALLOWED_EMAILS: ${MUZMESH_ALLOWED_EMAILS}
+      FILE_STORAGE_BACKEND: s3
+      S3_BUCKET: muzmesh-workspace-files
+      S3_REGION: auto
+      AWS_ENDPOINT_URL_S3: ${AWS_ENDPOINT_URL_S3}
+      AWS_ACCESS_KEY_ID: ${R2_FILES_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${R2_FILES_SECRET_ACCESS_KEY}
+      WEB_CONCURRENCY: "2"
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "5"
+      THREADPOOL_TOKENS: "15"
+      BACKGROUND_JOBS_ENABLED: "true"
+  frontend:
+    build:
+      context: ../../../workspace/frontend
+      dockerfile: ../../muzmesh/cloud/frontend.Dockerfile
+    restart: unless-stopped
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [backend, frontend]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro]
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment: { TUNNEL_TOKEN: "${TUNNEL_TOKEN:?set TUNNEL_TOKEN}" }
+    depends_on: [edge]
+volumes:
+  pgdata:
