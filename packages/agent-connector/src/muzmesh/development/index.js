@@ -147,6 +147,10 @@ async function main([action, a, b, c]) {
     if (action === 'test') {
       const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
       check(pkg.scripts && pkg.scripts.test, 'Run this from a package with a test script');
+      if (Number(process.versions.node.split('.')[0]) < 22) {
+        return run(process.platform === 'win32' ? 'cmd.exe' : 'npm',
+          process.platform === 'win32' ? ['/d', '/c', 'npm test'] : ['test'], process.cwd());
+      }
       return run(process.execPath, ['--run', 'test'], process.cwd());
     }
     const repo = repository(a);

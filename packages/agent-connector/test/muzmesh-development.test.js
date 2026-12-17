@@ -64,7 +64,7 @@ test('only a fresh device-specific export is available', t => {
   assert.throws(() => dev.repository('https://github.com/a/b'));
 });
 
-test('merge, deploy, export and push fail closed without interactive approval', t => {
+test('merge, deploy, export and push fail closed without interactive approval', { skip: process.platform === 'win32' }, t => {
   const { cwd, dir, git } = fixture(t);
   const sha = git('rev-parse', 'HEAD');
   git('switch', '-qc', 'feature');
@@ -100,4 +100,61 @@ test('daemon returns exports only to the requesting pairing and refuses supplied
   assert.equal(results[1].result.ok, false);
   assert.equal(results[2].result.ok, false);
   assert.equal(dev.readReport.mock.callCount(), 2);
+});
+
+test('terminal approval binds PR head and release tag, cancellation does nothing', {
+  skip: !fs.existsSync('/usr/bin/expect'),
+}, t => {
+  const { dir, cwd, git } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  const log = path.join(dir, 'calls');
+  const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  const stub = (name, lines) => fs.writeFileSync(path.join(dir, name), '#!/bin/sh\n' + lines, { mode: 0o700 });
+  stub('git', 'case "$1" in ls-remote) printf "%s\\t%s\\n" "$TIP" refs/tags/v1;; rev-parse|status|check-ref-format) exec "' + realGit + '" "$@";; *) exit 2;; esac');
+  stub('gh', 'if [ "$2" = view ]; then echo \'{"state":"OPEN","baseRefName":"main","headRefOid":"'+head+'"}\'; else echo "$@" >> "$CALLS"; fi');
+  const script = [
+    'set timeout 5',
+    'spawn $env(NODE) $env(CLI) $env(ACTION) org/example {*}$env(ARGS)',
+    'expect {',
+    '  -exact "to continue: " { send -- "$env(ANSWER)\\r" }',
+    '  timeout {exit 3}',
+    '  eof {exit 4}',
+    '}',
+    'expect eof',
+    'exit [lindex [wait] 3]',
+  ].join('\n');
+  const submit = (action, args, answer) => spawnSync('/usr/bin/expect', ['-c', script], {
+    cwd, timeout: 10000, env: { ...process.env, PATH: dir + ':' + process.env.PATH, NODE: process.execPath,
+      CLI: cli, TIP: head, CALLS: log, ACTION: action, ARGS: args, ANSWER: answer },
+  }).status;
+  assert.equal(submit('deploy', 'prod.yml v1', 'no'), 1);
+  assert.equal(submit('merge', '4', 'APPROVE MERGE org/example#4 INTO main wrong'), 1);
+  assert.ok(!fs.existsSync(log));
+  assert.equal(submit('merge', '4', 'APPROVE MERGE org/example#4 INTO main ' + head), 0);
+  assert.equal(submit('deploy', 'prod.yml v1', 'APPROVE DEPLOY org/example prod.yml v1 ' + head), 0);
+  assert.deepEqual(fs.readFileSync(log, 'utf8').trim().split('\n'), [
+    'pr merge 4 --repo org/example --merge --match-head-commit ' + head,
+    'workflow run prod.yml --repo org/example --ref v1',
+  ]);
+});
+
+test('local remote fetch and isolated agent, terminal, preview and review launches', { skip: process.platform !== 'darwin' }, t => {
+  const { dir, cwd, git, run } = fixture(t);
+  const remote = path.join(dir, 'origin.git');
+  git('clone', '--bare', '--quiet', cwd, remote);
+  git('remote', 'add', 'origin', remote);
+  run('fetch');
+  assert.ok(dev.snapshot(cwd).branches.includes('origin/main'));
+  const work = path.join(dir, 'isolated');
+  run('worktree', 'review-session', work);
+  for (const binary of ['claude', 'codex', 'open', 'terminal']) {
+    fs.writeFileSync(path.join(dir, binary), '#!/bin/sh\necho "' + binary + ' $*"\n', {mode: 0o700});
+  }
+  const local = (...args) => execFileSync(process.execPath, [cli, ...args], { cwd: work, encoding: 'utf8',
+    env: { ...process.env, PATH: dir + ':' + process.env.PATH, SHELL: path.join(dir, 'terminal') } }).trim();
+  assert.equal(local('agent', 'claude'), 'claude');
+  assert.equal(local('agent', 'codex'), 'codex');
+  assert.equal(local('review', 'main'), 'codex --sandbox read-only review --base main');
+  assert.equal(local('terminal'), 'terminal');
+  assert.equal(local('preview', '3000'), 'open http://127.0.0.1:3000');
 });
