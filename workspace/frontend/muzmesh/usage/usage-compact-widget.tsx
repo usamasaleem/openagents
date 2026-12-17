@@ -6,6 +6,8 @@ import { openExtensionView } from '../navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useT } from '@/lib/i18n';
+import { useWorkspace } from '@/lib/workspace-context';
+import { agentLabel } from '@/lib/helpers';
 import { useUsageWidget } from './store';
 import { shownPercent, useQuotaMode } from './mode';
 import { ArrowUpDown } from 'lucide-react';
@@ -264,9 +266,82 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
   );
 }
 
-/** Compact pill for the composer toolbar. */
-export function UsageComposerWidget({ className, agent }: { className?: string; agent?: string | null }) {
-  return <UsageCompactWidget variant="composer" className={className} agent={agent || undefined} />;
+/** The non-builtin agents taking part in a thread, in thread order. */
+export function threadAgentNames(participants: string[], agents: { agentName: string; builtin?: boolean }[]): string[] {
+  const known = new Map(agents.map((a) => [a.agentName, a]));
+  return participants.filter((name, i) => known.has(name) && !known.get(name)!.builtin && participants.indexOf(name) === i);
+}
+
+const INLINE_AGENTS = 3;
+
+/** One agent's limits in a multi-agent thread: its own account only, never someone else's. */
+function AgentLimitChip({ name, label, focused, onOpen }: { name: string; label: string; focused: boolean; onOpen: (accountId: string) => void }) {
+  const t = useT();
+  const [mode] = useQuotaMode();
+  const { widget } = useUsageWidget(name);
+  const primary = widget?.accounts[0] || null;
+  const limits = primary ? limitWindows(primary) : null;
+  const pct = (w: { usedPercent: number | null } | null) => (w ? formatPercent(shownPercent(w.usedPercent!, mode), 0) : '—');
+  return (
+    <button
+      type="button"
+      onClick={() => primary && onOpen(primary.id)}
+      disabled={!primary}
+      data-agent={name}
+      aria-current={focused || undefined}
+      className={`flex min-w-0 shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors enabled:hover:bg-muted ${focused ? 'border-border text-foreground' : 'border-transparent text-muted-foreground'}`}
+      title={primary ? `${label}: ${primary.label}${primary.accountEmail ? ` (${primary.accountEmail})` : ''}` : `${label}: ${t('usage.limitsPending')}`}
+    >
+      <span className="max-w-24 truncate font-medium">{label}</span>
+      {limits && (limits.five || limits.week) ? (
+        <>
+          <span className={`tabular-nums ${limits.five ? tone(limits.five.usedPercent!) : ''}`}>{t('usage.limit5hShort')} {pct(limits.five)}</span>
+          <span className={`tabular-nums ${limits.week ? tone(limits.week.usedPercent!) : ''}`}>{t('usage.limitWeekShort')} {pct(limits.week)}</span>
+        </>
+      ) : (
+        <span className="tabular-nums">—</span>
+      )}
+    </button>
+  );
+}
+
+/** Every agent in the thread side by side, the @mentioned one highlighted. */
+function ThreadAgentChips({ names, labels, focus, className }: { names: string[]; labels: Map<string, string>; focus?: string | null; className?: string }) {
+  const t = useT();
+  const [expanded, setExpanded] = useState(false);
+  const [sheetAccount, setSheetAccount] = useState<string | null>(null);
+  const shown = expanded ? names : names.slice(0, INLINE_AGENTS);
+  const hidden = names.length - shown.length;
+  return (
+    <div className={`flex min-w-0 max-w-full flex-wrap items-center gap-0.5 ${className || ''}`} aria-label={t('usage.composerHint')}>
+      <Gauge className="size-3.5 shrink-0 text-muted-foreground" />
+      {shown.map((name) => (
+        <AgentLimitChip key={name} name={name} label={labels.get(name) || name} focused={focus === name} onOpen={setSheetAccount} />
+      ))}
+      {hidden > 0 && (
+        <button type="button" onClick={() => setExpanded(true)} className="rounded-full px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted">
+          {t('usage.moreAgents', { count: hidden })}
+        </button>
+      )}
+      <UsageAccountSheet accountId={sheetAccount} onOpenChange={(open) => { if (!open) setSheetAccount(null); }} onChanged={() => {}} />
+    </div>
+  );
+}
+
+/**
+ * Compact pill for the composer toolbar. In a thread with several agents it shows one chip per
+ * agent, each with that agent's own account; with one agent it shows that agent's account even
+ * before it is @mentioned.
+ */
+export function UsageComposerWidget({ className, agent, channel }: { className?: string; agent?: string | null; channel?: string | null }) {
+  const { sessions, agents } = useWorkspace();
+  const session = channel ? sessions.find((s) => s.sessionId === channel) : undefined;
+  const names = threadAgentNames(session?.participants ?? [], agents);
+  if (names.length > 1) {
+    const labels = new Map(agents.map((a) => [a.agentName, agentLabel(a)]));
+    return <ThreadAgentChips names={names} labels={labels} focus={agent} className={className} />;
+  }
+  return <UsageCompactWidget variant="composer" className={className} agent={agent || names[0] || undefined} />;
 }
 
 /** Compact card for the workspace sidebar rail. */

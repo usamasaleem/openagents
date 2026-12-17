@@ -295,7 +295,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
 
         <InputGroupAddon align="block-end">
           <ComposerAddMenu onPickFile={files.openFilePicker} onCreateRoutine={onCreateRoutine} />
-          <ExtensionSlot name="composer" props={{ className: 'ml-1 hidden sm:flex', agent: composerAgent(agents, message) }} />{/* Muzmesh */}
+          <ExtensionSlot name="composer" props={{ className: 'ml-1 hidden sm:flex', agent: composerAgent(agents, message), channel: conversationId }} />{/* Muzmesh */}
 
           <div className="ml-auto flex items-center gap-2">
             {/* Keyboard affordance for the global 'type anywhere' shortcut */}
