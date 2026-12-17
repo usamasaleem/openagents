@@ -270,8 +270,9 @@ cmd_backup() {
   for l in "$ST"/logs/*.log; do [[ $(stat -f %z "$l" 2>/dev/null || echo 0) -gt 52428800 ]] && : > "$l"; done
   say "backup: $out ($(du -h "$out" | cut -f1))"
   if offsite_enabled; then
-    if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]] && ( cmd_offsite_verify >/dev/null 2>&1 || say "WARNING: weekly off-site verification failed" ); else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi
+    if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; if [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]]; then ( cmd_offsite_verify >/dev/null 2>&1 ) || say "WARNING: weekly off-site verification failed"; fi; else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi
   fi
+  return 0
 }
 cmd_restore() {
   local f="${1:?usage: restore FILE.dump}"; [[ -f "$f" ]] || die "no such file"
