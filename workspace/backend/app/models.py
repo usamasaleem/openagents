@@ -2064,3 +2064,7 @@ class OAuthAuthorizationCode(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=_now, server_default=text("NOW()"))
+
+
+# Muzmesh extension tables (app/muzmesh/models.py). Keep last.
+from app.muzmesh import models as _muzmesh_models  # noqa: E402,F401

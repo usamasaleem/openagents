@@ -2,7 +2,7 @@
 """Muzmesh extension registry: routes attach through app/muzmesh only."""
 
 import pytest
-from fastapi import APIRouter, FastAPI
+from fastapi import FastAPI
 
 import app.muzmesh as muzmesh
 
@@ -22,6 +22,6 @@ def test_unknown_muzmesh_path_is_404_not_shadowed(client):
 
 
 def test_duplicate_extension_ids_are_rejected(monkeypatch):
-    monkeypatch.setattr(muzmesh, "ROUTERS", [("x", APIRouter()), ("x", APIRouter())])
+    monkeypatch.setattr(muzmesh, "ROUTERS", [("x", "app.muzmesh.about:router"), ("x", "app.muzmesh.about:router")])
     with pytest.raises(RuntimeError, match="duplicate"):
         muzmesh.register(FastAPI())

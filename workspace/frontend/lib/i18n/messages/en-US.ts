@@ -1,3 +1,5 @@
+import { muzmeshMessagesEnUS } from '@/muzmesh/messages/en-US';
+
 /**
  * Source-of-truth message catalogue. Every other locale's file is typed against
  * this one, so a missing or misspelled key is a compile error rather than a
@@ -11,6 +13,7 @@
  */
 
 export const messages = {
+  ...muzmeshMessagesEnUS, // Muzmesh extension strings (muzmesh/messages); first, so upstream keys keep their order
   routineHub: {
     heading: "Workspace routines",
     description: "Every routine, connected to the conversation behind it.",

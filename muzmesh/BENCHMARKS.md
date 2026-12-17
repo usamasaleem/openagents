@@ -30,4 +30,6 @@ Measured on 2026-12-17 on the main dev Mac (Apple Silicon, macOS 27, Node 22.22,
 - Backend: 26 failed, 6 errors, 2594 passed serially; 23 failed, 6 errors in parallel (3 serial-only failures are order-dependent). Groups: browser/Playwright, `test_integrations` errors, SSRF, tokenpay, route index, and `test_migration_schema` (the init SQL stamp is `015` while alembic head is `109`; the same mismatch exists on upstream `develop` at `108`).
 - Frontend: 15 failed in 5 files (browser thumbnail, browser recovery, browser keyboard, browser session snapshot, chat header).
 
+Also seen: `test_thread_fork.py::test_fork_copies_settings_agents_and_history` fails sometimes under `-n auto` and passes on its own (order-dependent). Connector: `signin-readiness.test.js` "Claude Code" fails on this Mac before and after Phase 2 (environment-dependent).
+
 Re-run with `FULL=1 workspace/scripts/test-affected.sh` and compare before claiming a regression.

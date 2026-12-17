@@ -18,6 +18,7 @@ import { requestedResource, requestedView, withoutRequestedView } from '@/lib/re
 import { useIsMobile } from '@/hooks/use-mobile';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { FileSortKey, FileTypeFilter } from '@/components/files/file-utils';
+import { setExtensionNavigator } from '@/muzmesh/navigation';
 
 export type ViewMode = 'threads' | 'files' | 'knowledge' | 'browser' | 'issues' | 'workflows' | 'routines' | 'inbox' | 'connect' | 'skills' | 'agents'
   | import('@/muzmesh/registry').ExtensionViewMode; // Muzmesh extension views
@@ -342,6 +343,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
       setMobilePane(mode === 'files' ? 'detail' : 'list');
     });
   };
+  useEffect(() => setExtensionNavigator(openView)); // Muzmesh: extension widgets open views
 
   const [connectSetupRequest, setConnectSetupRequest] = useState<ConnectSetupRequest | null>(null);
   const openConnectSetup = (method: ConnectSetupRequest['method']) => {

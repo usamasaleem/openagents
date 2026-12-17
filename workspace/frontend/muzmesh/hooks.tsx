@@ -5,7 +5,8 @@
  * that shows extensions makes a single call into this file.
  */
 import { Activity, createElement, useSyncExternalStore, type ReactNode } from 'react';
-import { muzmesh, localize, viewModeFor, type ExtensionViewMode, type SettingsExtension } from './index';
+import type { ComponentType } from 'react';
+import { muzmesh, localize, viewModeFor, type ExtensionViewMode, type SettingsExtension, type SlotName, type SlotProps } from './index';
 
 /**
  * The active locale, read from `<html lang>` (kept in step by I18nProvider).
@@ -78,4 +79,24 @@ export function useExtensionSettingsSections(canAdminister: boolean): ExtensionS
   return muzmesh.settings
     .filter((section) => section.access === 'member' || canAdminister)
     .map(({ slug, label, icon, group }) => ({ slug, label: localize(label, locale), icon, group }));
+}
+
+/**
+ * Renders every extension widget registered for `name`. With none, renders
+ * `fallback` (upstream's own content). A slot that receives `fallback` as a prop
+ * (agent-usage) decides itself whether to show it.
+ */
+export function ExtensionSlot<K extends SlotName>({ name, props, fallback = null }: {
+  name: K;
+  props: Omit<SlotProps[K], 'fallback'>;
+  fallback?: ReactNode;
+}) {
+  const widgets = muzmesh.slotWidgets(name);
+  if (!widgets.length) return <>{fallback}</>;
+  return (
+    <>
+      {widgets.map(({ id, component }) =>
+        createElement(component as ComponentType<SlotProps[K]>, { key: id, ...(props as SlotProps[K]), fallback } as SlotProps[K] & { key: string }))}
+    </>
+  );
 }

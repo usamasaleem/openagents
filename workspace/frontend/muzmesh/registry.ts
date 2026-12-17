@@ -5,7 +5,7 @@
  * muzmesh/CUSTOMIZATIONS.md). To add a feature, write it under `muzmesh/` and
  * add it to `EXTENSIONS` in `extensions.ts`. See muzmesh/ARCHITECTURE.md.
  */
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { AgentModelOptions } from '@/components/agents/use-agent-model-options';
 import type { AgentCatalogModel, WorkspaceAgent } from '@/lib/types';
@@ -45,11 +45,26 @@ export interface ModelFieldExtension {
   onModelChange?: (agent: WorkspaceAgent, models: AgentCatalogModel[] | null, modelId: string) => Record<string, string>;
 }
 
+/** Named places in upstream components where extensions render widgets. */
+export interface SlotProps {
+  /** Chat composer toolbar (components/chat/chat-input.tsx). */
+  composer: { className?: string };
+  /** Bottom of the icon rail (components/layout/nav-rail.tsx). */
+  'nav-rail-footer': { showLabels: boolean };
+  /** Agent profile usage card; `fallback` is upstream's own content. */
+  'agent-usage': { agent: string; fallback?: ReactNode };
+  /** Top of the agent directory (components/agents/service-directory.tsx). */
+  'agent-directory': Record<string, never>;
+}
+export type SlotName = keyof SlotProps;
+export type SlotWidgets = { [K in SlotName]?: ComponentType<SlotProps[K]> };
+
 export interface MuzmeshExtension {
   id: string;
   views?: ViewExtension[];
   settings?: SettingsExtension[];
   modelFields?: ModelFieldExtension[];
+  slots?: SlotWidgets;
 }
 
 /** Core settings slugs (app/[workspaceId]/settings/*). Extensions may not reuse them. */
@@ -95,11 +110,14 @@ export function createRegistry(extensions: MuzmeshExtension[]) {
   const views = extensions.flatMap((ext) => ext.views ?? []);
   const settings = extensions.flatMap((ext) => ext.settings ?? []);
   const modelFields = extensions.flatMap((ext) => ext.modelFields ?? []);
+  const slotWidgets = <K extends SlotName>(name: K) =>
+    extensions.flatMap((ext) => (ext.slots?.[name] ? [{ id: ext.id, component: ext.slots[name] as ComponentType<SlotProps[K]> }] : []));
   return {
     extensionIds: extensions.map((ext) => ext.id),
     views,
     settings,
     modelFields,
+    slotWidgets,
     findView: (mode: string) =>
       isExtensionViewMode(mode) ? views.find((view) => viewModeFor(view.id) === mode) : undefined,
     findSettings: (slug: string) => settings.find((section) => section.slug === slug),

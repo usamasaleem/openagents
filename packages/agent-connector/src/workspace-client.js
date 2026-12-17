@@ -264,6 +264,17 @@ class WorkspaceClient {
   }
 
   /**
+   * Push normalized usage snapshots/events for this device via
+   * POST /v1/usage/ingest (authenticated by the node's workspace token).
+   */
+  async ingestUsage(nodeId, token, payload = {}) {
+    const body = { ...payload };
+    if (nodeId) body.nodeId = String(nodeId);
+    const resp = await this._post('/v1/usage/ingest', body, this._wsHeaders(token));
+    return resp.data || resp;
+  }
+
+  /**
    * Report the outcome of a remote node command via
    * POST /v1/nodes/commands/{id}/result (authenticated by the workspace token).
    */

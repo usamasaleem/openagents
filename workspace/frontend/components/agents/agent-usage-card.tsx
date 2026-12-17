@@ -14,6 +14,7 @@ import { useAgentHealth, type AgentHealth } from '@/lib/agent-health-store';
 import { workspaceApi, type AgentUsage } from '@/lib/api';
 import { useFormatters, useT } from '@/lib/i18n';
 import type { WorkspaceAgent } from '@/lib/types';
+import { ExtensionSlot } from '@/muzmesh/hooks';
 
 /**
  * The provider's page for the account an agent runs on, when that is certain:
@@ -92,17 +93,19 @@ export function AgentUsageCard({ agent }: { agent: WorkspaceAgent }) {
 
       <div className="space-y-1">
         <p className="text-xs font-medium text-foreground/80">{t('agentUsage.quota')}</p>
-        <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground/70">{t('agentUsage.notProvided')}</span>
-          {' · '}{t('agentUsage.quotaHint')}
-        </p>
-        {link && (
-          <Button variant="link" size="xs" className="h-auto px-0" asChild>
-            <a href={link.url} target="_blank" rel="noreferrer">
-              {t('agentUsage.openProvider', { provider: link.provider })}<ArrowUpRight data-icon="inline-end" />
-            </a>
-          </Button>
-        )}
+        <ExtensionSlot name="agent-usage" props={{ agent: agent.agentName }} fallback={<>{/* Muzmesh: usage extension may replace this */}
+          <p className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground/70">{t('agentUsage.notProvided')}</span>
+            {' · '}{t('agentUsage.quotaHint')}
+          </p>
+          {link && (
+            <Button variant="link" size="xs" className="h-auto px-0" asChild>
+              <a href={link.url} target="_blank" rel="noreferrer">
+                {t('agentUsage.openProvider', { provider: link.provider })}<ArrowUpRight data-icon="inline-end" />
+              </a>
+            </Button>
+          )}
+        </>} />
       </div>
     </section>
   );

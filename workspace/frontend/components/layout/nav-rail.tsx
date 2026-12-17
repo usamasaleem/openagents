@@ -39,6 +39,7 @@ import { SidebarMembers } from './sidebar-members';
 import { RailEdge } from './rail-edge';
 import { RailAgents } from './rail-agents';
 import { useExtensionNavItems } from '@/muzmesh/hooks';
+import { ExtensionSlot } from '@/muzmesh/hooks';
 
 interface RailItem {
   mode: ViewMode;
@@ -285,6 +286,7 @@ export function NavRail() {
         </SidebarGroup>
 
         <RailAgents showLabels={showLabels} />
+        <ExtensionSlot name="nav-rail-footer" props={{ showLabels }} />{/* Muzmesh */}
 
         <SidebarMembers showLabels={showLabels} />
       </SidebarContent>

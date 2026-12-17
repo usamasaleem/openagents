@@ -1,0 +1,244 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { ChevronRight, Cpu, Gauge } from 'lucide-react';
+import { openExtensionView } from '../navigation';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
+import { useUsageWidget } from './store';
+import type { UsageCompactAccount, UsageWidget } from './types';
+import { countdownTo, formatPercent, formatTokens, formatUsd, providerShort } from './format';
+import { HealthBadge, QuotaWindowBar, UsageAccountSheet, useNow } from './usage-account-sheet';
+
+type Variant = 'composer' | 'sidebar' | 'profile' | 'directory';
+
+interface Props {
+  variant: Variant;
+  agent?: string;
+  showLabels?: boolean;
+  className?: string;
+  /** Rendered when the widget loaded and there is nothing to show. */
+  fallback?: ReactNode;
+}
+
+function primaryWindow(account: UsageCompactAccount) {
+  return account.windows.find((w) => w.usedPercent != null) || account.windows[0] || null;
+}
+
+function activityLine(widget: UsageWidget, t: ReturnType<typeof useT>): string | null {
+  const a = widget.activity;
+  if (!a) return null;
+  const parts: string[] = [];
+  if (a.modelId) parts.push(a.modelId);
+  if (a.reasoningEffortEffective) parts.push(`${t('usage.effort')} ${a.reasoningEffortEffective}`);
+  if (a.contextUsedPercent != null) parts.push(`${t('usage.context')} ${formatPercent(a.contextUsedPercent, 1)}${a.contextWindowSize ? ` / ${formatTokens(a.contextWindowSize)}` : ''}`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+export function UsageCompactWidget({ variant, agent, showLabels = true, className, fallback }: Props) {
+  const t = useT();
+  const now = useNow(30_000);
+  const { widget, loading } = useUsageWidget(agent || null);
+  const [sheetAccount, setSheetAccount] = useState<string | null>(null);
+
+  const goDashboard = () => { openExtensionView('usage'); };
+  const sheet = (
+    <UsageAccountSheet
+      accountId={sheetAccount}
+      onOpenChange={(open) => { if (!open) setSheetAccount(null); }}
+      onChanged={() => { /* keep current widget until next poll */ }}
+    />
+  );
+
+  if (!widget) {
+    if (variant === 'profile' || variant === 'directory') return loading ? null : <>{fallback ?? null}</>;
+    return null;
+  }
+
+  const accounts = widget.accounts;
+  const primary = accounts[0] || null;
+  const activity = activityLine(widget, t);
+  const hasData = accounts.length > 0 || !!activity;
+  if (!hasData) {
+    if (variant === 'profile' || variant === 'directory') return <>{fallback ?? null}</>;
+    return null;
+  }
+
+  if (variant === 'composer') {
+    const win = primary ? primaryWindow(primary) : null;
+    const reset = win?.resetsAtMs != null ? countdownTo(win.resetsAtMs, now) : null;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => (primary ? setSheetAccount(primary.id) : goDashboard())}
+          className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground ${className || ''}`}
+          title={t('usage.composerHint')}
+          aria-label={t('usage.composerHint')}
+        >
+          <Gauge className="size-3.5 shrink-0" />
+          {widget.activity?.modelId && <span className="max-w-28 truncate font-mono text-foreground/80">{widget.activity.modelId}</span>}
+          {widget.activity?.contextUsedPercent != null && (
+            <span className="shrink-0 tabular-nums">{t('usage.context')} {formatPercent(widget.activity.contextUsedPercent, 0)}</span>
+          )}
+          {win?.usedPercent != null && (
+            <span className={`shrink-0 tabular-nums ${win.usedPercent >= 90 ? 'text-destructive' : win.usedPercent >= 75 ? 'text-warning' : ''}`}>
+              {primary ? providerShort(primary.provider) : ''} {formatPercent(win.usedPercent, 0)}
+            </span>
+          )}
+          {reset && <span className="hidden shrink-0 tabular-nums md:inline">{t('usage.resetsIn', { time: reset })}</span>}
+          {widget.attentionCount > 0 && <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />}
+        </button>
+        {sheet}
+      </>
+    );
+  }
+
+  if (variant === 'sidebar') {
+    if (!showLabels) {
+      return (
+        <div className={className}>
+          <button
+            type="button"
+            onClick={goDashboard}
+            className="flex h-8 w-full items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            title={t('usage.title')}
+            aria-label={t('usage.title')}
+          >
+            <Gauge className="size-4" />
+            {widget.attentionCount > 0 && <span className="absolute size-1.5 translate-x-2.5 -translate-y-2.5 rounded-full bg-warning" aria-hidden />}
+          </button>
+          {sheet}
+        </div>
+      );
+    }
+    return (
+      <div className={`px-1.5 pb-1 ${className || ''}`}>
+        <div className="rounded-lg border bg-card p-2">
+          <div className="flex items-center justify-between gap-1">
+            <button type="button" onClick={goDashboard} className="flex min-w-0 items-center gap-1 text-[11px] font-medium hover:underline">
+              <Gauge className="size-3.5 shrink-0" /><span className="truncate">{t('usage.title')}</span>
+            </button>
+            <button type="button" onClick={goDashboard} className="text-muted-foreground hover:text-foreground" aria-label={t('usage.openDashboard')} title={t('usage.openDashboard')}>
+              <ChevronRight className="size-3.5" />
+            </button>
+          </div>
+          <div className="mt-1.5 space-y-1.5">
+            {accounts.slice(0, 2).map((account) => {
+              const win = primaryWindow(account);
+              return (
+                <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full text-left">
+                  <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
+                    <span className="truncate">{account.label}</span>
+                    <span className="shrink-0 tabular-nums">{win?.usedPercent != null ? formatPercent(win.usedPercent, 0) : t('usage.unavailable')}</span>
+                  </div>
+                  {win && (
+                    <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-muted">
+                      {win.usedPercent != null && (
+                        <div className={`h-full rounded-full ${win.usedPercent >= 90 ? 'bg-destructive' : win.usedPercent >= 75 ? 'bg-warning' : 'bg-primary'}`} style={{ width: `${Math.max(0, Math.min(100, win.usedPercent))}%` }} />
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+            {accounts.length === 0 && activity && <div className="truncate text-[10px] text-muted-foreground">{activity}</div>}
+          </div>
+          {widget.attentionCount > 0 && (
+            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-warning">
+              <span>{t('usage.needsAttentionCount', { count: widget.attentionCount })}</span>
+            </div>
+          )}
+        </div>
+        {sheet}
+      </div>
+    );
+  }
+
+  if (variant === 'profile') {
+    return (
+      <div className={`space-y-2 ${className || ''}`}>
+        {activity && (
+          <div className="flex items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-xs">
+            <Cpu className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 break-words">{activity}</span>
+            {widget.activity?.modelReported === false && <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-[10px]">{t('usage.notReported')}</Badge>}
+          </div>
+        )}
+        {accounts.length === 0 ? (
+          activity ? (
+            <p className="text-[11px] text-muted-foreground">
+              {t('usage.recordedActivityOnly', { tokens: formatTokens(widget.summary7d.totalTokens), cost: formatUsd(widget.summary7d.costUsd) })}
+            </p>
+          ) : <>{fallback ?? null}</>
+        ) : (
+          <div className="space-y-2">
+            {accounts.slice(0, 2).map((account) => (
+              <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full space-y-1.5 rounded-md border p-2.5 text-left transition-colors hover:bg-muted/40">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-xs font-medium">{account.label}</span>
+                  <HealthBadge status={account.health.status} />
+                </div>
+                {account.windows.length > 0 ? account.windows.slice(0, 2).map((win) => <QuotaWindowBar key={win.key} win={win} now={now} />) : (
+                  <p className="text-[11px] text-muted-foreground">{t('usage.noQuotaWindows')}</p>
+                )}
+                {account.windows.length === 0 && account.latestActivity?.modelId && (
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">{account.latestActivity.modelId}</p>
+                )}
+              </button>
+            ))}
+            {accounts.length > 2 && (
+              <Button variant="link" size="xs" className="h-auto px-0" onClick={goDashboard}>{t('usage.moreAccounts', { count: accounts.length - 2 })}</Button>
+            )}
+          </div>
+        )}
+        {sheet}
+      </div>
+    );
+  }
+
+  // directory
+  return (
+    <div className={`flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5 ${className || ''}`}>
+      <Gauge className="size-3.5 shrink-0 text-muted-foreground" />
+      {accounts.slice(0, 3).map((account) => {
+        const win = primaryWindow(account);
+        return (
+          <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] hover:bg-background" title={account.label}>
+            <span className="max-w-28 truncate font-medium">{account.label}</span>
+            {win?.usedPercent != null && <span className="tabular-nums text-muted-foreground">{formatPercent(win.usedPercent, 0)}</span>}
+          </button>
+        );
+      })}
+      {accounts.length === 0 && activity && <span className="truncate text-[11px] text-muted-foreground">{activity}</span>}
+      {accounts.length === 0 && !activity && (
+        <span className="text-[11px] text-muted-foreground">{t('usage.noWidgetActivity')}</span>
+      )}
+      <Button variant="link" size="xs" className="ms-auto h-auto px-0 text-[11px]" onClick={goDashboard}>
+        {t('usage.openDashboard')}<ChevronRight data-icon="inline-end" />
+      </Button>
+      {sheet}
+    </div>
+  );
+}
+
+/** Compact pill for the composer toolbar. */
+export function UsageComposerWidget({ className }: { className?: string }) {
+  return <UsageCompactWidget variant="composer" className={className} />;
+}
+
+/** Compact card for the workspace sidebar rail. */
+export function UsageSidebarWidget({ showLabels }: { showLabels: boolean }) {
+  return <UsageCompactWidget variant="sidebar" showLabels={showLabels} />;
+}
+
+/** Compact widget for the agent profile settings panel. */
+export function UsageAgentProfileWidget({ agent, fallback }: { agent: string; fallback?: ReactNode }) {
+  return <UsageCompactWidget variant="profile" agent={agent} fallback={fallback} />;
+}
+
+/** Compact widget for the agent management directory header. */
+export function UsageDirectoryWidget() {
+  return <UsageCompactWidget variant="directory" />;
+}

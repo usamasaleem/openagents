@@ -350,6 +350,12 @@ class WorkspaceApi {
     return this.workspaceId;
   }
 
+  /** Muzmesh extensions (workspace/frontend/muzmesh): the same authenticated request, without adding methods here. */
+  extensionRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+    this.requireWorkspace();
+    return this.request<T>(path, options);
+  }
+
   private async request<T>(path: string, options: RequestInit = {}, retried = false): Promise<T> {
     const authHeaders: Record<string, string> = {};
     if (this.token) {

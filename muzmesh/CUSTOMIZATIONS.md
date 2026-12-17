@@ -9,6 +9,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Docker dev backend uses uv + cache mount | `workspace/backend/backend.Dockerfile` | `muzmesh/workspace` (small edit; dev image only, production Dockerfile untouched) |
 | Muzmesh docs | `muzmesh/*` | `muzmesh/workspace` (new folder) |
 | Extension registry (frontend) | new: `workspace/frontend/muzmesh/*`, `app/[workspaceId]/settings/[section]/page.tsx` | `muzmesh/workspace` |
+| AI usage monitoring | Frontend `muzmesh/usage/*` (view `ext:usage`, 4 slot widgets, strings in `muzmesh/messages/*`). Backend `app/muzmesh/usage/*` (router `/v1/usage/*`, tables `muzmesh_usage_*`, migration `110_muzmesh_usage_monitoring`). Connector `src/muzmesh/usage/*` | `muzmesh/workspace` (ported from checkpoint `usage`, Phase 2 M4) |
 | Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
 
 ## Hooks in upstream files (each marked `Muzmesh` in a comment)
@@ -28,6 +29,18 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/settings/admin-context.tsx` | `canAccessSettingsSection` allows `access: 'member'` extension sections |
 | `frontend/components/agents/agent-profile-model-card.tsx` | `<ModelFieldExtensions m={m} />` under the model picker |
 | `frontend/components/agents/use-agent-model-options.ts` | `...modelChangeExtras(...)` in the model PATCH; returns `agent, refreshWorkspace` |
+| `frontend/components/chat/chat-input.tsx` | `<ExtensionSlot name="composer" />` |
+| `frontend/components/agents/agent-usage-card.tsx` | quota block wrapped in `<ExtensionSlot name="agent-usage" fallback={...} />` |
+| `frontend/components/agents/service-directory.tsx` | `<ExtensionSlot name="agent-directory" />` |
+| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages |
+| `frontend/components/layout/use-desktop-workspace-state.ts` | saved `ext:` views restore on reload |
+| `frontend/components/layout/layout-context.tsx` (2nd hook) | `useEffect(() => setExtensionNavigator(openView))` so widgets can open views |
+| `frontend/lib/api.ts` | public `extensionRequest()` so extensions don't add methods to the API class |
+| `frontend/lib/i18n/messages/{en-US,zh-CN}.ts` | `...muzmeshMessagesEnUS` / `ZhCN` spread first in the dictionary |
+| `backend/app/models.py` | last line imports `app.muzmesh.models` (extension tables join `Base.metadata`) |
+| `backend/app/routers/nodes.py` | `usage_refresh` in `ALLOWED_COMMAND_ACTIONS` |
+| `backend/app/services/push.py` | four `usage_*` alert reasons map to the `usageAlerts` preference |
+| connector `src/daemon.js`, `src/workspace-client.js`, `adapters/claude.js`, `adapters/codex.js` | usage sync and live usage reporting (from the WIP, unchanged except the `src/muzmesh/usage` path) |
 | `frontend/desktop/app.tsx` | `settingsRoute('/:workspaceId/settings/:section', ...)` after every core section |
 
 ## Work in progress, preserved but not merged
@@ -35,7 +48,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | Work | Where | Checkpoint |
 |---|---|---|
 | Runtime command bridge (uncommitted) | worktree `~/openagents-dev/openagents-cmd-bridge`, branch `feat/runtime-command-bridge` | `checkpoint/2026-12-17/cmd-bridge` |
-| Usage monitoring (uncommitted) | `~/openagents-dev/openagents-usage`, `feat/usage-monitoring` | `checkpoint/2026-12-17/usage` |
+| Usage monitoring (uncommitted) | `~/openagents-dev/openagents-usage`, `feat/usage-monitoring`. **Ported into `muzmesh/workspace` in Phase 2 M4**; the old worktree can be retired once you confirm | `checkpoint/2026-12-17/usage` |
 | Reasoning effort rebased on newer develop (uncommitted) | `~/openagents-dev/openagents-today`, `local/effort-today` | `checkpoint/2026-12-17/effort-today` |
 
 The checkpoint branches are commit snapshots that include untracked files. The working trees were left exactly as they were.

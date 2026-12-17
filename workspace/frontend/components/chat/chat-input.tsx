@@ -15,6 +15,7 @@ import { ComposerMentionMenu } from './composer-mention-menu';
 import { subscribeComposerAttach } from './composer-prefill';
 import { FILE_ACCEPT, useComposerFiles, type PendingFile } from './use-composer-files';
 import { useComposerMentions, type MentionItem } from './use-composer-mentions';
+import { ExtensionSlot } from '@/muzmesh/hooks';
 
 export type { PendingFile } from './use-composer-files';
 
@@ -274,6 +275,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
 
         <InputGroupAddon align="block-end">
           <ComposerAddMenu onPickFile={files.openFilePicker} onCreateRoutine={onCreateRoutine} />
+          <ExtensionSlot name="composer" props={{ className: 'ml-1 hidden sm:flex' }} />{/* Muzmesh */}
 
           <div className="ml-auto flex items-center gap-2">
             {/* Keyboard affordance for the global 'type anywhere' shortcut */}
