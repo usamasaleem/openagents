@@ -104,3 +104,15 @@ Verified against the live account (read-only API calls):
 Consequences: the Container-based production in this document cannot be deployed until Workers Paid is enabled, which is a $5/month plan fee unless the credits cover it. This is held for approval. Until then production stays on the Mac behind the Access-protected tunnel, with the cloud stack fully built and tested up to the paid step.
 
 Safeguards to configure once billing access exists: a billing notification at 50% and 90% of credit use, `max_instances` of 1 per container (already set), and no PlanetScale or other external subscription.
+
+### Credit coverage, confirmed 2026-12-17 (owner's billing dashboard plus Cloudflare's startup program FAQ)
+
+- Tier 3 credits: $10,000, active, 0% used. Programme start 2026-12-15, **expires 2027-12-15** (no extension on upgrade).
+- Program caps: R2 $2,500, PlanetScale $2,500.
+- Excluded: Registrar, AI Gateway, Workers AI. We do not use any of them.
+- The program FAQ says credits cover "the vast majority of our compute, storage, and Developer Platform", that a paid plan may still show a payment prompt, and that eligible charges are covered while benefits are active. Workers and Containers are not on the exclusion list. The Workers Paid fee and Container usage are therefore expected to be covered. The first invoice must show them as credit-applied; verify it before relying on this.
+- Buckets created (private, no public access): `muzmesh-workspace-files`, `muzmesh-backups`.
+
+### Credit-expiry safeguard
+
+All credits lapse on 2027-12-15. Before 2027-10-15, the owner decides whether to renew with Cloudflare or move production to a self-hosted target; the stack is container-based, so the move is a redeploy plus a database restore from the latest backup. Billing alerts at 50% and 90% of credits, plus a "usage over $X" alert, are set in Account settings, then Alerts.
