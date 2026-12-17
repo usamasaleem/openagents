@@ -22,7 +22,7 @@ function writeFile(file, content) {
 
 test('Claude collector parses transcripts, dedupes streamed message ids, and never leaks auth identity', () => {
   const home = tempHome();
-  const env = { HOME: home, USERPROFILE: home };
+  const env = { HOME: home, USERPROFILE: home, OPENAGENTS_USAGE_LIVE_DIR: path.join(home, 'live') };
   writeFile(path.join(home, '.claude', '.credentials.json'), JSON.stringify({
     claudeAiOauth: { accessToken: 'sk-ant-secret-oauth', refreshToken: 'refresh-secret', expiresAt: Date.now() + 3600_000, subscriptionType: 'max' },
   }));
