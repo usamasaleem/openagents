@@ -289,8 +289,12 @@ class TestSharedContext:
 # M4 — a shared request never resumes from a private thread
 # ---------------------------------------------------------------------------
 
-def _create_resuming(client, ws, *, name, by, resume_from, humans=None, source=None, sender_email=True):
+def _create_resuming(client, ws, *, name, by, resume_from, humans=None, source=None, sender_email=True, visibility=None, owner=None):
     payload = {"name": name, "title": name, "resume_from": resume_from, "participants": ["agent-alpha"]}
+    if visibility:
+        payload["visibility"] = visibility
+    if owner:
+        payload["owner_email"] = owner
     if sender_email:
         payload["sender_email"] = f"{by}@acme.test"
     if humans is not None:
@@ -302,6 +306,18 @@ def _create_resuming(client, ws, *, name, by, resume_from, humans=None, source=N
 
 
 class TestPrivateResumeGuard:
+    @pytest.mark.parametrize("visibility,owner", [
+        ("public", None), ("workspace", None), ("private", "adam@acme.test"),
+    ])
+    def test_resume_cannot_expand_audience(self, client, workspace, people, db, visibility, owner):
+        _create_thread(client, workspace, name="restricted", by="mia")
+        response = _create_resuming(client, workspace, name="expanded", by="mia",
+                                    resume_from="restricted", visibility=visibility, owner=owner)
+        assert response.status_code in (401, 403)
+        assert "private_resume" in response.text
+        assert db.scalar(select(Channel).where(Channel.name == "expanded")) is None
+        assert db.scalar(select(Channel.visibility).where(Channel.name == "restricted")) == "private"
+
     def test_outsider_cannot_resume_private_thread(self, client, workspace, people, db):
         _create_thread(client, workspace, name="secret-r", by="mia")
         r = _create_resuming(client, workspace, name="leak-1", by="adam", resume_from="secret-r")

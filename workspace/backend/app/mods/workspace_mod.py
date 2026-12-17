@@ -508,7 +508,7 @@ async def _handle_channel_create(event: Event, ctx: PipelineContext) -> Optional
     # thread unless everyone who will be in the new thread is already inside
     # that private thread. Otherwise a teammate's shared request would start
     # from the owner's private context.
-    _guard_private_resume(db, workspace, event, payload, _creator_email)
+    _guard_private_resume(db, workspace, event, payload, _creator_email, _vis, _owner)
     channel = Channel(
         workspace_id=workspace.id,
         name=payload.get("name", f"channel-{event.id[:8]}"),
@@ -608,10 +608,11 @@ async def _handle_channel_create(event: Event, ctx: PipelineContext) -> Optional
     return event
 
 
-def _guard_private_resume(db, workspace, event: Event, payload: dict, creator_email: Optional[str]) -> None:
+def _guard_private_resume(db, workspace, event: Event, payload: dict, creator_email: Optional[str],
+                          visibility: str, owner: Optional[str]) -> None:
     """Raise EventRejected("private_resume") when `payload.resume_from` names
-    a private thread and the new thread would include a human who is not in
-    that thread's ACL (creator + human_participants). Unknown or non-private
+    a private thread and the destination is public or adds a human outside
+    the source ACL (including its new owner). Unknown or non-private
     sources pass. A human creator we cannot identify is refused too: the
     guard cannot vouch for them."""
     from app.models import Channel
@@ -632,7 +633,10 @@ def _guard_private_resume(db, workspace, event: Event, payload: dict, creator_em
     if source_channel is None or (source_channel.visibility or "workspace") != "private":
         return
 
-    humans = set()
+    # Muzmesh: public readers and the implicit owner bypass the invite list.
+    if visibility != "private":
+        raise EventRejected("workspace_mod", "private_resume")
+    humans = {owner} if owner else set()
     if creator_email:
         humans.add(creator_email)
     elif (event.source or "").startswith("human:"):
