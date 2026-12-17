@@ -26,6 +26,17 @@ function primaryWindow(account: UsageCompactAccount) {
   return account.windows.find((w) => w.usedPercent != null) || account.windows[0] || null;
 }
 
+/** The two limits people watch: the 5-hour window and the weekly one. Shown together, labelled, never merged. */
+function limitWindows(account: UsageCompactAccount) {
+  const five = account.windows.find((w) => w.key === 'five_hour' && w.usedPercent != null) || null;
+  const week = account.windows.find((w) => w.key === 'seven_day' && w.usedPercent != null) || null;
+  return { five, week };
+}
+
+function tone(percent: number) {
+  return percent >= 90 ? 'text-destructive' : percent >= 75 ? 'text-warning' : '';
+}
+
 function activityLine(widget: UsageWidget, t: ReturnType<typeof useT>): string | null {
   const a = widget.activity;
   if (!a) return null;
@@ -67,7 +78,8 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
 
   if (variant === 'composer') {
     const win = primary ? primaryWindow(primary) : null;
-    const reset = win?.resetsAtMs != null ? countdownTo(win.resetsAtMs, now) : null;
+    const limits = primary ? limitWindows(primary) : null;
+    const reset = (limits?.week ?? win)?.resetsAtMs != null ? countdownTo((limits?.week ?? win)!.resetsAtMs!, now) : null;
     return (
       <>
         <button
@@ -82,8 +94,13 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
           {widget.activity?.contextUsedPercent != null && (
             <span className="shrink-0 tabular-nums">{t('usage.context')} {formatPercent(widget.activity.contextUsedPercent, 0)}</span>
           )}
-          {win?.usedPercent != null && (
-            <span className={`shrink-0 tabular-nums ${win.usedPercent >= 90 ? 'text-destructive' : win.usedPercent >= 75 ? 'text-warning' : ''}`}>
+          {limits && (limits.five || limits.week) ? (
+            <>
+              {limits.five && <span className={`shrink-0 tabular-nums ${tone(limits.five.usedPercent!)}`}>{t('usage.limit5hShort')} {formatPercent(limits.five.usedPercent, 0)}</span>}
+              {limits.week && <span className={`shrink-0 tabular-nums font-medium ${tone(limits.week.usedPercent!)}`}>{t('usage.limitWeekShort')} {formatPercent(limits.week.usedPercent, 0)}</span>}
+            </>
+          ) : win?.usedPercent != null && (
+            <span className={`shrink-0 tabular-nums ${tone(win.usedPercent)}`}>
               {primary ? providerShort(primary.provider) : ''} {formatPercent(win.usedPercent, 0)}
             </span>
           )}
@@ -126,20 +143,27 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
           </div>
           <div className="mt-1.5 space-y-1.5">
             {accounts.slice(0, 2).map((account) => {
-              const win = primaryWindow(account);
+              const { five, week } = limitWindows(account);
+              const rows = [five && { label: t('usage.limit5hShort'), win: five }, week && { label: t('usage.limitWeekShort'), win: week }].filter(Boolean) as { label: string; win: NonNullable<typeof five> }[];
+              const fallbackWin = rows.length === 0 ? primaryWindow(account) : null;
+              if (fallbackWin) rows.push({ label: '', win: fallbackWin as NonNullable<typeof five> });
               return (
                 <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full text-left">
-                  <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
-                    <span className="truncate">{account.label}</span>
-                    <span className="shrink-0 tabular-nums">{win?.usedPercent != null ? formatPercent(win.usedPercent, 0) : t('usage.unavailable')}</span>
-                  </div>
-                  {win && (
-                    <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-muted">
-                      {win.usedPercent != null && (
-                        <div className={`h-full rounded-full ${win.usedPercent >= 90 ? 'bg-destructive' : win.usedPercent >= 75 ? 'bg-warning' : 'bg-primary'}`} style={{ width: `${Math.max(0, Math.min(100, win.usedPercent))}%` }} />
-                      )}
+                  <div className="truncate text-[10px] text-muted-foreground">{account.label}</div>
+                  {rows.length === 0 && <div className="text-[10px] text-muted-foreground">{t('usage.unavailable')}</div>}
+                  {rows.map(({ label, win }) => (
+                    <div key={win.key} className="mt-0.5">
+                      <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
+                        <span>{label}</span>
+                        <span className="shrink-0 tabular-nums">{win.usedPercent != null ? formatPercent(win.usedPercent, 0) : t('usage.unavailable')}</span>
+                      </div>
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+                        {win.usedPercent != null && (
+                          <div className={`h-full rounded-full ${win.usedPercent >= 90 ? 'bg-destructive' : win.usedPercent >= 75 ? 'bg-warning' : 'bg-primary'}`} style={{ width: `${Math.max(0, Math.min(100, win.usedPercent))}%` }} />
+                        )}
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </button>
               );
             })}

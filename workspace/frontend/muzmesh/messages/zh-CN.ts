@@ -195,6 +195,8 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     remainingPercent: "剩余 {percent}",
     resetsIn: "{time} 后重置",
     resetsAt: "{time} 重置",
+    limit5hShort: "5小时",
+    limitWeekShort: "本周",
     composerHint: "当前模型、上下文占用与额度，点击查看详情。",
     openDashboard: "打开用量仪表盘",
     openDetail: "查看详情",

@@ -197,6 +197,8 @@ export const muzmeshMessagesEnUS = {
     remainingPercent: "{percent} remaining",
     resetsIn: "Resets in {time}",
     resetsAt: "Resets {time}",
+    limit5hShort: "5h",
+    limitWeekShort: "Week",
     composerHint: "Active model, context usage and quota. Click for details.",
     openDashboard: "Open usage dashboard",
     openDetail: "View details",
