@@ -12,10 +12,17 @@ services:
       POSTGRES_DB: muzmesh
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U muzmesh"], interval: 10s, retries: 6 }
+  migrate:
+    build: { context: ../../../workspace/backend, dockerfile: production.Dockerfile }
+    entrypoint: ["alembic", "upgrade", "head"]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://muzmesh:${POSTGRES_PASSWORD}@postgres:5432/muzmesh
+    restart: "no"
   backend:
     build: { context: ../../../workspace/backend, dockerfile: production.Dockerfile }
     restart: unless-stopped
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on: { migrate: { condition: service_completed_successfully } }
     environment:
       DATABASE_URL: postgresql://muzmesh:${POSTGRES_PASSWORD}@postgres:5432/muzmesh
       WORKSPACE_SESSION_SECRET: ${WORKSPACE_SESSION_SECRET:?set WORKSPACE_SESSION_SECRET}

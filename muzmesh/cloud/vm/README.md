@@ -6,7 +6,7 @@ Free host that fits (verify current terms before signing up; sign-up and any car
 
 1. Create the VM (Ubuntu 24.04, arm64 or amd64), install Docker, clone `Muzmesh-Creative/muzmesh-workspace`.
 2. `cd muzmesh/cloud/vm && cp env.example .env`, fill the secrets, put the tunnel token in `TUNNEL_TOKEN`.
-3. `docker compose up -d --build`. The backend runs migrations on boot.
+3. `docker compose up -d --build`. A one-shot `migrate` service runs `alembic upgrade head` before the backend starts.
 4. In Zero Trust, point the tunnel's public hostname `ai.muzmeshcreative.com` at `http://edge:80`.
 5. Nightly backup: `0 2 * * * docker compose exec -T postgres pg_dump -U muzmesh -Fc muzmesh | age -r <AGE_PUBLIC_KEY> > /tmp/b.age && rclone copyto /tmp/b.age R2:muzmesh-backups/db/$(date +\%F).age`.
 6. Cutover = moving the tunnel hostname; rollback = moving it back to the Mac tunnel.
