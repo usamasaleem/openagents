@@ -1,0 +1,78 @@
+# Muzmesh AI Workspace: roadmap
+
+The persistent plan for turning this OpenAgents fork into Muzmesh Creative's unified AI workspace. Update the status table at the end of every phase or milestone. Detail lives in the other files in `muzmesh/`. Do not copy it here.
+
+## Status
+
+| Phase | Mode | Status | Notes |
+|---|---|---|---|
+| 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |
+| 1. Development acceleration | STANDARD | Done 2026-12-17 | `workspace/scripts/dev.sh`, `test-affected.sh`; see BENCHMARKS.md |
+| 2. Modular customization architecture | DEEP | Next | |
+| 3. Centralized team deployment | DEEP | Not started | Needs approval before touching any production data |
+| 4. AI control centre | DEEP | Partly prototyped | Reasoning effort merged here; usage monitoring and command bridge are WIP checkpoints |
+| 5. Team collaboration | DEEP | Not started | |
+| 6. Development workspace | STANDARD | Not started | |
+| 7. Business operations | STANDARD | Not started | |
+| 8. Product experience | STANDARD | Not started | |
+| 9. Official update management | STANDARD | Designed (UPSTREAM.md) | Automate later |
+
+## Role and objective
+
+Lead architect, full-stack, AI infrastructure and DevOps owner. Build one application where the whole company manages AI agents, subscriptions, models, development projects, design, sales, marketing and shared workflows, while keeping the benefits of official OpenAgents updates.
+
+Optimize for fast changes, low repeated token use, low maintenance, modular extension, central feature delivery, secure multi-user work, native runtime integration and reliable upstream compatibility.
+
+## Method
+
+- Goal, plan, execute, validate. One phase at a time, in small milestones that can each be tested on their own.
+- Task modes: **QUICK** (small UI change, isolated fix), **STANDARD** (feature, integration), **DEEP** (architecture, security, auth, permissions, major migration).
+- Parallel work only for independent tasks, each in its own Git worktree.
+- No full-repository audits for routine changes. Read `muzmesh/CODEMAP.md` (when present) and these docs first.
+
+## Phases
+
+### 0. Preserve existing work
+Inspect Git state. Keep all committed and uncommitted work, especially reasoning effort. Make a safe branch and a recoverable checkpoint. Identify the upstream repository and version.
+
+### 1. Development acceleration
+Benchmark exploration, installs, frontend, backend and connector builds, tests, preview and deploy. Fix the three biggest bottlenecks (HMR, persistent services, incremental compilation, caches, parallel and affected-only builds and tests, auto reload, Docker layers, single-command startup). Record before and after numbers.
+
+### 2. Modular customization architecture
+Small extension points for dashboard widgets, navigation, settings panels, model providers, account management, runtime commands, usage monitoring, workflows, events, themes and UI components. Reuse OpenAgents interfaces. No heavy plugin framework. Keep upstream edits small and traceable.
+
+### 3. Centralized team deployment
+Hosted edition (for example `ai.muzmeshcreative.com`) with dev, staging and production; automated builds and checks; incremental deploys; persistent database; HTTPS and secure auth; team access; backups, versioning and rollback; local connector compatibility; macOS, Windows and browser clients. Check migration and compatibility first. Never delete or migrate workspace data without approval. Provide an update path for local connectors.
+
+### 4. AI control centre
+- Accounts: several subscription accounts, separate auth profiles, secure credential storage, naming, per-agent choice, health status, per-user isolation.
+- Models and reasoning: exact active model, switching, native reasoning effort, provider capabilities, per-conversation and per-agent settings, quick controls in the composer, keep history where the runtime allows.
+- Usage: provider-reported session and weekly allowance, reset times, tokens, context use, API cost and balance where available, per-account and per-agent breakdown. Never fabricate usage. Label provider-reported versus locally recorded numbers.
+- Native commands for Claude Code, Codex and OpenCode (model, effort, compaction, status, skills, sessions) where the runtime supports them. Never simulate them with prompt text.
+
+### 5. Team collaboration
+Server-synced shared projects, shared-by-default new threads, optional private threads, project permissions, shared agents, roles, project knowledge, task assignment, activity, collaborative workflows, explicit bulk sharing of old threads. Keep existing conversations private. Enforce permissions on the backend. Respect provider auth and subscription terms.
+
+### 6. Development workspace
+GitHub repos, local and remote, branches, worktrees, parallel agents, changed files, diffs, terminal, live preview, PRs, AI review, tests and deploys. Prevent overlapping destructive changes. Require approval to merge or deploy production.
+
+### 7. Business operations (modular extensions, not core)
+Sales (leads, research, outreach drafts, follow-ups, proposals, pipeline), design (briefs, exploration, design systems, direction, assets, client feedback), marketing (content plans, social, campaigns, brand knowledge), management (progress, allocation, activity, approvals, reports).
+
+### 8. Product experience
+Consistent design system, clear hierarchy, fast navigation, command palette, custom dashboards, responsive, accessible, light and dark, clear agent, account and model status, fast rendering. Reliability before decoration.
+
+### 9. Official update management
+Upstream remote, independent custom versions, release detection, compatibility reports, integration branches, regression tests, careful conflict resolution, custom features and migrations preserved, approval before production, rollback. Never assume an upstream update merges cleanly.
+
+## Knowledge files (in `muzmesh/`)
+
+AGENTS.md, ROADMAP.md, CODEMAP.md, ARCHITECTURE.md, CUSTOMIZATIONS.md, DEVELOPMENT.md, DEPLOYMENT.md, DECISIONS.md, UPSTREAM.md, BENCHMARKS.md. Each is created when its phase needs it. No duplication. Agents read these before exploring unrelated code.
+
+## Performance targets (engineering targets, measured, not promised)
+
+Frontend hot reload under 1s, local preview under 2s, backend reload under 5s, fast targeted tests, incremental builds, little repeated exploration, fast central deploys.
+
+## Non-negotiables
+
+No needless rewrite. Keep existing features and customizations. Stay upstream compatible where practical. Never expose credentials, bypass provider limits, fabricate usage, weaken security, expose private conversations, run destructive operations or deploy production without approval. Do not over-engineer.

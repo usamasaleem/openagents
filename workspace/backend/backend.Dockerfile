@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -9,7 +10,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Install Python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Muzmesh: uv + a BuildKit cache mount. A requirements change reinstalls from
+# the warm cache (~1-2s locally) instead of downloading everything again with pip
+# (~68s cold here). See muzmesh/BENCHMARKS.md.
+COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /bin/uv
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --system -r requirements.txt
 
 # Production uses Browser Fabric (cloud) via BROWSERFABRIC_API_KEY — all
 # browser operations are proxied via REST API, no local Chromium needed.
