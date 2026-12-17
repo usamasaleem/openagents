@@ -1,0 +1,55 @@
+name: Upstream sync
+
+# Brings new OpenAgents commits into a pull request. Never pushes to main by itself: the PR runs the same
+# validation as any change, and a person merges it. Conflicts open an issue instead.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream into a sync branch
+        id: merge
+        run: |
+          git config user.name  "muzmesh-upstream-sync"
+          git config user.email "upstream-sync@users.noreply.github.com"
+          git remote add upstream https://github.com/openagents-org/openagents.git
+          git fetch --quiet upstream develop
+          behind="$(git rev-list --count HEAD..upstream/develop)"
+          echo "behind=$behind" >> "$GITHUB_OUTPUT"
+          [ "$behind" = 0 ] && exit 0
+          branch="sync/upstream-$(date -u +%Y%m%d)"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          git checkout -b "$branch"
+          if git merge --no-edit upstream/develop; then
+            git push --force-with-lease origin "$branch"
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open the pull request
+        if: steps.merge.outputs.behind != '0' && steps.merge.outputs.conflict == 'false'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh pr list --head "${{ steps.merge.outputs.branch }}" --json number --jq '.[0].number' | grep -q . || \
+          gh pr create --base main --head "${{ steps.merge.outputs.branch }}" \
+            --title "Upstream: ${{ steps.merge.outputs.behind }} new OpenAgents commits" \
+            --body "Automatic merge of openagents-org/openagents develop. Checks run on this PR. Review the extension hooks in muzmesh/CUSTOMIZATIONS.md if the checks fail."
+      - name: Report a conflict
+        if: steps.merge.outputs.conflict == 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh issue create --title "Upstream sync has conflicts" \
+            --body "Merging upstream develop into main conflicts. Merge it locally with git fetch upstream develop, then git merge upstream/develop. Hooks are listed in muzmesh/CUSTOMIZATIONS.md."
