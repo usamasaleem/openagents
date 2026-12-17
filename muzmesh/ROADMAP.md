@@ -13,7 +13,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 | 4. AI control centre | DEEP | Implemented, pending real-device validation | Reasoning effort, usage monitoring and the connector command bridge are in; slash commands are built (backend: permissions, catalog gate, destructive confirm, audit; composer `/` menu with confirm and result feedback), implemented and deployed 2026-12-17 (slash commands, personal-computer execution status, isolation tests); **pending real-device validation** on Malik's and Muzamil's computers (CONNECT-QUICKSTART.md), then accounts |
 | 5. Team collaboration | DEEP | Live 2026-12-18, single-user smoke verified | fefb26cf9 deployed. Multi-user production validation pending. See PHASE5-COLLABORATION.md |
 | 6. Development workspace | STANDARD | Live 2026-12-18. Verified signed-in report retrieval on this Mac. External release actions simulated only. | See PHASE6-DEVELOPMENT.md |
-| 7. Business operations | STANDARD | Not started | |
+| 7. Business operations | STANDARD | Implemented locally 2026-12-18, not deployed | Business extension on team projects: sales, design and marketing pipelines with owner approval past review, agent drafting in private threads (drafts only, nothing sent), management report. Migration 113 and deploy pending approval. See PHASE7-BUSINESS.md |
 | 8. Product experience | STANDARD | Not started | |
 | 9. Official update management | STANDARD | Designed (UPSTREAM.md) | Automate later |
 | Long-term acceleration (cross-cutting) | STANDARD | Boundaries set 2026-12-17 | DECISIONS.md D1-D3: regression gate and connector test selection built; seven capabilities have a seam and a trigger and are not built |
