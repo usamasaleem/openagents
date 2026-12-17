@@ -1,0 +1,115 @@
+name: Muzmesh cloud
+
+# PR: validate everything, build both images (no deploy). main: back up, migrate, deploy, smoke-test.
+on:
+  pull_request:
+    paths: ['workspace/**', 'muzmesh/**', 'packages/agent-connector/**', '.github/workflows/muzmesh-cloud.yml']
+  push:
+    branches: [main]
+    paths: ['workspace/**', 'muzmesh/**', '.github/workflows/muzmesh-cloud.yml']
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: muzmesh-cloud-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { enable-cache: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - name: "Backend tests (known failures tolerated, new ones fail the build)"
+        working-directory: workspace
+        run: ./scripts/test-affected.sh
+        env:
+          FULL: '1'
+      - name: Migrations apply from scratch on real Postgres and reach a single head
+        working-directory: workspace/backend
+        env:
+          DATABASE_URL: postgresql://postgres:ci@localhost:5432/ci
+          PYTHONPATH: .
+        run: |
+          uv venv && uv pip install -r requirements.txt -c requirements.production.lock
+          .venv/bin/alembic upgrade head
+          test "$(.venv/bin/alembic heads | wc -l)" = 1
+      - name: Cloud Worker typecheck and routing tests
+        working-directory: muzmesh/cloud
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+      - name: Both production images build
+        run: |
+          docker build -f workspace/backend/production.Dockerfile workspace/backend
+          docker build -f muzmesh/cloud/frontend.Dockerfile workspace/frontend
+
+  deploy:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production        # add required reviewers on this environment for a manual gate
+    concurrency: muzmesh-cloud-deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: muzmesh/cloud/package-lock.json }
+      - uses: astral-sh/setup-uv@v5
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age rclone postgresql-client
+      - name: 1. Encrypted backup before touching the database
+        run: muzmesh/cloud/scripts/db-backup.sh "pre-${GITHUB_SHA::8}"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          R2_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      - name: "2. Migrate (expand-only migrations, so the previous release keeps working on the new schema)"
+        working-directory: workspace/backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHONPATH: .
+        run: uv venv && uv pip install -r requirements.txt -c requirements.production.lock && .venv/bin/alembic upgrade head
+      - name: 3. Deploy Worker and Containers
+        working-directory: muzmesh/cloud
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          npm ci --no-audit --no-fund
+          printf '%s' "${{ secrets.DATABASE_URL }}" | npx wrangler secret put DATABASE_URL
+          printf '%s' "${{ secrets.WORKSPACE_SESSION_SECRET }}" | npx wrangler secret put WORKSPACE_SESSION_SECRET
+          printf '%s' "${{ secrets.R2_FILES_ACCESS_KEY_ID }}" | npx wrangler secret put AWS_ACCESS_KEY_ID
+          printf '%s' "${{ secrets.R2_FILES_SECRET_ACCESS_KEY }}" | npx wrangler secret put AWS_SECRET_ACCESS_KEY
+          npx wrangler deploy --var RELEASE_SHA:${GITHUB_SHA}
+      - name: "4. Smoke test (anonymous blocked, service token reaches ready)"
+        run: muzmesh/cloud/scripts/smoke.sh "${{ vars.PUBLIC_URL }}"
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+  nightly-backup:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age rclone postgresql-client
+      - run: muzmesh/cloud/scripts/db-backup.sh nightly
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          R2_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}

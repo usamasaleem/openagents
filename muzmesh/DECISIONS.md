@@ -2,6 +2,16 @@
 
 Short records of architecture decisions: what was decided, why, and what would change it. Newest first. Status is one of: built, boundary (the seam exists, the system does not), rejected.
 
+## D7. Cloud production on Cloudflare Containers; the Mac stays for development (2026-12-17) — built, not yet live
+
+**Decided.** Production moves off the Mac so the team has it 24/7. One Worker fronts two Containers (backend, frontend), with external managed Postgres, R2 for files and backups, Cloudflare Access for sign-in. Details, costs and acceptance tests: `CLOUD.md`. Local development is unchanged and the local stable environment plus its tunnel stay as the rollback until cutover.
+
+**Why this shape.** The audit of the code found a stateful Python server (psycopg2 pool, asyncio background loops, long-lived SSE, 110 Alembic migrations on Postgres). Workers can't run it, D1 can't hold the schema, and Container disks are wiped on restart, so Postgres can't live in one. Containers keep the upstream code unmodified, and R2 works through the existing S3 file store with only environment variables.
+
+**What it costs to be wrong.** Containers are beta and the single-instance design restarts briefly on host moves. Streaming through a Container is untested for this app until the first real deployment. A managed Postgres is a separate vendor and bill.
+
+**Would change it.** If streaming or restarts prove unreliable, run the same two images on a small VM (the pipeline's images and migration steps carry over unchanged). If upstream ships a Workers-compatible backend, move the backend. Nothing here needs rewriting for either.
+
 ## D4. Stable team environment: native launchd on this Mac, not Docker; token access for now (2026-12-17)
 
 **Decided.** The team environment runs natively under `launchd` (Postgres 16, uvicorn, `next start`, Caddy) from immutable git-built releases, driven by `muzmesh/ops/muzmesh-ctl`. Docker isn't installed here and a VM adds memory and file-sync cost on a laptop. Upstream's Compose files are untouched and read the same environment variables, so a container host stays possible. One origin (Caddy) with the frontend built for `/wsapi` means the public URL can change (tunnel, later cloud) without a rebuild.

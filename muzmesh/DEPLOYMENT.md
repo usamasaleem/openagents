@@ -1,5 +1,7 @@
 # Deployment: the stable team environment on this Mac
 
+> **Revised Phase 3:** production is moving to Cloudflare so it runs with the Mac off. See `CLOUD.md` and D7. This document describes the local stable environment, which stays as development's team copy and the rollback.
+
 Built 2026-12-17 (Phase 3, local). Nothing here is on the internet. Everything listens on `127.0.0.1`. One script runs it all: `muzmesh/ops/muzmesh-ctl`, installed as `muzmesh`.
 
 ## Two environments

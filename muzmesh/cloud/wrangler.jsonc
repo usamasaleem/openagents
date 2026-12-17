@@ -1,0 +1,43 @@
+// Muzmesh workspace on Cloudflare: one Worker in front of two Containers.
+// Secrets are NOT here (wrangler secret put / GitHub Actions secrets): DATABASE_URL,
+// WORKSPACE_SESSION_SECRET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "muzmesh-workspace",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // No "routes" on purpose. The production domain is attached only at cutover, after validation.
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "PUBLIC_URL": "https://ai.muzmeshcreative.com",
+    "MUZMESH_CF_ACCESS_TEAM_DOMAIN": "autumn-flower-f370.cloudflareaccess.com",
+    "MUZMESH_CF_ACCESS_AUD": "b20613b48c1885d0729209aaec5e63bf6ddbd86cb2693adce0a312d72cbab5ea",
+    "MUZMESH_ALLOWED_EMAILS": "usama1221999@gmail.com,muzamilawan811@gmail.com,malikbasit1104@gmail.com",
+    "S3_BUCKET": "muzmesh-workspace-files",
+    "AWS_ENDPOINT_URL_S3": "https://b75d79797c05ffb2c200eb9e5b74a4ad.r2.cloudflarestorage.com"
+  },
+  "containers": [
+    {
+      "class_name": "Backend",
+      "image": "../../workspace/backend/production.Dockerfile",
+      "image_build_context": "../../workspace/backend",
+      "instance_type": "standard-2", // 1 vCPU, 6 GiB, 12 GB disk (ephemeral)
+      "max_instances": 1
+    },
+    {
+      "class_name": "Frontend",
+      "image": "./frontend.Dockerfile",
+      "image_build_context": "../../workspace/frontend",
+      "instance_type": "basic", // 1/4 vCPU, 1 GiB (the Next server needs ~300 MB)
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": { "bindings": [
+    { "name": "BACKEND", "class_name": "Backend" },
+    { "name": "FRONTEND", "class_name": "Frontend" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend", "Frontend"] }]
+}
