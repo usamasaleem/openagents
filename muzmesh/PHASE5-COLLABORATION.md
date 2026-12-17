@@ -27,12 +27,16 @@ Implemented explicit project membership, workspace thread links, shared knowledg
 - Open Team projects and create a project. The creator manages access by workspace email. An invited editor can update shared notes and assign human tasks. The assignee submits for review and the owner approves. Workspace admins receive no implicit project access. Viewers can read only invited projects. Activity retains the last 50 changes.
 - Refresh or reopen to sync. A revision mismatch rejects the edit. Project links point to active workspace-visible threads only. Agent grants, approval settings and native thread workflows remain in the existing thread controls. Project membership does not authorize execution.
 - The fresh New Thread dialog shares with the entire workspace, including guests. Select Private for an invited audience. Legacy API callers retain their defaults. Personal folders are never imported.
-- Release requires approval for migration 112 and deployment. Verify with two signed-in browsers on the release candidate: invite, refresh, assign, submit, approve, revoke, verify denial. Use disposable private threads for the sharing test. Never test on real private history. Real-device work remains under Phase 4.
+- Deployment and migration approved 2026-12-18. Verify with two signed-in browsers on the release candidate: invite, refresh, assign, submit, approve, revoke, verify denial. Use disposable private threads for the sharing test. Never test on real private history. Real-device work remains under Phase 4.
 
 ### Local regression record
 
-TypeScript passed. 11 focused frontend tests passed. Full Vitest on Node 25 had 1329 passes and 13 failures. The same five files reproduced all 13 failures on the pre-phase revision 1681c2993. On Node 22 the suite had 1327 passes and 15 failures in the repository baseline areas. Backend selection had 249 passes and the existing InsForge schema snapshot failure. Alembic has one head, 112. The new table matches the model and the upgrade ran in isolated SQLite with JSONB mapped to JSON. PostgreSQL, live browsers and devices remain unverified.
+TypeScript passed. 11 focused frontend tests passed. Full Vitest on Node 25 had 1329 passes and 13 failures. The same five files reproduced all 13 failures on the pre-phase revision 1681c2993. On Node 22 the suite had 1327 passes and 15 failures in the repository baseline areas. Backend selection had 249 passes and the existing InsForge schema snapshot failure. Alembic has one head, 112. The new table matches the model and the upgrade ran in isolated SQLite with JSONB mapped to JSON. See deployment checks below.
 
 ## Phase 5 M4 explicit bulk sharing
 
 M1–M4 implemented. Owners review up to 50 eligible private threads and confirm workspace visibility. Server rechecks ownership, title and last activity before a single commit. Local tests only. Migration 112 and deployment pending approval.
+
+### Production 2026-12-18
+
+Updated 0e3eeea4d to fefb26cf9 using muzmesh update. The pre-update backup already contained muzmesh_team_projects. Migration step completed, health OK, four Cloudflare Access redirects verified, both team reads denied anonymous access. Signed-in Dia loaded Team projects and the empty sharing picker with review disabled. No production test records or visibility changes. Only one member available. Cross-account writes, revocation, task review and sharing were tested with isolated fixtures only. Rerun passed 249 targeted backend and 11 frontend tests. Phase 4 device checks remain separate.
