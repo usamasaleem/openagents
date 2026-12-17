@@ -22,4 +22,8 @@ No import from the MuzMesh Supabase sales records (it would be a data migration,
 
 ## Verification
 
-Local: 3 new backend tests (membership, admin with no implicit access, approval gate, stale revision, link validation, thread visibility, report scope, owner delete) and 64 Muzmesh backend tests passing; 4 new frontend tests (role controls, approval gating, draft flow, report) and 40 Muzmesh frontend tests passing. The 2 failures are the existing `cloudflare-login` ones. TypeScript is clean and alembic has a single head (113). The schema snapshot test fails as it did before (InsForge snapshot pinned at `015`). Not rendered in a signed-in browser yet, because the local dev app needs Google sign-in. Not deployed: migration 113 and deploy need approval.
+Local: 3 new backend tests (membership, admin with no implicit access, approval gate, stale revision, link validation, thread visibility, report scope, owner delete) and 64 Muzmesh backend tests passing; 4 new frontend tests (role controls, approval gating, draft flow, report) and 40 Muzmesh frontend tests passing. The 2 failures are the existing `cloudflare-login` ones. TypeScript is clean and alembic has a single head (113). The schema snapshot test fails as it did before (InsForge snapshot pinned at `015`). Not rendered in a signed-in browser yet, because the local dev app needs Google sign-in.
+
+## Production 2026-12-18
+
+Deployed 93a79be7b → c9c3f4de6 with `muzmesh update` after approval. Pre-update backup taken (local and encrypted off-site). Migration 112 → 113 ran; the table is empty. `/wsapi/ready` 200. Anonymous API call refused (403 locally, Access redirect 302 publicly). Frontend bundle contains the Business view. Pending: a signed-in check with two accounts (create a record, move it to review, owner approves, member denied, draft thread, management tab).
