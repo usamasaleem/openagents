@@ -1768,6 +1768,16 @@ async _runNodeCommand(n, cmd) {
         ok = listed.models.length > 0;
         message = ok ? `Listed ${listed.models.length} model(s)` : listed.error;
         data = { models: listed.models };
+      } else if (action === 'development_report') {
+        // Muzmesh: no shell, paths or Git operations from the network.
+        try {
+          if (Object.keys(args).length) throw new Error();
+          data = require('./muzmesh/development').readReport(n.node_id);
+          ok = true;
+          message = 'Development snapshot';
+        } catch {
+          message = 'No recent local export';
+        }
       } else if (action === 'usage_refresh') {
         // Manual "Refresh" in the workspace's Usage dashboard: run a full
         // local usage pass for this device right now.

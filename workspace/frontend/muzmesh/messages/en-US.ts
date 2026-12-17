@@ -4,6 +4,31 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  development: {
+    title: "Development",
+    refresh: "Refresh devices",
+    scope: "Only reports you export from your computer are available here.",
+    error: "Check your device, connector version and export time, then retry.",
+    loading: "Loading…",
+    empty: "Connect your computer to import a report.",
+    device: "Computer",
+    terminal: "Local terminal",
+    local: "Run individual commands in a trusted repository with the updated connector installed. Use separate worktrees for parallel agents. Publishing, merging and deploying require typed approval on your computer.",
+    export: "Repository snapshot",
+    privacy: "Check file and branch names before export. Reports are retrievable for one hour and remain in private command history. Append OWNER/REPO and a local port for links.",
+    offline: "Offline",
+    read: "Read exported report",
+    prs: "Pull requests",
+    preview: "Preview on this browser’s computer",
+    files: "Changed files",
+    clean: "Clean worktree",
+    worktrees: "Worktrees",
+    branches: "Branches",
+    patch: "Local diff",
+    patchHelp: "Choose a reviewed patch without secrets. This viewer reads it in your browser only.",
+    large: "Choose a readable patch under 500 KB.",
+    close: "Clear",
+  },
   team: {
     bulk: "Share older threads",
     eligible: "Select up to 50 private threads you own. Resumed and personal conversations are excluded.",

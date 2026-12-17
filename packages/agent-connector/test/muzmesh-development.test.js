@@ -81,3 +81,23 @@ test('merge, deploy, export and push fail closed without interactive approval', 
     assert.ok(!fs.existsSync(path.join(cwd, 'sent')));
   }
 });
+
+test('daemon returns exports only to the requesting pairing and refuses supplied paths', async t => {
+  const { Daemon } = require('../src/daemon');
+  const { dir, cwd } = fixture(t);
+  const report = dev.snapshot(cwd);
+  dev.writeReport(device, report, dir);
+  const read = dev.readReport;
+  t.mock.method(dev, 'readReport', id => read(id, dir));
+  const results = [];
+  const daemon = { config: {}, _nodeClientFor: n => ({
+    nodeCommandResult: async (cmd, _, result) => results.push({ id: n.node_id, result }),
+  }) };
+  for (const [id, args] of [[device, {}], [device.replace('1', '2'), {}], [device, { path: cwd }]]) {
+    await Daemon.prototype._runNodeCommand.call(daemon, { node_id: id }, { action: 'development_report', args });
+  }
+  assert.deepEqual(results[0].result.data, report);
+  assert.equal(results[1].result.ok, false);
+  assert.equal(results[2].result.ok, false);
+  assert.equal(dev.readReport.mock.callCount(), 2);
+});

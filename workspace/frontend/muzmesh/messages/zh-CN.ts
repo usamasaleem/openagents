@@ -2,6 +2,31 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  development: {
+    title: "开发",
+    refresh: "刷新设备",
+    scope: "仅显示从自己电脑主动导出的报告。",
+    error: "请检查设备、连接器版本和导出时间后重试。",
+    loading: "加载中…",
+    empty: "连接电脑以导入报告。",
+    device: "电脑",
+    terminal: "本地终端",
+    local: "安装新版连接器后在可信仓库中逐条执行命令。并行智能体使用独立工作树。发布、合并和部署需要在本机输入确认。",
+    export: "仓库快照",
+    privacy: "导出前检查文件名和分支名。报告可读取一小时，保留在私人命令记录中。添加 OWNER/REPO 和本地端口即可包含链接。",
+    offline: "离线",
+    read: "读取导出的报告",
+    prs: "拉取请求",
+    preview: "在浏览器所在电脑预览",
+    files: "已更改的文件",
+    clean: "工作树干净",
+    worktrees: "工作树",
+    branches: "分支",
+    patch: "本地差异",
+    patchHelp: "选择不含敏感信息的补丁。仅在当前浏览器中读取。",
+    large: "请选择小于 500 KB 的可读补丁。",
+    close: "清除",
+  },
   team: {
     bulk: "共享已有会话",
     eligible: "最多选择 50 个你拥有的私密会话。续接会话和个人会话除外。",
