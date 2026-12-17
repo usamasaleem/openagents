@@ -42,6 +42,7 @@ A few small registries instead of a plugin framework. Upstream files only call t
 | Node commands | add the action to `ALLOWED_COMMAND_ACTIONS` (one line) | usage (`usage_refresh`) |
 | Push notification reasons | map in `services/push.py` | usage alerts |
 | Connector runtime commands | `src/muzmesh/runtime-commands/` providers per runtime; `command.run` / `commands.list` control actions | command bridge |
+| Execution targets (personal now, cloud reserved) | `app/muzmesh/execution/targets.py` `RESOLVERS`; status via `/v1/muzmesh/execution` | execution (see PHASE4-EXECUTION.md) |
 | Connector usage reporting | `src/muzmesh/usage/` collectors, live reporting, sync | usage |
 
 ### Deferred on purpose (the "two real users" rule)

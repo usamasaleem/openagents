@@ -227,4 +227,28 @@ export const muzmeshMessagesEnUS = {
     cancel: "Cancel",
     resultFrom: "Reply from {agent}",
   },
+  myComputer: {
+    title: "My computer",
+    description: "Claude Code and Codex run on your own computer, with your own sign-in. They never run on someone else's computer or on the workspace server.",
+    refresh: "Refresh",
+    loadFailed: "Could not check your computer.",
+    runsOn: "Runs on {computer}",
+    online: "online",
+    offline: "offline",
+    promise: "If your computer is off, work waits for it. It is never moved to another computer.",
+    pairSteps: "No computer is paired yet. Open Settings, Devices, pair a device, then run the connector on your computer. The steps are in the connect guide.",
+    summary: {
+      unknown: "Checking...",
+      no_device: "No computer paired",
+      ready: "Your computer is ready",
+      offline: "Your computer is offline",
+      attention: "Your computer needs attention",
+    },
+    chip: {
+      ready: "Your computer: online",
+      offline: "Your computer: offline",
+      attention: "Your computer: check agents",
+      no_device: "No computer paired",
+    },
+  },
 };

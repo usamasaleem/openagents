@@ -225,4 +225,28 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     cancel: "取消",
     resultFrom: "来自 {agent} 的回复",
   },
+  myComputer: {
+    title: "我的电脑",
+    description: "Claude Code 和 Codex 在你自己的电脑上使用你自己的登录运行，不会在他人的电脑或工作区服务器上运行。",
+    refresh: "刷新",
+    loadFailed: "无法检查你的电脑。",
+    runsOn: "运行于 {computer}",
+    online: "在线",
+    offline: "离线",
+    promise: "如果你的电脑关机，任务会等待，不会转移到其他电脑。",
+    pairSteps: "尚未配对电脑。打开设置，设备，配对设备，然后在你的电脑上运行连接器。步骤见连接指南。",
+    summary: {
+      unknown: "检查中...",
+      no_device: "未配对电脑",
+      ready: "你的电脑已就绪",
+      offline: "你的电脑已离线",
+      attention: "你的电脑需要处理",
+    },
+    chip: {
+      ready: "你的电脑：在线",
+      offline: "你的电脑：离线",
+      attention: "你的电脑：检查智能体",
+      no_device: "未配对电脑",
+    },
+  },
 };
