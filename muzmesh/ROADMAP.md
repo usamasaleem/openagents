@@ -16,6 +16,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 | 7. Business operations | STANDARD | Not started | |
 | 8. Product experience | STANDARD | Not started | |
 | 9. Official update management | STANDARD | Designed (UPSTREAM.md) | Automate later |
+| Long-term acceleration (cross-cutting) | STANDARD | Boundaries set 2026-12-17 | DECISIONS.md D1-D3: regression gate and connector test selection built; seven capabilities have a seam and a trigger and are not built |
 
 ## Role and objective
 

@@ -68,4 +68,6 @@ Where things live, so agents can go straight to the right file. Paths are relati
 | `workspace/backend/alembic/versions/109_*`, `110_muzmesh_*` | Muzmesh migrations (109: reasoning effort column; 110: usage tables) |
 | `packages/agent-connector/src/muzmesh/` | `usage/` (collectors, live, sync) and `runtime-commands/` (bridge, catalog, providers) |
 | `workspace/scripts/dev.sh`, `test-affected.sh` | Dev loop and affected tests |
+| `muzmesh/scripts/` | `regression.py` (baseline gate), `affected-node-tests.js` (connector test selection) |
+| `muzmesh/test-baseline.json` | Known failing and flaky tests per suite |
 | `muzmesh/` | These docs |

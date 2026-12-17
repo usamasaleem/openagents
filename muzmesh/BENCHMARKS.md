@@ -25,7 +25,23 @@ Measured on 2026-12-17 on the main dev Mac (Apple Silicon, macOS 27, Node 22.22,
 | Backend cold start (first, writes .pyc) | 9.0s |
 | Frontend vitest full | 32s (225/230 files pass) |
 
+## Dev loop, 2026-12-17 (long-term acceleration pass)
+
+| Step | Time | Note |
+|---|---|---|
+| `tsc --noEmit` cold / incremental | 16.9s / 2.1s | already `"incremental": true` |
+| vitest, one file / `related muzmesh/registry.ts` (50 files) / full | 0.9s / 13.0s / 31s | the registry is imported by the layout, so it touches many files |
+| Backend full suite (`-n auto --dist loadfile`) | 29.4s | |
+| Connector full suite | 39.5s → selected **26-32s** | D2: 29-71 of 192 test files for typical changes (`daemon.js` 29 files 25.9s, `usage/collectors.js` 30 files 27.6s, `adapters/opencode.js` 65 files 31.5s) |
+| `FULL=1 test-affected.sh` (all three suites + gate) | 104s | |
+| Regression gate / connector selector overhead | 0.05s / 0.13s | |
+| Finding a regression in a run | manual diff of ~40 known failures → **automatic** | D1: exits 1 only on new failures |
+
+**Largest remaining bottleneck: connector wall clock.** Two upstream tests wait on real timers: `kimi.test.js` "KimiAdapter idle watchdog" (27s) and `opencode-create-model.test.js` (21s, spawns `agn create`). Any change that selects either one costs at least that long. The fix is fake timers in those upstream tests. Send it upstream rather than diverging (UPSTREAM.md). Next after that is the frontend registry hub (13s `related` runs).
+
 ## Test baseline (pre-existing failures, not caused by Phase 1)
+
+The machine-readable list is `muzmesh/test-baseline.json` (D1). The notes below explain it.
 
 - Backend: 26 failed, 6 errors, 2594 passed serially; 23 failed, 6 errors in parallel (3 serial-only failures are order-dependent). Groups: browser/Playwright, `test_integrations` errors, SSRF, tokenpay, route index, and `test_migration_schema` (the init SQL stamp is `015` while alembic head is `109`; the same mismatch exists on upstream `develop` at `108`).
 - Frontend: 15 failed in 5 files (browser thumbnail, browser recovery, browser keyboard, browser session snapshot, chat header).
@@ -34,4 +50,4 @@ Also seen: `test_thread_fork.py::test_fork_copies_settings_agents_and_history` f
 
 The scripts run pytest with `--dist loadfile` (since 2026-12-17): a per-test split makes upstream Jam tests fail spuriously after an upstream merge (UPSTREAM.md).
 
-Re-run with `FULL=1 workspace/scripts/test-affected.sh` and compare before claiming a regression.
+`test-affected.sh` compares every run with `muzmesh/test-baseline.json` automatically. The baseline has 15 frontend, 23 backend and 1 connector known failures. `test_external_agents::test_direct_message_round_trip` and `test_thread_collaboration::test_owner_can_save_but_other_participant_cannot` pass and fail between full runs, so they are listed as flaky.

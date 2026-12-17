@@ -1,0 +1,56 @@
+{
+  "_about": "Known test failures (upstream, pre-existing) and flaky tests. Written by UPDATE_BASELINE=1 FULL=1 workspace/scripts/test-affected.sh; edit 'flaky' by hand. See muzmesh/DEVELOPMENT.md.",
+  "failing": {
+    "frontend": [
+      "components/artifacts/browser-thumbnail.test.ts :: hides unavailable thumbnails and recovers when capture succeeds",
+      "components/artifacts/browser-thumbnail.test.ts :: invalidates the old frame on navigation and cleans up its request",
+      "components/artifacts/browser-thumbnail.test.ts :: loads only on screen, pauses off screen, and refreshes visible cards",
+      "components/artifacts/browser-thumbnail.test.ts :: sends viewer credentials as headers, never in the screenshot URL",
+      "components/browser/browser-recovery.test.ts :: shows the last real frame under recovery without leaving an interactive browser",
+      "components/browser/browser-view-keyboard.test.ts :: does not steal focus back during a frame refresh and releases keyboard focus on hand-back",
+      "components/browser/browser-view-keyboard.test.ts :: focuses the preview on takeover and keeps letters, numbers, and Enter out of chat shortcuts",
+      "components/browser/browser-view-keyboard.test.ts :: keeps paste and Escape local to the preview",
+      "components/browser/browser-view-keyboard.test.ts :: sends committed Chinese composition once without forwarding intermediate keys",
+      "components/browser/use-browser-session.snapshot.test.ts :: keeps the last cloud frame on an outage and stops backup requests while unavailable",
+      "components/browser/use-browser-session.snapshot.test.ts :: never shows another tab’s frame and restores its own cached frame on return",
+      "components/browser/use-browser-session.snapshot.test.ts :: preserves a local frame through three failures and revokes it on unmount",
+      "components/chat/chat-header.test.ts :: edits the open routine from its conversation header",
+      "components/chat/chat-header.test.ts :: keeps exactly one mode and participant control after repeated thread switches",
+      "components/chat/chat-header.test.ts :: opens DM profiles only after clicking the name in the header"
+    ],
+    "backend": [
+      "tests.test_browser_session_recovery :: test_reads_hold_no_db_transaction_during_provider_io[screenshot]",
+      "tests.test_director_rule.TestDirectorRule :: test_explicit_director_field_wins_over_creator",
+      "tests.test_escalation.TestOwnerRouting :: test_unowned_agent_pages_the_workspace",
+      "tests.test_migration_schema :: test_models_alembic_and_init_sql_have_the_same_schema_shape",
+      "tests.test_notify.TestNotificationEndpoints :: test_list_carries_kind_and_action_ref",
+      "tests.test_production_500_regressions :: test_browser_recovers_chromium_error_page[reconnect]",
+      "tests.test_production_500_regressions :: test_browser_recovers_chromium_error_page[screenshot]",
+      "tests.test_production_500_regressions :: test_unsafe_saved_target_returns_400[chrome://settings/]",
+      "tests.test_production_500_regressions :: test_unsafe_saved_target_returns_400[file:///etc/passwd]",
+      "tests.test_production_500_regressions :: test_unsafe_saved_target_returns_400[http://127.0.0.1/]",
+      "tests.test_production_500_regressions :: test_unsafe_saved_target_returns_400[javascript:alert(1)]",
+      "tests.test_public_shares :: test_web_projects_can_be_shared_and_render_on_the_share_domain",
+      "tests.test_route_index :: test_index_matches_starlette_for_every_static_route_in_the_real_app",
+      "tests.test_route_index :: test_real_app_has_index_installed_and_events_is_a_short_lookup",
+      "tests.test_ssrf_boundary.TestSharedBrowserRouterRejectsInternal :: test_navigate_rejects_internal_url[file:///etc/passwd]",
+      "tests.test_ssrf_boundary.TestSharedBrowserRouterRejectsInternal :: test_navigate_rejects_internal_url[http://127.0.0.1:8000/v1/workspaces]",
+      "tests.test_ssrf_boundary.TestSharedBrowserRouterRejectsInternal :: test_navigate_rejects_internal_url[http://169.254.169.254/latest/meta-data/iam/security-credentials/]",
+      "tests.test_stream_privacy.TestLiveStream :: test_participants_get_both",
+      "tests.test_stream_privacy.TestLiveStream :: test_third_member_gets_neither_private_thread_nor_dm",
+      "tests.test_tokenpay :: test_saved_access_delivers_protocol_specific_endpoint_to_node[claude-https://tokendance.space/gateway]",
+      "tests.test_tokenpay :: test_saved_access_delivers_protocol_specific_endpoint_to_node[codex-https://tokendance.space/gateway/v1]",
+      "tests.test_workspace_list_security :: test_get_and_patch_never_return_raw_secret_and_preserve_stored_keys",
+      "tests.test_workspace_membership.TestTeamApi :: test_self_join_via_token_link"
+    ],
+    "connector": [
+      "Claude Code :: running-session files are not a sign-in"
+    ]
+  },
+  "flaky": {
+    "backend": [
+      "tests.test_external_agents :: test_direct_message_round_trip",
+      "tests.test_thread_collaboration :: test_owner_can_save_but_other_participant_cannot"
+    ]
+  }
+}

@@ -235,3 +235,16 @@ test('WorkspaceClient.ingestUsage posts to /v1/usage/ingest with X-Workspace-Tok
   assert.equal(captured.body.nodeId, 'node-9');
   assert.equal(out.accounts, 1);
 });
+
+test('account fingerprints are one-way, stable and scoped to the provider', () => {
+  const { fingerprint, keyFingerprint } = require('../src/muzmesh/usage/fingerprint');
+  const a = fingerprint('claude', 'user@example.test');
+  assert.match(a, /^[0-9a-f]{32}$/);
+  assert.equal(a, fingerprint('claude', '  user@example.test '));
+  assert.notEqual(a, fingerprint('codex', 'user@example.test'));
+  assert.ok(!a.includes('example'));
+  assert.equal(keyFingerprint('claude', ''), null);
+  const k = keyFingerprint('claude', 'sk-test-not-a-real-key');
+  assert.match(k, /^[0-9a-f]{32}$/);
+  assert.notEqual(k, fingerprint('claude', 'sk-test-not-a-real-key'));
+});

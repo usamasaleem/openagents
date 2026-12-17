@@ -61,6 +61,10 @@ Rules:
 - Custom tables go in normal alembic migrations with a `muzmesh_` table prefix. Schema changes to upstream tables are allowed only when unavoidable, and must be nullable and backward compatible (like `reasoning_effort`).
 - Permissions are always checked on the backend through the existing access services. The frontend only hides what the backend would already refuse.
 
+## Long-term capabilities
+
+Configuration-driven UI, schema-driven settings, dynamic loading, generators, indexing, incremental builds, regression testing, in-app AI customization and approved previews all sit on the extension model above. Each one's current seam, the rule that keeps it open and the trigger that justifies building it are in DECISIONS.md D3. Don't build one before its trigger fires.
+
 ## Data and security boundaries
 
 - Provider credentials: never sent to the backend in plain text. The connector's credential envelope is the existing mechanism.

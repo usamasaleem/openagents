@@ -6,6 +6,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 |---|---|---|
 | Per-agent reasoning effort | UI: `frontend/muzmesh/reasoning-effort/*` (extension, own en-US/zh-CN strings). Upstream: migration `109_member_reasoning_effort`, `models.py`, `routers/workspaces.py`, `routers/network.py`, `lib/api.ts`, `lib/types.ts`, connector adapters | In `muzmesh/workspace` (from `feat/agent-reasoning-effort`, 46864de1c; UI moved onto the extension in Phase 2 M3) |
 | Native dev loop | `workspace/scripts/dev.sh`, `workspace/scripts/test-affected.sh`, `workspace/backend/requirements-dev.txt` | `muzmesh/workspace` (new files only) |
+| Regression gate and connector test selection | `muzmesh/scripts/regression.py`, `muzmesh/scripts/affected-node-tests.js`, `muzmesh/test-baseline.json`; wired into `test-affected.sh`; one new test at the end of `packages/agent-connector/test/usage-monitoring.test.js` (usage fingerprints had no test) | `muzmesh/workspace` (new files only) |
 | Docker dev backend uses uv + cache mount | `workspace/backend/backend.Dockerfile` | `muzmesh/workspace` (small edit; dev image only, production Dockerfile untouched) |
 | Muzmesh docs | `muzmesh/*` | `muzmesh/workspace` (new folder) |
 | Extension registry (frontend) | new: `workspace/frontend/muzmesh/*`, `app/[workspaceId]/settings/[section]/page.tsx` | `muzmesh/workspace` |

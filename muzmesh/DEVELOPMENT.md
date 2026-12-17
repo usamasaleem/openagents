@@ -19,9 +19,13 @@ workspace/scripts/dev.sh backend    # or: frontend
 workspace/scripts/test-affected.sh          # only what changed since origin/develop
 workspace/scripts/test-affected.sh HEAD~1   # since any ref
 FULL=1 workspace/scripts/test-affected.sh   # everything, backend in parallel
+UPDATE_BASELINE=1 FULL=1 workspace/scripts/test-affected.sh   # re-record known failures
+RAW=1 workspace/scripts/test-affected.sh    # plain pass/fail, no baseline
 ```
 
-Frontend uses `vitest related` on the import graph. Backend runs changed tests plus `tests/test_*<module>*.py` for changed `app/` modules. Shared modules (models, database, main, config, alembic, conftest, requirements) run the full suite with `-n auto`. The agent connector runs `npm test` when anything under it changed. Known pre-existing failures are listed in BENCHMARKS.md.
+Frontend uses `vitest related` on the import graph. Backend runs changed tests plus `tests/test_*<module>*.py` for changed `app/` modules. Shared modules (models, database, main, config, alembic, conftest, requirements) run the full suite with `-n auto`. The agent connector runs only the test files that reach a changed file through `require` (`muzmesh/scripts/affected-node-tests.js`). It runs the whole package when a change can't be traced.
+
+**Exit status means "new failures".** Each suite's JUnit output is compared with `muzmesh/test-baseline.json` (DECISIONS.md D1). The script prints `NEW FAILURE` lines and exits 1 only for those. It also prints tests that started passing. Update the baseline only from a full run you have checked, and commit it with the change that explains it. Put an order-dependent test in `flaky` by hand.
 
 ## Add a feature as an extension
 
