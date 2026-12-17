@@ -6,9 +6,15 @@ Short records of architecture decisions: what was decided, why, and what would c
 
 **Decided.** The team environment runs natively under `launchd` (Postgres 16, uvicorn, `next start`, Caddy) from immutable git-built releases, driven by `muzmesh/ops/muzmesh-ctl`. Docker isn't installed here and a VM adds memory and file-sync cost on a laptop. Upstream's Compose files are untouched and read the same environment variables, so a container host stays possible. One origin (Caddy) with the frontend built for `/wsapi` means the public URL can change (tunnel, later cloud) without a rebuild.
 
-**Not solved: per-person identity.** Sign-in and email invites are built on Firebase (`IDENTITY_MODE` standalone has no login). Malik and Muzamil can join with the workspace token and connect their own AI accounts, but they appear as "Guest" and the token grants workspace-level access. Trigger to fix it: the first time the token is shared beyond the two named people, or before the tunnel goes live. Options, in order of preference: a Cloudflare Access policy at the edge plus a small local identity extension that trusts its signed header; or a self-hosted OIDC provider. Decide this before enabling the tunnel.
+**Per-person identity (resolved 2026-12-17, see below).** The next paragraph describes the problem as first found.
+
+**Problem as first found: per-person identity.** Sign-in and email invites are built on Firebase (`IDENTITY_MODE` standalone has no login). Malik and Muzamil can join with the workspace token and connect their own AI accounts, but they appear as "Guest" and the token grants workspace-level access. Trigger to fix it: the first time the token is shared beyond the two named people, or before the tunnel goes live. Options, in order of preference: a Cloudflare Access policy at the edge plus a small local identity extension that trusts its signed header; or a self-hosted OIDC provider. Decide this before enabling the tunnel.
 
 **Also open.** Reboot before login doesn't start the services (LaunchAgents). Backups are on the same disk until copied elsewhere. The swap interrupts for about 2.6s; two-slot blue/green would make it zero but isn't justified yet.
+
+## D5. Sign-in through Cloudflare Access, not Firebase (2026-12-17)
+
+**Decided.** Cloudflare Access authenticates people at the edge; a small backend extension (`app/muzmesh/access`) verifies Access's signed token and issues a standard workspace session, the same session type the app already accepts (`firebase_auth.mint_workspace_session`). Nothing downstream changes: users, memberships, roles and email invites work as they do for any signed-in person. Off unless configured; `MUZMESH_ALLOWED_EMAILS` is a second lock. **Why not Firebase or our own login:** no Google dependency, no passwords to store, and Cloudflare already fronts the tunnel. **Rule:** the token is trusted only after signature, audience, issuer and expiry all check out; the origin listens on loopback only, so there is no path around Access except the workspace token used by machines. **Trigger to revisit:** a person who can't use any Access identity provider (email one-time PIN is the fallback), or a move off Cloudflare.
 
 ## D3. Long-term acceleration: boundaries now, systems when justified (2026-12-17)
 

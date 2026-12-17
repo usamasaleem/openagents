@@ -19,6 +19,7 @@ from fastapi import FastAPI
 ROUTERS: list[tuple[str, str]] = [
     ("about", "app.muzmesh.about:router"),
     ("usage", "app.muzmesh.usage.router:router"),
+    ("access", "app.muzmesh.access.router:router"),
 ]
 
 

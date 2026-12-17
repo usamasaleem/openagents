@@ -6,6 +6,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 |---|---|---|
 | Per-agent reasoning effort | UI: `frontend/muzmesh/reasoning-effort/*` (extension, own en-US/zh-CN strings). Upstream: migration `109_member_reasoning_effort`, `models.py`, `routers/workspaces.py`, `routers/network.py`, `lib/api.ts`, `lib/types.ts`, connector adapters | In `muzmesh/workspace` (from `feat/agent-reasoning-effort`, 46864de1c; UI moved onto the extension in Phase 2 M3) |
 | Native dev loop | `workspace/scripts/dev.sh`, `workspace/scripts/test-affected.sh`, `workspace/backend/requirements-dev.txt` | `muzmesh/workspace` (new files only) |
+| Cloudflare Access sign-in (replaces Firebase for the team) | Backend `app/muzmesh/access/*` (`POST /v1/muzmesh/auth/cloudflare`, off unless `MUZMESH_CF_ACCESS_*` are set), `tests/test_muzmesh_access.py`. Frontend `muzmesh/access/cloudflare-login.ts` | `muzmesh/workspace` |
 | Stable team environment (local) | `muzmesh/ops/muzmesh-ctl`; runtime state in `~/MuzMesh` (outside git). No upstream file changed | `muzmesh/workspace` (new files only) |
 | Regression gate and connector test selection | `muzmesh/scripts/regression.py`, `muzmesh/scripts/affected-node-tests.js`, `muzmesh/test-baseline.json`; wired into `test-affected.sh`; one new test at the end of `packages/agent-connector/test/usage-monitoring.test.js` (usage fingerprints had no test) | `muzmesh/workspace` (new files only) |
 | Docker dev backend uses uv + cache mount | `workspace/backend/backend.Dockerfile` | `muzmesh/workspace` (small edit; dev image only, production Dockerfile untouched) |
@@ -22,6 +23,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | File | Hook |
 |---|---|
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
+| `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |
 | `frontend/components/layout/layout-context.tsx` | `ViewMode` union gains `ExtensionViewMode` (`ext:<id>`) |
 | `frontend/components/layout/nav-main.tsx` | `useExtensionNavItems({ hasAgents })` appended to `items` |

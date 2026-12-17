@@ -66,7 +66,21 @@ The workspace "Muzmesh Creative" is in the stable database. Its token is in `~/M
 
 **Limit:** invites by email and per-person sign-in need a hosted identity provider (Firebase), which this standalone setup does not have. Until a local identity layer exists, everyone who uses the token appears as the same "Guest" and holds the token's access. Treat the token like a password and share it only with the two people you trust. See DECISIONS.md D4.
 
-## Cloudflare Tunnel (prepared, not enabled)
+## Sign-in and the tunnel (Cloudflare, no Firebase)
+
+How it works: Cloudflare Access sits in front of the public hostname and only lets the named emails through. Behind it, the page asks the backend (`POST /v1/muzmesh/auth/cloudflare`) to trade the Access login for a normal workspace session. The backend verifies Cloudflare's RS256 signature, the application's AUD tag, the issuer and expiry, and optionally checks `MUZMESH_ALLOWED_EMAILS` as a second lock. From then on each person is a real signed-in user: their own identity, roles, and email invites. Loopback (`http://127.0.0.1:8480`) keeps the workspace-token form for you as admin and for agent connectors, which authenticate with `X-Workspace-Token` on `/v1`.
+
+Set up (after `cloudflared tunnel login` in a browser):
+
+```sh
+muzmesh tunnel-setup workspace.<your-domain>     # tunnel + DNS for that one hostname, starts it
+muzmesh access <team>.cloudflareaccess.com <AUD-tag> email1,email2,email3
+muzmesh update                                   # rebuild is only needed once, for the Access-aware frontend
+```
+
+Create the Access application in Cloudflare Zero Trust (Access → Applications → Self-hosted, hostname above, one Allow policy for the same emails). Its page shows the AUD tag, and the team domain is under Settings.
+
+## Cloudflare Tunnel (reference)
 
 `muzmesh tunnel-config` prints the exact steps. It needs your approval because it logs in to your Cloudflare account, creates a tunnel and changes DNS. Put a Cloudflare Access policy (team emails only) in front before sharing the URL, because the token is the only other lock.
 

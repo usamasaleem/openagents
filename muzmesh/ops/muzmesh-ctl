@@ -9,7 +9,9 @@
 #   muzmesh-ctl logs [service] tail logs (backend frontend proxy postgres)
 #   muzmesh-ctl backup         pg_dump now (also runs daily and before every update)
 #   muzmesh-ctl restore FILE   restore a dump into a NEW database (never overwrites the live one)
-#   muzmesh-ctl tunnel-config  print the Cloudflare Tunnel setup (nothing is enabled or contacted)
+#   muzmesh-ctl tunnel-config  print the Cloudflare Tunnel + Access steps (nothing is enabled or contacted)
+#   muzmesh-ctl tunnel-setup HOST   create the tunnel, route DNS for HOST, start it (after: cloudflared tunnel login)
+#   muzmesh-ctl access TEAM AUD EMAILS   turn on Cloudflare Access sign-in for those emails
 #
 # Stable = ~/MuzMesh (Postgres, entry http://127.0.0.1:8480). Dev = workspace/scripts/dev.sh (SQLite, :3001).
 # Everything listens on 127.0.0.1 only. External access is a separate, approved step (tunnel-config).
@@ -160,7 +162,7 @@ EOF
 		}
 	}
 }
-http://127.0.0.1:$ENTRY_PORT {
+http://:$ENTRY_PORT {
 	bind 127.0.0.1
 	@api path /v1/* /health /ready /openapi.json /docs
 	handle_path /wsapi/* {
@@ -266,7 +268,7 @@ cmd_update() {
     rm -rf "$rel"; mkdir -p "$rel"
     git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
     ( cd "$rel/backend" && uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python -r requirements.txt ) || { rm -rf "$rel"; die "backend dependencies failed"; }
-    ( cd "$rel/frontend" && npm ci --no-audit --no-fund --silent && NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
+    ( cd "$rel/frontend" && npm ci --no-audit --no-fund --silent && NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
     echo "$sha" > "$rel/.complete"
   fi
   if [[ -n "$(current)" ]]; then say "== backup before migrating"; cmd_backup "pre-$sha" || die "no backup, not updating"; fi
@@ -299,6 +301,39 @@ cmd_rollback() {
   cmd_rollback_to "$prev"
 }
 
+
+set_env() { # KEY VALUE -> upsert in the stable env file (mode 600 kept)
+  local k="$1" v="$2"
+  grep -v "^$k=" "$ST/env" > "$ST/env.new"; echo "$k=$v" >> "$ST/env.new"; chmod 600 "$ST/env.new"; mv "$ST/env.new" "$ST/env"
+}
+
+cmd_access() { # access TEAM_DOMAIN AUD email1,email2
+  local team="${1:?usage: access TEAM.cloudflareaccess.com AUD_TAG email1,email2}" aud="${2:?AUD tag}" emails="${3:?comma-separated emails}"
+  set_env MUZMESH_CF_ACCESS_TEAM_DOMAIN "$team"; set_env MUZMESH_CF_ACCESS_AUD "$aud"; set_env MUZMESH_ALLOWED_EMAILS "$emails"
+  cmd_restart backend >/dev/null
+  say "Cloudflare Access sign-in on for: $emails (team $team)"
+}
+
+cmd_tunnel_setup() { # tunnel-setup HOSTNAME
+  local host="${1:?usage: tunnel-setup workspace.example.com}"; local name=muzmesh-stable
+  [[ -f "$HOME/.cloudflared/cert.pem" ]] || die "not logged in. Run: cloudflared tunnel login   (browser; pick the zone for $host)"
+  if ! cloudflared tunnel list -o json 2>/dev/null | grep -q "\"name\": *\"$name\""; then cloudflared tunnel create "$name" || die "tunnel create failed"; fi
+  local id; id="$(cloudflared tunnel list -o json | python3 -c "import sys,json;print(next(t['id'] for t in json.load(sys.stdin) if t['name']=='$name'))")"
+  cloudflared tunnel route dns -f "$name" "$host" || die "DNS route failed"
+  cat > "$HOME/.cloudflared/config-$name.yml" <<EOC
+tunnel: $id
+credentials-file: $HOME/.cloudflared/$id.json
+ingress:
+  - hostname: $host
+    service: http://127.0.0.1:$ENTRY_PORT
+  - service: http_status:404
+EOC
+  for k in MUZMESH_PUBLIC_URL CORS_ORIGINS FRONTEND_BASE_URL PUBLIC_API_BASE; do set_env $k "https://$host"; done
+  write_plist tunnel /opt/homebrew/bin/cloudflared tunnel --no-autoupdate --config "$HOME/.cloudflared/config-$name.yml" run "$name" >/dev/null
+  cmd_restart backend >/dev/null; bootstrap_one tunnel
+  say "tunnel $name -> https://$host (sign-in is enforced by Cloudflare Access: see DEPLOYMENT.md)"
+}
+
 # ---------------------------------------------------------------- status / logs / tunnel
 cmd_status() {
   load_env 2>/dev/null
@@ -311,7 +346,7 @@ cmd_status() {
   health && say "health    : ok" || say "health    : NOT healthy"
   local db; db="$(psql_admin -d muzmesh_stable -Atc "select pg_size_pretty(pg_database_size('muzmesh_stable'))" 2>/dev/null)"; say "database  : ${db:-unreachable} (muzmesh_stable, port $PG_PORT)"
   local lb; lb="$(ls -1t "$MM_HOME"/backups/muzmesh_stable-*.dump 2>/dev/null | head -1)"; say "backup    : ${lb:+$(basename "$lb") ($(stat -f %Sm -t '%Y-%m-%d %H:%M' "$lb"))}${lb:-none}"
-  launchctl print "gui/$UID_NUM/com.muzmesh.stable.tunnel" >/dev/null 2>&1 && say "tunnel    : on" || say "tunnel    : off (external access is not enabled)"
+  launchctl print "gui/$UID_NUM/com.muzmesh.stable.tunnel" >/dev/null 2>&1 && say "tunnel    : on (${MUZMESH_PUBLIC_URL})" || say "tunnel    : off (external access is not enabled)"
 }
 cmd_logs() { tail -n 60 -f "$ST/logs/${1:-backend}.log"; }
 cmd_tunnel_config() {
@@ -349,6 +384,8 @@ case "${1:-}" in
   backup) cmd_backup ;;
   restore) shift; cmd_restore "$@" ;;
   tunnel-config) cmd_tunnel_config ;;
+  tunnel-setup) shift; cmd_tunnel_setup "$@" ;;
+  access) shift; cmd_access "$@" ;;
   _run) shift; run_service "$@" ;;
   *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
