@@ -209,7 +209,7 @@ function claudeIdentity(env, home) {
   };
 }
 
-function collectClaude({ env = process.env, now = Date.now(), live = null, home = homeDir(env), lookbackDays = DEFAULT_LOOKBACK_DAYS } = {}) {
+function collectClaude({ env = process.env, now = Date.now(), live = null, home = homeDir(env), lookbackDays = DEFAULT_LOOKBACK_DAYS, claudeWindows = null } = {}) {
   const claudeDir = path.join(home, '.claude');
   if (!fs.existsSync(claudeDir)) return { accounts: [], events: [] };
   const identity = claudeIdentity(env, home);
@@ -235,10 +235,18 @@ function collectClaude({ env = process.env, now = Date.now(), live = null, home 
     }
   }
   // Claude Code's own statusLine hook (claude-statusline.js): real percentages, newer than the stream's.
-  const hook = require('./claude-statusline').readWindows({ env, nowMs: now });
-  for (const w of hook) {
-    const i = windows.findIndex((x) => x.key === w.key);
-    if (i >= 0) windows[i] = w; else windows.push(w);
+  // When Anthropic's own answer for this computer's signed-in account is available it replaces both
+  // of the above: the statusLine hook carries no account identity and only updates while an
+  // interactive session is open, so it can be stale or belong to another login.
+  if (Array.isArray(claudeWindows) && claudeWindows.length) {
+    windows.length = 0;
+    windows.push(...claudeWindows);
+  } else {
+    const hook = require('./claude-statusline').readWindows({ env, nowMs: now });
+    for (const w of hook) {
+      const i = windows.findIndex((x) => x.key === w.key);
+      if (i >= 0) windows[i] = w; else windows.push(w);
+    }
   }
   const events = [];
   const projectsDir = path.join(claudeDir, 'projects');

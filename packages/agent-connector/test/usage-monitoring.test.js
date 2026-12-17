@@ -276,3 +276,49 @@ test('codex 5h and weekly readings: the newest reading of a window wins, whateve
   assert.equal(five.usedPercent, 100);
   assert.equal(week.usedPercent, 16);
 });
+
+test('claude oauth usage: parses the provider answer, sends the token only to Anthropic, uploads no token', async () => {
+  const cu = require('../src/muzmesh/usage/claude-oauth-usage');
+  cu.resetCacheForTests();
+  const home = tempHome();
+  const env = { HOME: home };
+  writeFile(path.join(home, '.claude', '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok-secret-123', accountUuid: 'u1', expiresAt: Date.now() + 3600_000 } }));
+  writeFile(path.join(home, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: 'u1', emailAddress: 'a@example.test' } }));
+  let seen = null;
+  const fetchFn = async (url, init) => { seen = { url, auth: init.headers.Authorization }; return { ok: true, json: async () => ({
+    five_hour: { utilization: 66, utilization_precise: 65.2, resets_at: '2026-12-17T21:20:00+00:00' },
+    seven_day: { utilization: 35, utilization_precise: 34.2, resets_at: '2026-12-23T07:00:00+00:00' } }) }; };
+  const w = await cu.fetchClaudeWindows({ env, now: Date.now(), platform: 'linux', fetchFn, force: true });
+  assert.equal(seen.url, 'https://api.anthropic.com/api/oauth/usage');
+  assert.equal(seen.auth, 'Bearer tok-secret-123');
+  assert.deepEqual(w.map((x) => [x.key, x.usedPercent, x.windowMinutes]), [['five_hour', 65.2, 300], ['seven_day', 34.2, 10080]]);
+  assert.ok(!JSON.stringify(w).includes('tok-secret'));
+  // The collector uses these instead of any statusLine numbers.
+  writeFile(path.join(home, '.claude', 'projects', 'p', 's.jsonl'), '');
+  const acct = collectClaude({ env, now: Date.now(), home, claudeWindows: w }).accounts[0];
+  assert.equal(acct.snapshot.windows.find((x) => x.key === 'five_hour').usedPercent, 65.2);
+  assert.ok(!JSON.stringify(acct).includes('tok-secret'));
+});
+
+test('claude oauth usage: other account, expired token, opt-out and failure all yield nothing and back off', async () => {
+  const cu = require('../src/muzmesh/usage/claude-oauth-usage');
+  const home = tempHome();
+  const base = { env: { HOME: home }, platform: 'linux', force: true, fetchFn: async () => { throw new Error('must not be called'); } };
+  writeFile(path.join(home, '.claude', '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 't', accountUuid: 'u1', expiresAt: Date.now() + 3600_000 } }));
+  writeFile(path.join(home, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: 'DIFFERENT' } }));
+  cu.resetCacheForTests();
+  assert.deepEqual(await cu.fetchClaudeWindows(base), []);
+  writeFile(path.join(home, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: 'u1' } }));
+  writeFile(path.join(home, '.claude', '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 't', accountUuid: 'u1', expiresAt: Date.now() - 1000 } }));
+  assert.deepEqual(await cu.fetchClaudeWindows(base), []);
+  writeFile(path.join(home, '.claude', '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 't', accountUuid: 'u1', expiresAt: Date.now() + 3600_000 } }));
+  assert.deepEqual(await cu.fetchClaudeWindows({ ...base, env: { HOME: home, MUZMESH_CLAUDE_USAGE_API: '0' } }), []);
+  let calls = 0;
+  const failing = async () => { calls += 1; return { ok: false, status: 429 }; };
+  cu.resetCacheForTests();
+  const now = Date.now();
+  assert.deepEqual(await cu.fetchClaudeWindows({ ...base, force: false, fetchFn: failing, now }), []);
+  assert.deepEqual(await cu.fetchClaudeWindows({ ...base, force: false, fetchFn: failing, now: now + 1000 }), []);
+  assert.equal(calls, 1, 'backs off after a failure');
+  cu.resetCacheForTests();
+});
