@@ -79,7 +79,8 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
   if (variant === 'composer') {
     const win = primary ? primaryWindow(primary) : null;
     const limits = primary ? limitWindows(primary) : null;
-    const reset = (limits?.week ?? win)?.resetsAtMs != null ? countdownTo((limits?.week ?? win)!.resetsAtMs!, now) : null;
+    const resetWin = limits?.week ?? win;
+    const reset = resetWin?.resetsAtMs != null && resetWin.resetsAtMs > now ? countdownTo(resetWin.resetsAtMs, now) : null;
     return (
       <>
         <button

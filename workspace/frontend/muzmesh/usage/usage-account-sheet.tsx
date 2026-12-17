@@ -69,7 +69,9 @@ export function QuotaWindowBar({ win, now }: { win: UsageWindow; now: number }) 
         {used != null && <span>{t('usage.remainingPercent', { percent: formatPercent(win.remainingPercent, 1) })}</span>}
         {win.resetsAt && (
           <span>
-            {reset ? t('usage.resetsIn', { time: reset }) : t('usage.resetsAt', { time: new Date(win.resetsAt).toLocaleString() })}
+            {win.resetsAtMs != null && win.resetsAtMs <= now
+              ? t('usage.resetDue')
+              : reset ? t('usage.resetsIn', { time: reset }) : t('usage.resetsAt', { time: new Date(win.resetsAt).toLocaleString() })}
           </span>
         )}
         {win.usedUsd != null && win.limitUsd != null && (
@@ -130,9 +132,9 @@ function CapabilityPill({ metric, cap }: { metric: string; cap: UsageCapability 
   const t = useT();
   const variant = cap.status === 'unavailable' ? 'outline' : cap.status === 'local' ? 'info' : 'success';
   return (
-    <div className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5">
-      <span className="text-xs">{t(capabilityKey(metric))}</span>
-      <Badge variant={variant} className="text-[10px]">
+    <div className="flex min-w-0 flex-col items-start gap-1 rounded-md border px-2.5 py-1.5">
+      <span className="text-xs font-medium">{t(capabilityKey(metric))}</span>
+      <Badge variant={variant} className="h-auto max-w-full whitespace-normal break-words py-0.5 text-left text-[10px] leading-tight">
         {cap.status === 'unavailable' ? `${t('usage.unavailable')} · ${t(reasonKey(cap.reason))}` : cap.status === 'local' ? t('usage.locallyObserved') : t('usage.providerReportedTag')}
       </Badge>
     </div>
@@ -306,7 +308,7 @@ export function UsageAccountSheet({ accountId, onOpenChange, onChanged, initialA
 
               <section className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('usage.detailCapabilities')}</h3>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-1.5 min-[34rem]:grid-cols-2 [&>*]:min-w-0">
                   {capEntries.map(([metric, cap]) => <CapabilityPill key={metric} metric={metric} cap={cap} />)}
                 </div>
                 <p className="text-[11px] text-muted-foreground">{t('usage.capabilitiesHint')}</p>
