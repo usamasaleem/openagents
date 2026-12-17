@@ -162,6 +162,21 @@ function claudeCapabilities({ hasWindows = false } = {}) {
   };
 }
 
+// Only the sign-in email is read for display. No token is ever sent.
+function cleanEmail(v) {
+  const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(e) ? e.slice(0, 254) : null;
+}
+
+function jwtEmail(idToken) {
+  try {
+    const part = String(idToken || '').split('.')[1];
+    if (!part) return null;
+    const claims = JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+    return cleanEmail(claims && claims.email);
+  } catch { return null; }
+}
+
 function claudeIdentity(env, home) {
   const creds = readJsonFile(path.join(home, '.claude', '.credentials.json'));
   const oauth = creds && creds.claudeAiOauth && typeof creds.claudeAiOauth === 'object' ? creds.claudeAiOauth : null;
@@ -188,6 +203,7 @@ function claudeIdentity(env, home) {
     fingerprint: fingerprint('claude_code', rawIdentity),
     authKind,
     planType,
+    email: cleanEmail(oauthAccount && oauthAccount.emailAddress),
     expired,
     label: safeLabel(planType ? `Claude ${planType}` : 'Claude Code', 'Claude Code', 60),
   };
@@ -309,6 +325,7 @@ function collectClaude({ env = process.env, now = Date.now(), live = null, home 
     accountFingerprint: identity.fingerprint,
     label: identity.label,
     authKind: identity.authKind,
+    meta: identity.email ? { accountEmail: identity.email } : undefined,
     staleAfterSeconds: 900,
     snapshot: {
       observedAt: now,
@@ -594,6 +611,7 @@ function collectCodex({ env = process.env, now = Date.now(), live = null, home =
     accountFingerprint: fp,
     label: planType ? `Codex ${planType}` : 'Codex',
     authKind,
+    meta: (authKind === 'subscription_cli' && tokensObj && jwtEmail(tokensObj.id_token)) ? { accountEmail: jwtEmail(tokensObj.id_token) } : undefined,
     staleAfterSeconds: 900,
     snapshot: {
       observedAt: now,

@@ -240,6 +240,7 @@ export function UsageAccountSheet({ accountId, onOpenChange, onChanged, initialA
               <span>{t(authKindKey(account.authKind))}</span>
               {account.planType && <><span>·</span><span>{account.planType}</span></>}
               <Badge variant="outline" className="text-[10px]">{t(visibilityKey(account.visibility))}</Badge>
+              {account.accountEmail && <span className="max-w-full truncate" title={account.accountEmail}>· {account.accountEmail}</span>}
               {account.ownerEmail && <span>· {account.ownerEmail}</span>}
               {account.scope === 'workspace' && <Badge variant="info" className="text-[10px]">{t('usage.workspaceKey')}</Badge>}
             </div>

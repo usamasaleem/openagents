@@ -408,7 +408,7 @@ def _resolve_connector_accounts(db: Session, workspace: Workspace, node: Optiona
             auth_kind = "unknown"
         meta = _safe_dict(raw.get("meta"))
         # Only allow small, non-sensitive metadata keys through.
-        meta = {k: clean_label(v, 160) for k, v in meta.items() if k in ("planType", "sourceVersion", "subscriptionPlan", "endpointHost") and v is not None}
+        meta = {k: clean_label(v, 160) for k, v in meta.items() if k in ("planType", "sourceVersion", "subscriptionPlan", "endpointHost", "accountEmail") and v is not None}
         label_hint = clean_label(raw.get("label"), 80)
         account = get_or_create_account(
             db,
@@ -435,6 +435,11 @@ def _resolve_connector_accounts(db: Session, workspace: Workspace, node: Optiona
             hint = snapshot.get("accountLabelHint") or snapshot.get("planType")
             if hint:
                 account.label = clean_label(hint, 80)
+        email_hint = meta.get("accountEmail")
+        if email_hint and (account.meta or {}).get("accountEmail") != email_hint:
+            merged = _safe_dict(account.meta)
+            merged["accountEmail"] = str(email_hint).strip().lower()
+            account.meta = merged
         if snapshot.get("planType") and not (account.meta or {}).get("planType"):
             merged = _safe_dict(account.meta)
             merged["planType"] = snapshot["planType"]
@@ -975,6 +980,7 @@ def serialize_account(
         "authKind": account.auth_kind,
         "label": display_label,
         "ownerEmail": account.owner_email if owner_display_allowed(account, ctx) else None,
+        "accountEmail": meta.get("accountEmail") if owner_display_allowed(account, ctx) else None,
         "isOwn": bool(ctx.get("email") and owner and owner == ctx.get("email")),
         "source": account.source,
         "scope": account.scope,

@@ -60,7 +60,11 @@ test('Claude collector parses transcripts, dedupes streamed message ids, and nev
   assert.equal(result.events[0].reasoningEffort, null);
   const serialized = JSON.stringify(result);
   assert.ok(!serialized.includes('sk-ant-secret-oauth'));
-  assert.ok(!serialized.includes('mia@example.com'));
+  assert.ok(!serialized.includes('refresh-secret'));
+  assert.ok(!serialized.includes('uuid-1'));
+  // The sign-in email travels only as meta.accountEmail, for display.
+  assert.equal(acct.meta.accountEmail, 'mia@example.com');
+  assert.equal(serialized.split('mia@example.com').length - 1, 1);
   assert.ok(!serialized.includes('secret prompt text'));
   // Expired OAuth surfaces as auth_expired, never as fabricated quota.
   writeFile(path.join(home, '.claude', '.credentials.json'), JSON.stringify({

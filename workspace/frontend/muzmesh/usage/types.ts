@@ -84,6 +84,7 @@ export interface UsageAccount {
   authKind: string;
   label: string;
   ownerEmail: string | null;
+  accountEmail?: string | null;
   isOwn: boolean;
   source: string;
   scope: 'personal' | 'workspace';
@@ -113,6 +114,7 @@ export interface UsageCompactAccount {
   label: string;
   authKind: string;
   ownerEmail: string | null;
+  accountEmail?: string | null;
   isOwn: boolean;
   visibility: 'private' | 'workspace' | 'admins';
   canManage: boolean;
@@ -184,6 +186,7 @@ export interface UsageProviderHealthRow {
   provider: string;
   label: string;
   ownerEmail: string | null;
+  accountEmail?: string | null;
   visibility: string;
   status: string;
   reportedStatus: string;

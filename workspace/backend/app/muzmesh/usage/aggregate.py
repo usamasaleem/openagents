@@ -474,6 +474,7 @@ def build_widget(db: Session, workspace: Workspace, ctx: dict, *, agent: Optiona
             "label": a["label"],
             "authKind": a["authKind"],
             "ownerEmail": a["ownerEmail"],
+            "accountEmail": a.get("accountEmail"),
             "isOwn": a["isOwn"],
             "visibility": a["visibility"],
             "canManage": a["canManage"],

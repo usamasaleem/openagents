@@ -166,6 +166,7 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 truncate text-[11px] font-medium">{account.label}</span>
                   </div>
+                  {account.accountEmail && <div className="truncate text-[10px] text-muted-foreground" title={account.accountEmail}>{account.accountEmail}</div>}
                   {rows.map(({ label, key, win }) => {
                     const fill = win?.usedPercent != null ? shownPercent(win.usedPercent, mode) : 0;
                     return (
