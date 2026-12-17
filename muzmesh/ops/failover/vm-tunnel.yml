@@ -1,0 +1,6 @@
+tunnel: 50bad5ac-b3d8-4beb-898c-150febee01cc
+credentials-file: /etc/cloudflared/tunnel.json
+ingress:
+  - hostname: ai.muzmeshcreative.com
+    service: http://edge:80
+  - service: http_status:404

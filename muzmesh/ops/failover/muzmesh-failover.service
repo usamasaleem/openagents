@@ -1,0 +1,11 @@
+[Unit]
+Description=Muzmesh standby: take over if a failover is active
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/failover/vm-boot.sh
+TimeoutStartSec=900
+[Install]
+WantedBy=multi-user.target

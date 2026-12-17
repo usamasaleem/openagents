@@ -1,0 +1,9 @@
+# VM only: the tunnel joins the Mac's tunnel, and only vm-boot.sh starts it.
+services:
+  tunnel:
+    restart: "no"
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    environment: !reset null
+    volumes: !override
+      - /home/ubuntu/failover/cloudflared.yml:/etc/cloudflared/config.yml:ro
+      - /home/ubuntu/failover/tunnel.json:/etc/cloudflared/tunnel.json:ro
