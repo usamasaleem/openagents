@@ -37,6 +37,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/agents/agent-profile-model-card.tsx` | `<ModelFieldExtensions m={m} />` under the model picker |
 | `frontend/components/agents/use-agent-model-options.ts` | `...modelChangeExtras(...)` in the model PATCH; returns `agent, refreshWorkspace` |
 | `frontend/components/chat/chat-input.tsx` | `<ExtensionSlot name="composer" />`; slash commands: `useSlashCommands(...)` call, `slash.onKeyDown(e)` at the top of `handleKeyDown`, `slash.trySubmit(trimmed)` in `handleSend`, `{slash.overlay}` above the mention menu (4 one-line hooks into `muzmesh/commands`) |
+| `frontend/components/connect/node-agent-item.tsx` | action row `flex-wrap` and card `min-w-0` so a narrow card wraps instead of overflowing |
 | `frontend/components/agents/agent-usage-card.tsx` | quota block wrapped in `<ExtensionSlot name="agent-usage" fallback={...} />` |
 | `frontend/components/agents/service-directory.tsx` | `<ExtensionSlot name="agent-directory" />` |
 | `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages |
