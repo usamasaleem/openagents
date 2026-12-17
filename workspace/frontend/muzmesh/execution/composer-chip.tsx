@@ -8,7 +8,7 @@ import { summarize, useMyExecution } from './store';
 
 const TONE = { ready: 'bg-green-500', offline: 'bg-amber-400', attention: 'bg-amber-400', no_device: 'bg-zinc-300', unknown: 'bg-zinc-300' } as const;
 
-/** Which server answered this page. Only the standby VM serves /muzmesh-server; on the Mac it is a 404. */
+/** Which server answered this page. Only the standby VM answers /muzmesh-server with "aws". */
 function useServerHost() {
   const [host, setHost] = useState<'mac' | 'aws' | null>(null);
   useEffect(() => {
@@ -16,7 +16,7 @@ function useServerHost() {
     const check = async () => {
       try {
         const res = await fetch('/muzmesh-server', { cache: 'no-store' });
-        const next = res.status === 404 ? 'mac' : res.ok && (await res.text()).trim() === 'aws' ? 'aws' : null;
+        const next = res.status >= 500 ? null : (await res.text()).trim() === 'aws' ? 'aws' : 'mac';
         if (live) setHost(next);
       } catch {
         if (live) setHost(null);
