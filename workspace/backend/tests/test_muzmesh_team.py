@@ -27,3 +27,52 @@ def test_viewer_cannot_dispatch(client, workspace, people):
     result = _post(client, workspace, channel="team", by="vic", content="@agent-alpha help",
                    headers=_bearer("vic", workspace))
     assert result.status_code in (401, 403)
+
+
+def test_project_permissions_and_review(client, workspace, people, db):
+    from app.models import Channel
+    from sqlalchemy import select
+    path = "/v1/muzmesh/team"
+    query = "?network=" + workspace["id"]
+
+    def read(who):
+        return client.get(path + query, headers=_bearer(who, workspace)).json()["data"]
+
+    def create(who):
+        return client.post(path + query, headers=_bearer(who, workspace), json={"name": "Launch"})
+
+    assert create("vic").status_code == 403
+    key = create("mia").json()["data"]["id"]
+    assert not read("adam")["projects"]
+
+    def edit(who, revision, action, value, email="", status=200):
+        response = client.patch(path + "/" + key + query, headers=_bearer(who, workspace),
+                                json=dict(revision=revision, action=action, value=value, email=email))
+        assert response.status_code == status
+
+    edit("adam", 1, "notes", "hidden", status=404)
+    edit("mia", 1, "access", "member", "vic@acme.test", 422)
+    edit("mia", 1, "access", "viewer", "vic@acme.test")
+    edit("vic", 2, "notes", "blocked", status=403)
+    edit("mia", 2, "access", "member", "adam@acme.test")
+    edit("adam", 3, "access", "remove", "vic@acme.test", 403)
+    edit("adam", 3, "notes", "Brief")
+    edit("mia", 3, "notes", "stale", status=409)
+    edit("mia", 4, "task", "Design", "adam@acme.test")
+    edit("mia", 5, "advance", "0", status=403)
+    edit("adam", 5, "advance", "0")
+    edit("adam", 6, "advance", "0", status=403)
+    edit("mia", 6, "advance", "0")
+    project = read("vic")["projects"][0]
+    assert project["tasks"][0]["stage"] == "done" and project["notes"] == "Brief"
+    assert len(project["activity"]) == 6
+    _create_thread(client, workspace, name="shared", by="mia", visibility="public")
+    channel = db.scalar(select(Channel).where(Channel.name == "shared"))
+    edit("mia", 7, "link", str(channel.id))
+    assert read("adam")["projects"][0]["threads"] == [str(channel.id)]
+    channel.visibility = "private"
+    db.commit()
+    assert not read("adam")["projects"][0]["threads"]
+    edit("mia", 8, "link", str(channel.id), status=404)
+    edit("mia", 8, "access", "remove", "adam@acme.test")
+    assert not read("adam")["projects"]

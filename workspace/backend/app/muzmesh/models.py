@@ -3,3 +3,4 @@
 
 from app.muzmesh.usage.models import *  # noqa: F401,F403
 from app.muzmesh.commands.models import *  # noqa: F401,F403
+from app.muzmesh.team.models import TeamProject  # noqa: F401

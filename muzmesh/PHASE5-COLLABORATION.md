@@ -17,3 +17,7 @@
 ## Phase 5 M2 team defaults and dispatch
 
 Fresh New Thread dialog defaults to workspace visibility, with private choice and private reset on resume. API omissions unchanged. Human chat requires an explicit mention for a teammate’s paired device plus existing permission checks. Verified locally with 96 backend and 7 dialog tests.
+
+## Phase 5 M3 shared projects
+
+Implemented explicit project membership, workspace thread links, shared knowledge, human task assignment, owner review and recent activity. Refresh reads server state. Workspace role caps project rights. Local checks passed for API, three UI roles, types and migration 112 shape. Migration not applied to live data.

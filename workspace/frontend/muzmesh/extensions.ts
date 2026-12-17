@@ -1,3 +1,4 @@
+import { teamExtension } from './team/extension';
 import type { MuzmeshExtension } from './registry';
 import { aboutExtension } from './about/extension';
 import { reasoningEffortExtension } from './reasoning-effort/extension';
@@ -9,5 +10,6 @@ export const EXTENSIONS: MuzmeshExtension[] = [
   aboutExtension,
   reasoningEffortExtension,
   usageExtension,
+  teamExtension,
   executionExtension,
 ];
