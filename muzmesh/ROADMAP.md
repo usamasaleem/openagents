@@ -9,7 +9,7 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |
 | 1. Development acceleration | STANDARD | Done 2026-12-17 | `workspace/scripts/dev.sh`, `test-affected.sh`; see BENCHMARKS.md |
 | 2. Modular customization architecture | DEEP | Done 2026-12-17 | Registries + hooks (ARCHITECTURE.md), reasoning effort, usage and command bridge as extensions, upstream trial merge passed |
-| 3. Centralized team deployment | DEEP | Done locally 2026-12-17 | Stable env on this Mac (Postgres, launchd, backups, one-command update); see DEPLOYMENT.md. Cloudflare Tunnel prepared, not enabled. Per-person sign-in still open (D4) |
+| 3. Centralized team deployment | DEEP | Done locally 2026-12-17 | Stable env on this Mac (Postgres, launchd, backups, one-command update); see DEPLOYMENT.md. Cloudflare Tunnel prepared, not enabled. Cloudflare Access sign-in, R2 encrypted backups and a gated tunnel are built and tested locally (D5, D6); waiting on the domain's DNS decision, R2 credentials and the owner's sudo commands |
 | 4. AI control centre | DEEP | Next | Reasoning effort, usage monitoring and the connector command bridge are in; next is the command endpoint + composer menu, then accounts |
 | 5. Team collaboration | DEEP | Not started | |
 | 6. Development workspace | STANDARD | Not started | |
