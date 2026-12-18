@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterCommands, findCommand, parseSlash } from './parse';
-import { resolveTarget } from './use-slash-commands';
+import { pickerAgents, resolveTarget } from './use-slash-commands';
 import type { CommandSpec } from './types';
 import type { WorkspaceAgent } from '@/lib/types';
 
@@ -53,5 +53,21 @@ describe('resolveTarget', () => {
   });
   it('refuses to guess between several agents', () => {
     expect(resolveTarget([agent('a'), agent('b')], null)).toBeNull();
+  });
+});
+
+describe('$ skills', () => {
+  it('reads a skill being typed, with or without an @agent', () => {
+    expect(parseSlash('$dep')).toMatchObject({ name: 'dep', args: null, skill: true });
+    expect(parseSlash('@codex $deploy now')).toMatchObject({ agent: 'codex', name: 'deploy', args: 'now', skill: true });
+  });
+  it('leaves prices and shell variables alone', () => {
+    expect(parseSlash('$500 per month')).toBeNull();
+    expect(parseSlash('$HOME/bin')).toBeNull();
+  });
+  it('offers only Codex agents for $, and every real agent for /', () => {
+    const list = [{ agentName: 'c', agentType: 'codex' }, { agentName: 'a', agentType: 'claude' }, { agentName: 'y', builtin: true }] as WorkspaceAgent[];
+    expect(pickerAgents(list, true).map((a) => a.agentName)).toEqual(['c']);
+    expect(pickerAgents(list, false).map((a) => a.agentName)).toEqual(['c', 'a']);
   });
 });

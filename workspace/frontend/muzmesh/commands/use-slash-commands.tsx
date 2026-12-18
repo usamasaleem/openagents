@@ -9,6 +9,10 @@
  * message, so a pasted path like "/usr/bin" still works. The server re-checks
  * everything (role, ownership, the agent's list, destructive confirm); this file
  * only shows what the server will accept.
+ *
+ * With several agents and no `@agent`, the menu first asks which one. `$` lists
+ * a Codex agent's skills; the draft is then sent as a normal message, which is
+ * how Codex reads `$skill`.
  */
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -22,6 +26,9 @@ import type { CommandCatalog, CommandSpec } from './types';
 
 const CATALOG_TTL_MS = 60_000;
 const POLL_MS = 1500;
+/** When to look again after asking an agent for its command list. */
+const REPUBLISH_CHECKS_MS = [4000, 12000, 30000];
+const asked = new Set<string>();
 const catalogCache = new Map<string, { at: number; catalog: CommandCatalog }>();
 
 interface Options {
@@ -32,6 +39,14 @@ interface Options {
   /** Clears the draft after a command was accepted. */
   clear: () => void;
   focus: () => void;
+}
+
+const isCodex = (a: WorkspaceAgent) => a.agentType === 'codex';
+
+/** Agents to offer when the draft does not say which one it is for. `$` is Codex only. */
+export function pickerAgents(agents: WorkspaceAgent[], skill: boolean): WorkspaceAgent[] {
+  const real = agents.filter((a) => !a.builtin);
+  return skill ? real.filter(isCodex) : real;
 }
 
 /** The agent a command goes to: `@agent` if given, otherwise the only agent that can take commands. */
@@ -45,7 +60,11 @@ export function resolveTarget(agents: WorkspaceAgent[], mentioned: string | null
 export function useSlashCommands({ channel, agents, message, setMessage, clear, focus }: Options) {
   const t = useT();
   const parsed = React.useMemo(() => parseSlash(message), [message]);
-  const target = parsed ? resolveTarget(agents, parsed.agent) : null;
+  const skill = !!parsed?.skill;
+  const codex = pickerAgents(agents, true);
+  const target = !parsed ? null
+    : skill && !parsed.agent ? (codex.length === 1 ? codex[0] : null)
+    : resolveTarget(agents, parsed.agent);
   const targetName = target?.agentName ?? null;
   const [catalog, setCatalog] = React.useState<CommandCatalog | null>(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
@@ -63,25 +82,50 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
     if (hit && Date.now() - hit.at < CATALOG_TTL_MS) return;
     let live = true;
     setLoadFailed(false);
-    commandsApi.getCatalog(targetName, channel).then((c) => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const load = () => commandsApi.getCatalog(targetName, channel).then((c) => {
       catalogCache.set(key, { at: Date.now(), catalog: c });
       if (live) setCatalog(c);
+      return c;
+    });
+    load().then((c) => {
+      // No list published yet: ask the agent's computer for it, once, so its own commands and skills appear.
+      if (!c.stale || !c.canRun || c.agentOnline === false || asked.has(targetName)) return;
+      asked.add(targetName);
+      commandsApi.refreshCatalog(targetName, channel).then(() => {
+        for (const ms of REPUBLISH_CHECKS_MS) timers.push(setTimeout(() => { load().catch(() => {}); }, ms));
+      }).catch(() => { asked.delete(targetName); });
     }).catch(() => { if (live) setLoadFailed(true); });
-    return () => { live = false; };
+    return () => { live = false; timers.forEach(clearTimeout); };
   }, [parsed !== null, targetName, channel]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  React.useEffect(() => { setIndex(0); setDismissed(false); }, [parsed?.name, parsed?.agent]);
+  React.useEffect(() => { setIndex(0); setDismissed(false); }, [parsed?.name, parsed?.agent, parsed?.skill]);
 
   const supported = React.useMemo(
     () => (catalog?.commands ?? []).filter((c) => c.supported !== false), [catalog]);
   const typingName = !!parsed && parsed.args === null;
-  const matches = React.useMemo(
-    () => (typingName ? filterCommands(supported, parsed!.name) : []), [typingName, supported, parsed]);
-  const menuOpen = !!parsed && !dismissed && typingName && !!target && (matches.length > 0 || !catalog || !catalog.canRun || loadFailed);
+  const choices = typingName && !target && !parsed!.agent ? pickerAgents(agents, skill) : [];
+  const picking = choices.length > 1;
+  const matches: CommandSpec[] = picking
+    ? choices.map((a) => ({ name: a.agentName, description: a.agentType, destructive: false }))
+    : typingName && target
+      ? filterCommands(skill ? supported.filter((c) => c.source === 'skill') : supported, parsed!.name)
+      : [];
+  // `$` stays quiet unless there is a skill to offer, so ordinary text is never interrupted.
+  const menuOpen = !!parsed && !dismissed && typingName
+    && (picking || (!!target && (matches.length > 0 || (!skill && (!catalog || !catalog.canRun || loadFailed)))));
 
   const pick = (cmd: CommandSpec) => {
     const pre = parsed?.prefix ?? '';
-    setMessage(`${pre}/${cmd.name} `);
+    const sigil = skill ? '$' : '/';
+    if (picking) {
+      setMessage(`@${cmd.name} ${sigil}${parsed?.name ?? ''}`);
+      focus();
+      return;
+    }
+    // A skill travels as a normal message, so with several agents it has to name its own.
+    const mention = skill && !pre && target && pickerAgents(agents, false).length > 1 ? `@${target.agentName} ` : pre;
+    setMessage(`${mention}${sigil}${cmd.name} `);
     setDismissed(true);
     focus();
   };
@@ -129,7 +173,7 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
   /** Returns true when the draft was a command and was handled (so the caller must not send it as a message). */
   const trySubmit = (text: string): boolean => {
     const p = parseSlash(text);
-    if (!p || !p.name) return false;
+    if (!p || !p.name || p.skill) return false;
     const agent = resolveTarget(agents, p.agent);
     if (!agent || !catalog || !catalog.canRun) return false;
     const spec = findCommand(supported, p.name);
@@ -159,9 +203,10 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
 
   const overlay = (
     <>
-      {menuOpen && target && (
+      {menuOpen && (
         <SlashMenu
-          agent={target.agentName}
+          agent={picking ? null : target!.agentName}
+          sigil={picking ? '@' : skill ? '$' : '/'}
           catalog={catalog}
           loadFailed={loadFailed}
           matches={matches}

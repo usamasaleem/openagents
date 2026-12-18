@@ -392,6 +392,7 @@ export const muzmeshMessagesEnUS = {
   commands: {
     menuLabel: "Commands for {agent}",
     header: "Commands for {agent}",
+    pickAgent: "Which agent?",
     loading: "Loading commands...",
     loadFailed: "Could not load commands.",
     noPermission: "You cannot run commands on this agent.",

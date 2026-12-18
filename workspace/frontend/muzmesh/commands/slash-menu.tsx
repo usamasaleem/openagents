@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils';
 import type { CommandCatalog, CommandSpec } from './types';
 
 interface Props {
-  agent: string;
+  /** Null while the menu is asking which agent the command is for. */
+  agent: string | null;
+  sigil: '/' | '$' | '@';
   catalog: CommandCatalog | null;
   loadFailed: boolean;
   matches: CommandSpec[];
@@ -19,22 +21,24 @@ interface Props {
 }
 
 /** Autocomplete above the composer: name, argument hint, description, destructive flag. */
-export function SlashMenu({ agent, catalog, loadFailed, matches, activeIndex, onPick, onRefresh }: Props) {
+export function SlashMenu({ agent, sigil, catalog, loadFailed, matches, activeIndex, onPick, onRefresh }: Props) {
   const t = useT();
   const activeRef = React.useRef<HTMLButtonElement | null>(null);
   React.useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest' }); }, [activeIndex]);
 
-  const notice = loadFailed ? t('commands.loadFailed')
+  const title = agent ? t('commands.header', { agent }) : t('commands.pickAgent');
+  const notice = !agent ? null
+    : loadFailed ? t('commands.loadFailed')
     : !catalog ? t('commands.loading')
     : !catalog.canRun ? (catalog.message || t('commands.noPermission'))
     : null;
 
   return (
-    <div role="listbox" aria-label={t('commands.menuLabel', { agent })}
+    <div role="listbox" aria-label={agent ? t('commands.menuLabel', { agent }) : title}
       className="absolute bottom-full left-0 right-0 z-20 mb-2 max-h-72 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
       <div className="flex items-center justify-between px-2 py-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1"><Slash className="size-3" />{t('commands.header', { agent })}</span>
-        {catalog?.canRun && (
+        <span className="inline-flex items-center gap-1"><Slash className="size-3" />{title}</span>
+        {agent && catalog?.canRun && (
           <button type="button" onMouseDown={(e) => { e.preventDefault(); onRefresh(); }}
             className="inline-flex items-center gap-1 hover:text-foreground" title={t('commands.refreshHint')}>
             <RefreshCw className="size-3" />{t('commands.refresh')}
@@ -42,10 +46,10 @@ export function SlashMenu({ agent, catalog, loadFailed, matches, activeIndex, on
         )}
       </div>
       {notice && <div className="px-2 py-2 text-sm text-muted-foreground">{notice}</div>}
-      {!notice && catalog?.stale && (
+      {agent && !notice && catalog?.stale && (
         <div className="px-2 pb-1 text-xs text-muted-foreground">{t('commands.stale')}</div>
       )}
-      {!notice && catalog && catalog.agentOnline === false && (
+      {agent && !notice && catalog && catalog.agentOnline === false && (
         <div className="px-2 pb-1 text-xs text-amber-600">{t('commands.offline', { agent })}</div>
       )}
       {!notice && matches.map((c, i) => (
@@ -55,7 +59,7 @@ export function SlashMenu({ agent, catalog, loadFailed, matches, activeIndex, on
             onMouseDown={(e) => { e.preventDefault(); onPick(c); }}>
             <ItemContent>
               <ItemTitle className="gap-2">
-                <span className="font-mono">/{c.name}</span>
+                <span className="font-mono">{sigil}{c.name}</span>
                 {c.argumentHint ? <span className="font-mono text-xs text-muted-foreground">{c.argumentHint}</span> : null}
                 {c.destructive && (
                   <Badge variant="outline" className={cn('gap-1 text-amber-600')}>

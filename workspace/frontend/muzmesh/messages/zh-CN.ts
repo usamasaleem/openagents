@@ -390,6 +390,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
   commands: {
     menuLabel: "{agent} 的命令",
     header: "{agent} 的命令",
+    pickAgent: "发给哪个智能体？",
     loading: "正在加载命令...",
     loadFailed: "无法加载命令。",
     noPermission: "你无权在此智能体上运行命令。",
