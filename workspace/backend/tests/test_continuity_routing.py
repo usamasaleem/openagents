@@ -88,3 +88,19 @@ def test_enabled_without_a_key_behaves_the_same(client, workspace, thread, db, m
     seed(db, workspace, thread, 2, 'openagents:agent-alpha', 'Done.', t - 200000)
     data = send(client, workspace, thread)
     assert data['metadata']['target_agents'] == ['agent-alpha']
+
+
+def test_a_default_agent_answers_instead_of_asking(client, workspace, thread, monkeypatch):
+    monkeypatch.setenv('MUZMESH_DEFAULT_AGENT', 'not-in-thread, agent-beta')
+    data = send(client, workspace, thread)
+    assert data['metadata']['target_agents'] == ['agent-beta']
+    assert data['metadata']['routing_decision'] == 'default'
+    assert 'routing_choice' not in data['metadata']
+
+
+def test_a_conversation_under_way_beats_the_default(client, workspace, thread, db, monkeypatch):
+    monkeypatch.setenv('MUZMESH_DEFAULT_AGENT', 'agent-beta')
+    t = now_ms()
+    seed(db, workspace, thread, 1, 'human:ann@acme.test', 'review it', t - 300000, sender='ann@acme.test')
+    seed(db, workspace, thread, 2, 'openagents:agent-alpha', 'Done.', t - 200000)
+    assert send(client, workspace, thread)['metadata']['target_agents'] == ['agent-alpha']

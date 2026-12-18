@@ -1477,6 +1477,12 @@ async def _conversation_targets(event, channel, db, workspace, known_agents):
         if picked:
             event.metadata["routing_decision"] = "continuity"
             return [picked]
+        # Muzmesh: a chosen default agent answers instead of asking.
+        from app.muzmesh.default_agent import default_agent
+        picked = default_agent(candidates)
+        if picked:
+            event.metadata["routing_decision"] = "default"
+            return [picked]
         event.metadata["router_unavailable"] = True
         return _routing_choice(event, candidates)
     targets = await _route_with_llm(
