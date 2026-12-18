@@ -4,6 +4,8 @@ The persistent plan for turning this OpenAgents fork into Muzmesh Creative's uni
 
 ## Status
 
+Phases 10 to 15 (OpenAgents 2.0) are planned in `docs/v2/ROADMAP.md`; progress is in `docs/v2/progress.md`.
+
 | Phase | Mode | Status | Notes |
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |
