@@ -3,5 +3,5 @@ import { HandoffStatus, PresenceBeat, ThreadCollab } from './widgets';
 
 export const collabExtension: MuzmeshExtension = {
   id: 'collab',
-  slots: { 'thread-header': ThreadCollab, 'handoff-status': HandoffStatus, 'nav-rail-footer': PresenceBeat },
+  slots: { 'thread-header': ThreadCollab, 'handoff-status': HandoffStatus, 'app-background': PresenceBeat },
 };

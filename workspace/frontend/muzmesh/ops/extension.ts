@@ -6,7 +6,7 @@ import { OpsSettings } from './ops-settings';
 /** Phase 15 operations: browser error reporting, activity metrics, message retention. */
 export const opsExtension: MuzmeshExtension = {
   id: 'ops',
-  slots: { 'nav-rail-footer': ErrorReporter },
+  slots: { 'app-background': ErrorReporter },
   settings: [{
     slug: 'muzmesh-ops',
     label: { 'en-US': 'Operations', 'zh-CN': '运维' },

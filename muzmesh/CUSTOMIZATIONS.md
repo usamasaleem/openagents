@@ -32,7 +32,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Rich replies (`openagents-ui` blocks) | new: `frontend/muzmesh/rich/*`, `backend/app/muzmesh/rich/*`, `tests/test_muzmesh_rich.py`, strings in `muzmesh/messages/*`. Upstream hooks: `markdown-content.tsx`, `agent-message-row.tsx`, `services/thread_collaboration.py`. See `PHASE11-RICH-RESPONSES.md` | `main` |
 | Artifact revisions | new: `backend/app/muzmesh/artifacts/*`, migration `115_muzmesh_artifact_revisions`, `tests/test_muzmesh_artifacts.py`, `frontend/muzmesh/artifacts/*`, slot `artifact-actions`, strings `artifactHistory.*`. See `PHASE12-ARTIFACTS.md` | `main` |
 | AI employees | new: `backend/app/muzmesh/employees/*`, migration `117_muzmesh_ai_employees`, `tests/test_muzmesh_employees.py`, `frontend/muzmesh/employees/*`, slots `agent-settings`, `routine-details`, `routines-header`, strings `employees.*`. See `PHASE14-AI-EMPLOYEES.md` | `main` |
-| Operations | new: `backend/app/muzmesh/ops/*` (request-id middleware and log filter added in `register()`), migration `118_muzmesh_ops`, `tests/test_muzmesh_ops.py`, `frontend/muzmesh/ops/*`, settings section `muzmesh-ops`, slot `nav-rail-footer` (error reporter), strings `ops.*`. See `PHASE15-RELEASE.md` | `main` |
+| Operations | new: `backend/app/muzmesh/ops/*` (request-id middleware and log filter added in `register()`), migration `118_muzmesh_ops`, `tests/test_muzmesh_ops.py`, `frontend/muzmesh/ops/*`, settings section `muzmesh-ops`, slot `app-background` (error reporter), strings `ops.*`. See `PHASE15-RELEASE.md` | `main` |
 | Collaborative artifacts | `backend/app/muzmesh/artifacts/{merge,collab}.py`, comments and proposals in `router.py`, migration `116_muzmesh_artifact_collaboration`, `tests/test_muzmesh_artifact_collab.py`, `frontend/muzmesh/artifacts/comments.tsx`. See `PHASE13-COLLABORATIVE-ARTIFACTS.md` | `main` |
 | Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
 
@@ -57,6 +57,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/routines/routine-details.tsx` | `<ExtensionSlot name="routine-details" props={{ routineId, agent }} />` under Run now / Pause |
 | `frontend/components/routines/routine-list.tsx` | `<ExtensionSlot name="routines-header" />` beside Create routine (wrapped in a flex group) |
 | `backend/app/main.py` (lifespan) | with the other background jobs: `background_tasks.append(asyncio.create_task(_mz_retention()))` (message retention sweep, `app/muzmesh/ops`) |
+| `frontend/components/layout/wrapper.tsx` | `<ExtensionSlot name="app-background" />` after both `<ImportSessionsHost />` (desktop and phone), for invisible extension work: error reporter, presence heartbeat |
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
 | `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |
