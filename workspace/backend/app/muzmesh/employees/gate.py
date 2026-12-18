@@ -46,7 +46,7 @@ MESSAGES = {
 
 
 def enabled() -> bool:
-    return os.environ.get("MUZMESH_EMPLOYEES", "1") != "0"
+    return os.environ.get("MUZMESH_EMPLOYEES", "1").strip().lower() not in ("0", "false", "off", "no")
 
 
 def _tz(name: Optional[str]) -> ZoneInfo:
