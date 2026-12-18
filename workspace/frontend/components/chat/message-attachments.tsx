@@ -99,15 +99,22 @@ export function MessageAttachments({ items, senderAgentName = null, source }: { 
         <div className="flex flex-col gap-2">
           {htmlFiles.map((file) => (
             <div key={file.fileId} className="flex flex-col gap-2">
-            {!source && <InlineHtml fileId={file.fileId} />}{/* Muzmesh: run it in the chat */}
-            <HtmlArtifactPreview
+            {/* Muzmesh: run it in the chat; the card stays for share pages and files too big to run */}
+            {!source ? <InlineHtml fileId={file.fileId} title={file.filename} onOpen={() => openPreview(file.fileId)} revise={{ agentName: senderAgentName }} fallback={<HtmlArtifactPreview
+              fileId={file.fileId}
+              filename={file.filename}
+              url={file.url}
+              senderAgentName={senderAgentName}
+              onOpenFull={openPreview}
+              canRequestRevision
+            />} /> : <HtmlArtifactPreview
               fileId={file.fileId}
               filename={file.filename}
               url={file.url}
               senderAgentName={senderAgentName}
               onOpenFull={openPreview}
               canRequestRevision={!source?.readOnly}
-            />
+            />}
             </div>
           ))}
         </div>
