@@ -24,6 +24,7 @@ import { UserMenu } from './user-menu';
 import { useLayout, type ViewMode } from './layout-context';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useT } from '@/lib/i18n';
+import { StudioDrawer } from '@/muzmesh/rail/studio-drawer'; // Muzmesh
 
 export function MobileHeader() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -92,8 +93,8 @@ export function MobileHeader() {
                         <NavSecondary onNavigate={closeSheet} />
                       </div>
                       <ScrollArea className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
-                        <NavMain onNavigate={closeSheet} />
-                        <NavAgents onNavigate={closeSheet} />
+                        {/* Muzmesh: the workspace sidebar, else upstream's */}
+                        <StudioDrawer onNavigate={closeSheet} fallback={<><NavMain onNavigate={closeSheet} /><NavAgents onNavigate={closeSheet} /></>} />
                       </ScrollArea>
                     </div>
                   </SidebarProvider>

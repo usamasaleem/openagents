@@ -1,0 +1,175 @@
+:global(#mm-project#mm-project) {
+  & .back {
+    padding: 6px 0;
+  }
+  & .title {
+    flex: 1 1 56%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .title p {
+    max-height: 96px;
+    overflow: auto;
+  }
+  & .who {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .who small {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  & .formTop {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  & .formTop p {
+    font-size: 13px;
+    max-width: 50ch;
+  }
+  & .fields,
+  & .list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  & .list {
+    margin-top: 30px;
+  }
+  & .stack {
+    display: flex;
+    gap: 5px;
+  }
+  & .fields :is(input, select, textarea),
+  & .control {
+    resize: vertical;
+    background: #0e0e10;
+    border: 1px solid var(--line);
+    font-size: 15px;
+    padding: 13px 16px;
+    border-radius: 15px;
+    width: 100%;
+    min-width: 0;
+  }
+  & .fields > button {
+    justify-self: start;
+  }
+  & .fields label {
+    color: var(--soft);
+    font-size: 13px;
+  }
+  & .box {
+    margin-top: 10px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: #ffffff05;
+    border: 1px solid var(--line);
+  }
+  & .box summary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+  & .box summary::after {
+    content: '+';
+    color: var(--soft);
+    margin-left: auto;
+  }
+  & .box[open] summary::after {
+    content: '−';
+  }
+  & .box[open] summary {
+    margin-bottom: 12px;
+  }
+  & .link {
+    display: block;
+    color: var(--soft);
+    overflow-wrap: anywhere;
+    margin: 6px 0;
+    text-decoration: underline;
+  }
+  & .error {
+    position: sticky;
+    top: 6px;
+    z-index: 2;
+    border: 1px solid #e9816e77;
+    background: #361f20;
+    color: #ffc1ba;
+    padding: 12px 16px;
+    border-radius: 14px;
+  }
+  & .output {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #dddde2;
+    max-height: 300px;
+    overflow: auto;
+    margin-top: 10px;
+  }
+  & .note {
+    margin: 12px 0;
+    font-size: 13px;
+  }
+}
+:is(:global(#mm-today#mm-today), :global(#mm-bots#mm-bots)) .queue {
+  padding: 18px 20px;
+  border: 1px solid var(--ws-line, #ffffff12);
+  background: var(--ws-panel, #09090B);
+  border-radius: var(--ws-r-panel, 28px);
+  margin: 12px 0 20px;
+  max-height: 245px;
+  overflow: auto;
+  & strong {
+    display: block;
+    font-size: 16px;
+    margin: 0 0 8px 6px;
+  }
+  & button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    gap: 12px;
+    font-size: 14px;
+    padding: 9px;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  & button:hover {
+    background: #ffffff09;
+  }
+  & button > span:nth-child(2) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & button > svg {
+    margin-left: auto;
+    flex: none;
+  }
+}
+
+/* Project room chats (concept 4). */
+:global(#mm-project#mm-project) .chats { display: grid; gap: 2px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+:global(#mm-project#mm-project) .chatsHead { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 560; margin-bottom: 4px; }
+:global(#mm-project#mm-project) .chatsHead button { gap: 4px; font-size: 13px; color: var(--soft); padding: 6px 10px; }
+:global(#mm-project#mm-project) .chatsHead button:hover, :global(#mm-project#mm-project) .chatOpen:hover { background: #ffffff0a; color: var(--ink); }
+:global(#mm-project#mm-project) .chats select { width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: #0e0e10; color: var(--ink); }
+:global(#mm-project#mm-project) .chatsNone { font-size: 13px; padding: 4px 2px; }
+:global(#mm-project#mm-project) .chatRow { display: flex; align-items: center; border-radius: 12px; }
+:global(#mm-project#mm-project) .chatOpen { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; min-height: 40px; padding: 6px 10px; border-radius: 12px; color: var(--soft); text-align: left; }
+:global(#mm-project#mm-project) .chatOpen span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+:global(#mm-project#mm-project) .chatOpen small[data-state="needs"] { color: #FF8A3D; }
+:global(#mm-project#mm-project) .chatOpen small[data-state="working"] { color: var(--green); }
+:global(#mm-project#mm-project) .chatUnlink { width: 32px; height: 32px; color: var(--soft); opacity: 0; }
+:global(#mm-project#mm-project) .chatRow:is(:hover, :focus-within) .chatUnlink { opacity: 1; }
+@media (hover: none) { :global(#mm-project#mm-project) .chatUnlink { opacity: 1; } }

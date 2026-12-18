@@ -1,0 +1,93 @@
+/* Sidebar (workspace brand, muzmesh/design/workspace-guideline): black, Figtree,
+   one white primary button. Colour belongs to bots; text carries state
+   (Ember needs you, green working). No cards, tints or glows.
+   Small text is Muted (#A1A1A6, 7.7:1 on black); Faint is not used for text. */
+.rail {
+  --line: rgba(255,255,255,.07); --text: #F5F5F7; --muted: #A1A1A6; --faint: #A1A1A6; --icon: #8E8E94;
+  --hot: #FF5A36; --live: #4FD073; --hover: #121214; --on: #1A1A1D;
+  color: var(--muted); font-family: "Figtree", system-ui, -apple-system, sans-serif; font-size: 14px;
+  min-width: 0; overflow-x: hidden;
+}
+:global(#mm-shell#mm-shell).rail { padding: 6px 10px 12px; }
+:global(#mm-shell#mm-shell).rail button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s ease, color .15s ease; }
+:global(#mm-shell#mm-shell).rail button:hover { background: var(--hover); color: var(--text); }
+:global(#mm-shell#mm-shell).rail button[data-active=true], :global(#mm-shell#mm-shell) .deptHead[data-active=true], :global(#mm-shell#mm-shell) .botRow[data-active=true] { background: var(--on); color: var(--text); }
+:global(#mm-shell#mm-shell).rail button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+:global(#mm-shell#mm-shell).rail button > svg { width: 16px; height: 16px; flex: none; color: var(--icon); }
+:global(#mm-shell#mm-shell).rail button:is(:hover,[data-active=true]) > svg { color: var(--text); }
+
+:global(#mm-shell#mm-shell) .search { margin-bottom: 8px; border: 1px solid var(--line) !important; color: var(--faint) !important; }
+:global(#mm-shell#mm-shell) .search kbd { margin-left: auto; font: inherit; font-size: 12px; color: var(--faint); }
+:global(#mm-shell#mm-shell).rail .brief { justify-content: center; min-height: 38px; background: var(--text); color: #000; font-weight: 560; border-radius: 999px; }
+:global(#mm-shell#mm-shell).rail .brief:hover { background: #fff; color: #000; }
+:global(#mm-shell#mm-shell).rail .brief > svg { color: #000; }
+
+.nav, .cards, .company, .bots, .sub { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+:global(#mm-shell#mm-shell) .nav { margin-top: 14px; }
+.navLabel, .deptName, .botName, .groupLabel, .subItem span, .groupCurrent { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num { flex: none; font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.num[data-hot=true] { color: var(--hot); }
+.state { flex: none; font-size: 12px; color: var(--faint); }
+.state[data-hot] { color: var(--hot); }
+.state[data-live] { color: var(--live); }
+
+:global(#mm-shell#mm-shell) .caption { font-weight: 500; display: flex; align-items: center; justify-content: space-between; margin: 22px 0 4px; padding-left: 8px; font-size: 13px; color: var(--faint); }
+:global(#mm-shell#mm-shell).rail .captionLink { width: auto; min-height: 28px; padding: 2px 6px; margin-left: -6px; color: var(--faint); font-weight: 500; }
+:global(#mm-shell#mm-shell).rail .captionLink[data-active=true] { background: none; color: var(--text); }
+:global(#mm-shell#mm-shell).rail .iconBtn { width: 28px; min-height: 28px; padding: 0; justify-content: center; }
+.captionText { font-weight: 500; }
+
+.deptHead { display: flex; align-items: center; border-radius: 8px; }
+.deptHead:hover { background: var(--hover); }
+:global(#mm-shell#mm-shell).rail .deptHead button:hover { background: none; }
+:global(#mm-shell#mm-shell).rail .expand { width: 26px; flex: none; padding: 0; justify-content: center; }
+:global(#mm-shell#mm-shell).rail .destination { flex: 1; min-width: 0; padding-left: 2px; }
+.deptName { color: var(--text); }
+.deptSum { flex: none; font-size: 12.5px; color: var(--faint); }
+.deptSum[data-hot=true] { color: var(--hot); }
+.deptSum[data-live=true] { color: var(--live); }
+:global(#mm-shell#mm-shell) .chev { width: 14px !important; height: 14px !important; color: var(--faint); transition: transform .2s ease; }
+.rail [aria-expanded=true] .chev { transform: rotate(90deg); }
+
+:global(#mm-shell#mm-shell) .bots { padding: 1px 0 6px 18px; }
+.botRow { display: flex; align-items: center; border-radius: 8px; }
+.botRow:hover { background: var(--hover); }
+:global(#mm-shell#mm-shell).rail .botRow button:hover { background: none; }
+:global(#mm-shell#mm-shell).rail .botMain { flex: 1; min-width: 0; gap: 9px; }
+.botName { color: var(--muted); }
+.botRow:hover .botName, .botRow[data-active=true] .botName { color: var(--text); }
+:global(#mm-shell#mm-shell).rail .rowMenu { width: 28px; flex: none; padding: 0; justify-content: center; opacity: 0; }
+:global(#mm-shell#mm-shell) .botRow:is(:hover,:focus-within) .rowMenu, :global(#mm-shell#mm-shell) .rowMenu[data-state=open] { opacity: 1; }
+@media (hover: none) { :global(#mm-shell#mm-shell).rail .rowMenu { opacity: 1; } }
+.cardFoot { color: var(--faint); font-size: 13px; }
+
+.reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s ease; }
+.reveal[data-open=true] { grid-template-rows: 1fr; }
+.reveal[data-open=false] { visibility: hidden; }
+.revealInner { min-height: 0; overflow: hidden; }
+
+.groupCurrent { flex: 0 1 auto; font-size: 12.5px; color: var(--faint); text-align: right; }
+:global(#mm-shell#mm-shell) .sub { padding: 1px 0 4px 18px; }
+.subItem { font-size: 13.5px; }
+.addForm input { width: 100%; margin: 4px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); font: inherit; }
+@media (prefers-reduced-motion: reduce) { .reveal, .chev, :global(#mm-shell#mm-shell).rail button { transition: none; } }
+.groupIcon { display: grid; place-items: center; flex: none; color: var(--faint); }
+.groupIcon svg { width: 16px; height: 16px; }
+:global(#mm-shell#mm-shell).rail button:is(:hover,[data-active=true]) .groupIcon { color: var(--text); }
+
+.lead { color: var(--muted); font-size: 12.5px; }
+.captionText[data-hot] { color: var(--hot); }
+:global(#mm-shell#mm-shell) h2.caption { margin: 18px 0 4px; }
+:global(#mm-shell#mm-shell) .bots[data-flat] { padding-left: 0; }
+:global(#mm-shell#mm-shell).rail .more { min-height: 30px; padding-left: 39px; font-size: 13px; color: var(--muted); }
+:global(#mm-shell#mm-shell) .nav li, :global(#mm-shell#mm-shell) .company li { min-width: 0; }
+
+/* Collapsed: one icon column, same order as open. */
+:global(#mm-shell#mm-shell).rail[data-compact] { padding: 6px 6px 12px; display: grid; gap: 2px; justify-items: center; }
+:global(#mm-shell#mm-shell).rail[data-compact] button { position: relative; width: 36px; min-height: 36px; padding: 0; justify-content: center; }
+:global(#mm-shell#mm-shell).rail[data-compact] .brief { width: 36px; min-height: 36px; margin-bottom: 4px; }
+:global(#mm-shell#mm-shell).rail[data-compact] .nav { margin-top: 0; justify-items: center; }
+.dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 0 2px #000; }
+.rule { width: 24px; border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.botMain[data-offline=true] .botName { color: #8E8E94; }
+.dot[data-quiet=true] { background: var(--text); }

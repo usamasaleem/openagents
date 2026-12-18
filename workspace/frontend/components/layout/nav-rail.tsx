@@ -40,6 +40,8 @@ import { RailAgents } from './rail-agents';
 import { useExtensionNavItems } from '@/muzmesh/hooks';
 import { ExtensionSlot } from '@/muzmesh/hooks';
 import { CompanyNav, GroupedRailNav } from '@/muzmesh/rail/grouped-nav'; // Muzmesh
+import { StudioRail } from '@/muzmesh/rail/studio-rail'; // Muzmesh
+import { StudioMembers } from '@/muzmesh/rail/studio-members'; // Muzmesh
 import { AgentSections } from '@/muzmesh/rail/agent-sections'; // Muzmesh
 
 interface RailItem {
@@ -127,6 +129,7 @@ export function NavRail() {
   const openItem = (item: RailItem) => { if (item.mode === 'threads') { if (onboarding) dismissOnboarding?.(); setThreadFilter('all'); } openView(item.mode); };
 
   const showLabels = isRailExpanded;
+  const studio = hasConnectedAgents && !onboarding && !welcomeNavigation.available; // Muzmesh: open and collapsed
   // Expanded, Inbox is the envelope beside Manage Agents (shadcn dashboard-01's
   // Quick Create row); collapsed there is no room beside it, so it stays a
   // regular rail item.
@@ -144,6 +147,7 @@ export function NavRail() {
         'relative w-[calc(var(--sidebar-width-icon)+1px)]! shrink-0',
         'transition-[width] duration-200 ease-linear',
       )}
+      style={studio ? ({ '--sidebar': '#000' } as React.CSSProperties) : undefined} /* Muzmesh: workspace brand black */
     >
       {/* Brand, sized as shadcn dashboard-01's: a 20px mark and the name in
           text-base. Expanding and collapsing is the trailing edge's job
@@ -198,6 +202,7 @@ export function NavRail() {
 
       {/* View nav + agents */}
       <SidebarContent>
+        {studio ? <StudioRail items={railNavItems} activeMode={railViewMode} onOpen={openItem} compact={!showLabels} /> : <>
         {/* The primary action, as dashboard-01's Quick Create row: Manage
             Agents, with Inbox beside it while there is room. */}
         <SidebarGroup className="px-1.5 pb-0">
@@ -266,7 +271,8 @@ export function NavRail() {
         </SidebarGroup>
 
         {showLabels ? <><AgentSections /><CompanyNav items={railNavItems} activeMode={onboarding ? '' : railViewMode} onOpen={openItem} /></> : <RailAgents showLabels={showLabels} />}{/* Muzmesh: Departments, Company */}
-        <SidebarMembers showLabels={showLabels} />
+        </>}
+        {studio ? <StudioMembers showLabels={showLabels} /> : <SidebarMembers showLabels={showLabels} />}
       </SidebarContent>
 
       {/* Notification permission stays inside the rail, above the global tools. */}
@@ -281,7 +287,7 @@ export function NavRail() {
             account menu. Collapsed, all shrink to their icons. */}
         <SidebarMenu>
           <DesktopAppOffer iconOnly={!showLabels} />
-          <SearchMenu iconOnly={!showLabels} />
+          {!studio && <SearchMenu iconOnly={!showLabels} />}
         </SidebarMenu>
         <UserMenu variant={showLabels ? 'row' : 'icon'} side="right" align="end" />
 

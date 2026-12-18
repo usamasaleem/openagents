@@ -1,9 +1,12 @@
+import { projectsExtension } from './project-work/meta';
+import { projectDemo } from './project-demo/meta';
 import { developmentExtension } from './development/meta';
 import { teamExtension } from './team/meta';
 import { businessExtension } from './business/meta';
 import { homeExtension } from './home/meta';
 import { floorExtension } from './floor/meta';
 import { botsExtension } from './bots/meta';
+import { promisesExtension } from './promises/meta';
 import type { MuzmeshExtension } from './registry';
 import { aboutExtension } from './about/extension';
 import { reasoningEffortExtension } from './reasoning-effort/extension';
@@ -14,6 +17,9 @@ import { collabExtension } from './collab/extension';
 /** Enabled Muzmesh extensions, in nav and settings order. */
 export const EXTENSIONS: MuzmeshExtension[] = [
   homeExtension,
+  promisesExtension,
+  projectsExtension,
+  ...(process.env.NODE_ENV === 'development' ? [projectDemo] : []),
   botsExtension,
   floorExtension,
   aboutExtension,

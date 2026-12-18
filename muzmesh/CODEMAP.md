@@ -63,6 +63,7 @@ Where things live, so agents can go straight to the right file. Paths are relati
 |---|---|
 | `workspace/frontend/muzmesh/` | `registry.ts` (types, validation), `index.ts` (live registry), `extensions.ts` (enabled list), `hooks.tsx` (nav items, views, slots, settings glue), `model-fields.tsx`, `navigation.ts`, `messages/` (extension strings) |
 | `workspace/frontend/muzmesh/{about,reasoning-effort,usage}/` | The first three frontend extensions |
+| `workspace/frontend/muzmesh/project-work/`, `workspace/backend/app/muzmesh/team/workflow.py` | [Launch projects](project-demo.md), review queues, assignments and approvals. The fictional demo lives in `project-demo/`. |
 | `workspace/backend/app/muzmesh/collab/`, `workspace/frontend/muzmesh/collab/` | Phase 10: agent dispatch limits, delegation status, `@agents`, presence |
 | `workspace/frontend/app/[workspaceId]/settings/[section]/page.tsx` | Route for extension settings sections |
 | `workspace/backend/app/muzmesh/` | `__init__.py` (router registry), `models.py` (table registry), `about.py`, `usage/` (router, services, providers, models) |

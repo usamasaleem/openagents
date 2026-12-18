@@ -1,0 +1,43 @@
+:global(#mm-today#mm-today).today {
+  --background: var(--ws-panel); --foreground: var(--ws-text); --muted-foreground: var(--ws-muted); --border: var(--ws-line);
+  --accent: var(--ws-raised); --accent-foreground: var(--foreground); --primary: white; --primary-foreground: black;
+  --destructive: #ffa993;
+  height: 100%; overflow-y: auto; color: var(--foreground);
+  background: var(--ws-dots), var(--ws-bg);
+  font-family: var(--ws-font);
+}
+:global(#mm-today#mm-today) .wrap { max-width: 1080px; margin: auto; padding: 44px 32px 64px; container-type: inline-size; }
+:global(#mm-today#mm-today) .date { display: inline-flex; align-items: center; gap: 8px; color: var(--ws-muted); background: var(--ws-panel); border: 1px solid var(--border); border-radius: 100px; font-size: 13px; padding: 5px 12px; }
+:global(#mm-today#mm-today) .date svg { color: var(--ws-muted); }
+:global(#mm-today#mm-today) h1 { font-size: clamp(36px,5vw,52px); letter-spacing: -.045em; font-weight: 600; line-height: 1.05; margin: 14px 0 0; }
+:global(#mm-today#mm-today) button { cursor: pointer; border-radius: 100px; }
+:global(#mm-today#mm-today) button:focus-visible { outline: 2px solid var(--ws-text); outline-offset: 2px; }
+:global(#mm-today#mm-today) button:disabled { cursor: default; }
+:global(#mm-today#mm-today) .metrics, :global(#mm-today#mm-today) .grid { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+:global(#mm-today#mm-today) .metrics { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 30px 0 16px; }
+:global(#mm-today#mm-today) .metrics button, :global(#mm-today#mm-today) .panel {
+  text-align: left; padding: 22px 24px; border: 1px solid var(--border); border-radius: var(--ws-r-panel);
+  background: var(--background);
+}
+/* The summary is the one lit group on Today: rim glows, black middle, words on black. */
+:global(#mm-today#mm-today) .metrics button { border-radius: var(--ws-r-glow); padding: 24px 28px; transition: box-shadow .2s, transform .2s; }
+:global(#mm-today#mm-today) .metrics button:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { :global(#mm-today#mm-today) .metrics button { transition: none; } :global(#mm-today#mm-today) .metrics button:hover { transform: none; } }
+:global(#mm-today#mm-today) .metrics span { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 500; }
+:global(#mm-today#mm-today) .metrics span > svg:last-child { margin-left: auto; color: var(--ws-muted); }
+:global(#mm-today#mm-today) .metrics .num { display: block; color: var(--ws-text); margin: 18px 0 10px; }
+:global(#mm-today#mm-today) .metrics small { display: block; color: var(--muted-foreground); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:global(#mm-today#mm-today) .panel { min-width: 0; overflow-wrap: anywhere; }
+:global(#mm-today#mm-today) .panel:last-child:nth-child(odd) { grid-column: 1/-1; }
+:global(#mm-today#mm-today) .heading { font-size: 20px; letter-spacing: -.02em; font-weight: 600; }
+:global(#mm-today#mm-today) .panel > :first-child { margin-bottom: 16px; flex-wrap: wrap; }
+:global(#mm-today#mm-today) .roster { max-height: 248px; overflow: auto; margin: 0 -8px; }
+:global(#mm-today#mm-today) .roster button { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; padding: 8px; font-size: 14px; border-radius: 16px; }
+:global(#mm-today#mm-today) .roster button:hover { background: var(--ws-raised); }
+@container (max-width: 660px) {
+  :global(#mm-today#mm-today) .grid, :global(#mm-today#mm-today) .metrics { grid-template-columns: 1fr; gap: 10px; }
+  :global(#mm-today#mm-today) .metrics button { padding: 16px 22px; display: grid; grid-template-columns: minmax(0,1fr) auto; border-radius: var(--ws-r-card); }
+  :global(#mm-today#mm-today) .metrics .num { grid-area: 1/2/3/3; margin: auto; }
+  :global(#mm-today#mm-today) .metrics span > svg:last-child { display: none; }
+}
+@media (max-width: 680px) { :global(#mm-today#mm-today) .wrap { padding: 24px 16px; } }

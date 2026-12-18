@@ -15,7 +15,7 @@ export function useNeedsYouCount() {
 
 /**
  * Today: everything waiting on a yes, all departments (Moonstone's "Needs you", Grok's
- * "Needs a yes"). Opens the inbox until Today's approval queue lands (step 2).
+ * "Needs a yes").
  */
 export function NeedsYouRow({ showLabels }: { showLabels: boolean }) {
   const { openView, railViewMode } = useLayout();
@@ -24,8 +24,8 @@ export function NeedsYouRow({ showLabels }: { showLabels: boolean }) {
   const label = t('rail.today');
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={railViewMode === 'inbox'} aria-label={label} tooltip={showLabels ? undefined : label}
-        className={showLabels ? undefined : 'relative justify-center!'} onClick={() => openView('inbox')}>
+      <SidebarMenuButton isActive={railViewMode === 'ext:home'} aria-label={label} tooltip={showLabels ? undefined : label}
+        className={showLabels ? undefined : 'relative justify-center!'} onClick={() => openView('ext:home')}>
         <Sun />{showLabels && <span className="truncate">{label}</span>}
         {count > 0 && <UnreadBadge count={count} size={showLabels ? 'default' : 'corner'} className={showLabels ? 'ml-auto' : 'absolute right-0 top-0'}
           aria-label={t('nav.unreadCount', { count })} />}

@@ -1,4 +1,5 @@
 'use client';
+import { navigate } from '../project-work/data';
 
 import { useCallback, useEffect, useState } from 'react';
 
@@ -80,6 +81,10 @@ function Detail({ p, data, save }: { p: Project; data: Overview; save: (action: 
   const edit = p.role !== 'viewer';
   const people = Object.entries(p.roles);
   return <>
+    {(p.work || owner) && <Button onClick={() => {
+      navigate({id:p.id});
+      openView('ext:projects');
+    }}>{p.work ? 'Open project handoffs' : 'Add launch workflow'}</Button>}
     <section className={card}>
       <h2>{t('team.notes')}</h2>
       {edit ? <form onSubmit={e => {

@@ -14,7 +14,7 @@ describe('sidebar map', () => {
   });
   it('lists every other view in More, so nothing is lost', () => {
     const more = moreItems(ALL).map((i) => i.mode);
-    expect(more).toEqual(['threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'inbox', 'ext:usage', 'ext:new-thing']);
+    expect(more).toEqual(['inbox', 'threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'ext:usage', 'ext:new-thing']);
     const reachable = new Set([...more, ...companyGroups(ALL).flatMap((g) => g.items.map((i) => i.mode))]);
     expect(ALL.every((i) => reachable.has(i.mode))).toBe(true);
   });

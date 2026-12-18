@@ -1,0 +1,19 @@
+:global(#mm-bots#mm-bots) .modes {
+  display: flex; gap: 4px; flex-wrap: wrap; margin: 24px 0 14px;
+}
+:global(#mm-bots#mm-bots) .modes button {
+  display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer;
+  border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 500;
+}
+:global(#mm-bots#mm-bots) .modes button[aria-pressed=true] {
+  background: var(--panel-2); color: var(--text); box-shadow: inset 0 1px 0 var(--line);
+}
+:global(#mm-bots#mm-bots) .modes button:hover { color: var(--text); }
+:global(#mm-bots#mm-bots) .modes + div { margin-top: 0; }
+:global(#mm-bots#mm-bots) .brief textarea {
+  width: 100%; display: block; resize: vertical; border-radius: 20px;
+  padding: 16px 18px; background: var(--panel); border: 1px solid var(--line);
+  font-size: 15px; color: var(--text); line-height: 1.5; min-height: 80px;
+}
+:global(#mm-bots#mm-bots) .brief textarea:focus { outline: 1px solid #9685d0; }
+:global(#mm-bots#mm-bots) .brief p { color: var(--muted); font-size: 13px; margin: 12px 0 18px; }

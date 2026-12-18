@@ -9,7 +9,7 @@ import { OnboardingSurfaceContext } from './onboarding-surface';
 const state = vi.hoisted(() => ({ openView: vi.fn(), unreadThreadsTotal: 0, servicesEnabled: true as boolean | undefined }));
 vi.mock('./layout-context', () => ({ useLayout: () => ({
   viewMode: 'threads', railViewMode: 'threads', openView: state.openView, openNewThread: vi.fn(), isRailExpanded: true, setThreadFilter: vi.fn(),
-}), RAIL_WIDTH_COLLAPSED: 48, RAIL_WIDTH_EXPANDED: 208 }));
+}), RAIL_WIDTH_COLLAPSED: 48, RAIL_WIDTH_EXPANDED: 232 }));
 vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({
   unreadThreadsTotal: state.unreadThreadsTotal, workspace: { name: 'Test', settings: { services_enabled: state.servicesEnabled } }, agents: [{ agentName: 'shared', ownerEmail: 'maya@example.com', status: 'online', canStartThread: true }],
   currentUser: { id: 'sam@example.com' }, tasks: [], onlineUsers: [], pendingApprovalsByAgent: {}, unreadDmCounts: {},
@@ -50,26 +50,33 @@ it('shows shared agents alongside workspace navigation for a member with no owne
   const root = createRoot(host);
   try {
     await act(async () => root.render(React.createElement(NavRail)));
-    for (const label of ['views.files', 'views.knowledge', 'views.issues', 'collab.viewAgents']) expect(host.textContent).toContain(label);
-    expect(host.textContent).toContain('agent-sections');
+    for (const label of ['views.files', 'views.knowledge', 'studio.tasks', 'collab.viewAgents']) expect(host.textContent).toContain(label);
+    expect(host.textContent).toContain('rail.yourTeam');
     expect(host.textContent).not.toContain('views.tasks');
+    const button = (label: string) => [...host.querySelectorAll('button')].find(b => b.textContent === label)!;
+    await act(async () => button('rail.today').click());
+    expect(state.openView).toHaveBeenLastCalledWith('ext:home');
+    await act(async () => button('studio.tasks').click());
+    expect(state.openView).toHaveBeenLastCalledWith('issues');
+    await act(async () => button('rail.team').click());
+    expect(button('rail.team').getAttribute('aria-expanded')).toBe('true');
     const services = [...host.querySelectorAll('button')].find(b => b.textContent === 'collab.viewAgents')!;
     await act(async () => services.click());
     expect(state.openView).toHaveBeenCalledWith('agents');
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it('passes the Threads unread total to the grouped rail, which sums it per destination', async () => {
+it('shows the unread thread count on Chats and clears it at zero', async () => {
   const host = document.createElement('div'); document.body.append(host);
   const root = createRoot(host);
-  const threads = () => rail.items.find(i => i.mode === 'threads')!;
+  const threads = () => [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith('studio.chats'))!;
   try {
     state.unreadThreadsTotal = 7;
     await act(async () => root.render(React.createElement(NavRail)));
-    expect(threads().count).toBe(7);
+    expect(threads().textContent).toBe('studio.chats7');
     state.unreadThreadsTotal = 0;
     await act(async () => root.render(React.createElement(NavRail)));
-    expect(threads().count).toBe(0);
+    expect(threads().textContent).toBe('studio.chats');
   } finally { state.unreadThreadsTotal = 0; await act(async () => root.unmount()); host.remove(); }
 });
 
@@ -88,7 +95,7 @@ it('selects Manage Agents rather than the seeded thread while onboarding owns th
     expect(dismiss).toHaveBeenCalledOnce();
     expect(state.openView).toHaveBeenCalledWith('threads');
     await act(async () => root.render(React.createElement(OnboardingSurfaceContext.Provider, { value: { active: false } }, React.createElement(NavRail))));
-    expect(threads.getAttribute('data-active')).toBe('true');
+    expect([...host.querySelectorAll('button')].find(b => b.textContent === 'studio.chats')?.getAttribute('data-active')).toBe('true');
     // Muzmesh: with agents connected, New task takes Manage Agents' place.
     expect([...host.querySelectorAll('button')].some(b => b.textContent === 'nav.manageAgents')).toBe(false);
   } finally { await act(async () => root.unmount()); host.remove(); }
@@ -101,7 +108,7 @@ it('leads with New task once agents are connected; the inbox moves to Needs you'
     await act(async () => root.render(React.createElement(NavRail)));
     const buttons = [...host.querySelectorAll('button')];
     const task = buttons.findIndex(b => b.textContent === 'rail.newTask');
-    const threads = buttons.findIndex(b => b.textContent?.startsWith('views.threads'));
+    const threads = buttons.findIndex(b => b.textContent?.startsWith('studio.chats'));
     expect(task).toBeGreaterThanOrEqual(0);
     expect(task).toBeLessThan(threads);
     expect(buttons.some(b => b.textContent === 'nav.manageAgents')).toBe(false);

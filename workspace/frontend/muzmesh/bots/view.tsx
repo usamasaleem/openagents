@@ -1,22 +1,26 @@
 'use client';
+import '../fonts/figtree.css';
+import { ProjectQueue } from '../project-work/queue';
 import * as React from 'react';
 import { Clock, MoreHorizontal, Plus } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub,
   DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useLayout } from '@/components/layout/layout-context';
-import { useAgentAvailability } from '@/hooks/use-agent-availability';
-import { dmSessionId, myAddress } from '@/lib/dm';
 import { agentLabel } from '@/lib/helpers';
-import { useT } from '@/lib/i18n';
-import { sidebarAgents } from '@/lib/sidebar-agents';
-import { useWorkspace } from '@/lib/workspace-context';
 import type { WorkspaceAgent } from '@/lib/types';
-import { arrange, isDepartment, moveAgent, UNSORTED, type Section } from '../rail/sections';
+import { moveAgent, UNSORTED } from '../rail/sections';
 import { BotIcon, ICON_COMPONENTS, ICON_LABELS, JOB_COLORS } from './bot-icon';
-import { botState, guessIcon, JOB_ICONS, jobLine, sortBots, type BotState, type JobIcon } from './jobs';
-import { useBots } from './store';
+import { JOB_ICONS, jobLine, sortBots, type BotState } from './jobs';
+import { useDirectory } from './directory';
+import { AssignBots } from './assign-bots';
+import { Deciders, HouseRules, WorkLine, useCrew } from './crew-view';
+import { TeamHome } from './team-home';
+import h from './home.module.css';
+import { ChainOfCommand, ManagerSlot } from './manager-view';
+import { orgChart } from './org';
+import { KitBody, KitIcons, KitSheet } from './kit-view';
+import { useOrgSync } from './org-sync';
 import s from './bots.module.css';
 
 /** Glow behind each department's panel. */
@@ -37,31 +41,27 @@ function ago(iso: string | null): string | null {
  * Anything waiting on a yes floats to the top as a card.
  */
 export function DepartmentsView() {
-  const t = useT();
-  const { openView, openAddAgent, setSelectedAgentName, setThreadFilter, openMobileDetail } = useLayout();
-  const { workspace, agents, currentUser, setCurrentSessionId } = useWorkspace();
-  const availabilityOf = useAgentAvailability();
-  const bots = useBots(workspace?.workspaceId || '');
-  const roster = sidebarAgents(agents, currentUser.id);
-  const { sections, unsorted } = arrange(bots.sections, roster);
-  const stateOf = (a: WorkspaceAgent): BotState => botState(availabilityOf(a));
-  const iconOf = (a: WorkspaceAgent): JobIcon => bots.icons[a.agentName] ?? guessIcon(a, bots.sections.assign[a.agentName]);
-  const nameOf = (sec: Section) => (isDepartment(sec.id) ? t(`rail.dept.${sec.id}`) : sec.name);
-
+  const directory = useDirectory();
+  const crew = useCrew();
+  const { t, bots, roster, sections, unsorted, stateOf, iconOf, nameOf, chat, openAddAgent, setSelectedAgentName, openMobileDetail } = directory;
   const groups = [
-    ...sections.filter(({ section, agents: list }) => isDepartment(section.id) || list.length > 0)
+    ...sections
       .map(({ section, agents: list }) => ({ id: section.id, name: nameOf(section), list })),
     ...(unsorted.length ? [{ id: UNSORTED, name: t('rail.unsorted'), list: unsorted }] : []),
   ];
-  const shown = bots.open ? groups.filter((g) => g.id === bots.open) : groups;
+  const units = orgChart(groups.filter((g) => g.id !== UNSORTED), bots.leads, stateOf);
+  const unitOf = (id: string) => units.find((u) => u.id === id);
+  const [kitFor, setKitFor] = React.useState<WorkspaceAgent | null>(null);
+  const [tab, setTab] = React.useState<'team' | 'org' | 'rules'>('team');
+  const unitOfBot = (a: WorkspaceAgent) => units.find((u) => u.manager === a || u.team.includes(a));
+  const bossName = (email: string | null) => (email ? crew.people.find((p) => p.email === email.toLowerCase())?.name ?? email.split('@')[0] : null);
+  const managerOf = (a: WorkspaceAgent) => { const u = unitOfBot(a); return u && u.manager === a ? t('bots.mgr.managerOf', { name: u.name }) : null; };
+  const bossOf = (a: WorkspaceAgent) => bossName(unitOfBot(a)?.boss ?? null);
+  const sync = useOrgSync(units, bots.leads, bots.setLead, bossName);
+  const active = groups.find(g => g.id === bots.open);
+  const shown = active ? [active] : groups;
   const count = (list: WorkspaceAgent[], st: BotState) => list.filter((a) => stateOf(a) === st).length;
-  const waitingBots = shown.flatMap((g) => g.list).filter((a) => stateOf(a) === 'needs-yes');
 
-  const chat = (a: WorkspaceAgent) => {
-    setSelectedAgentName(null);
-    setCurrentSessionId(dmSessionId(myAddress(currentUser), `openagents:${a.agentName}`));
-    openView('threads'); setThreadFilter('all'); openMobileDetail();
-  };
   const settings = (a: WorkspaceAgent) => { setSelectedAgentName(a.agentName); openMobileDetail(); };
 
   const status = (a: WorkspaceAgent) => {
@@ -98,6 +98,10 @@ export function DepartmentsView() {
             <DropdownMenuItem disabled={!bots.sections.assign[a.agentName]} onSelect={() => bots.setSections(moveAgent(bots.sections, a.agentName, UNSORTED))}>{t('rail.unsorted')}</DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        {bots.sections.assign[a.agentName] && (() => { const dept = bots.sections.assign[a.agentName]; const sec = bots.sections.sections.find((x) => x.id === dept); const isMgr = bots.leads[dept]?.manager === a.agentName; return sec ? (
+          <DropdownMenuItem onSelect={() => bots.setLead(dept, { manager: isMgr ? null : a.agentName })}>{isMgr ? t('bots.mgr.unmake') : t('bots.mgr.make', { name: nameOf(sec) })}</DropdownMenuItem>
+        ) : null; })()}
+        <DropdownMenuItem onSelect={() => setKitFor(a)}>{t('bots.kit.see')}</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => settings(a)}>{t('rail.agentSettings')}</DropdownMenuItem>
       </DropdownMenuContent>
@@ -109,32 +113,33 @@ export function DepartmentsView() {
       <div className={s.wrap}>
         <div className={s.top}>
           <div>
-            <span className={s.eyebrow}><BotIcon icon="assistant" size={18} state="working" />{t('bots.eyebrow', { count: roster.length })}</span>
             <h1 className={s.h}>{t('bots.titleSetup')}<span>{t('bots.titlePayoff')}</span></h1>
-            <p className={s.sub}>{t('bots.sub')}</p>
           </div>
           <button type="button" className={s.cta} onClick={openAddAgent}><Plus size={16} />{t('bots.add')}</button>
         </div>
 
+        <div className={h.tabs} role="tablist" aria-label={t('bots.home.views')}>
+          {(['team', 'org', 'rules'] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-pressed={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}>{t(`bots.home.tab.${k}`)}</button>
+          ))}
+        </div>
+
+        {tab === 'team' && <TeamHome units={units} loose={unsorted} crew={crew} directory={directory}
+          renderBot={(a) => <KitBody inline agent={a} directory={directory} rules={crew.rules} managerOf={managerOf} bossOf={bossOf}><WorkLine work={crew.work(a)} t={t} /></KitBody>} />}
+        {tab === 'rules' && <HouseRules crew={crew} directory={directory} />}
+        {tab === 'org' && <>
+        <Deciders crew={crew} directory={directory} units={units} />
+        <ChainOfCommand units={units} crew={crew} directory={directory} />
+        {sync.error && <p className={s.empty}>{t('bots.mgr.syncError')}</p>}
+
         <div className={s.seg} role="group" aria-label={t('rail.departments')}>
-          <button type="button" aria-pressed={!bots.open} onClick={() => bots.setOpen(null)}>{t('bots.all')}<span className={s.n}>{roster.length}</span></button>
+          <button type="button" aria-pressed={!active} onClick={() => bots.setOpen(null)}>{t('bots.all')}<span className={s.n}>{roster.length}</span></button>
           {groups.map((g) => (
             <button key={g.id} type="button" aria-pressed={bots.open === g.id} onClick={() => bots.setOpen(g.id)}>{g.name}<span className={s.n}>{g.list.length}</span></button>
           ))}
         </div>
 
-        {waitingBots.length > 0 && (
-          <div className={s.asks}>
-            {waitingBots.map((a) => (
-              <div key={a.agentName} className={s.ask}>
-                <div className={s.askHead}><BotIcon icon={iconOf(a)} size={20} />{t('bots.askHead')}</div>
-                <div className={s.askTitle}>{t('bots.askTitle', { name: agentLabel(a) })}</div>
-                <div className={s.pills}><button type="button" className={`${s.pill} ${s.pillGo}`} onClick={() => chat(a)}>{t('bots.review')}</button></div>
-              </div>
-            ))}
-          </div>
-        )}
-
+        {active && <ProjectQueue department={active.id} />}
         {roster.length === 0 && <p className={s.empty} style={{ marginTop: 32 }}>{t('bots.none')}</p>}
 
         {roster.length > 0 && shown.map((g) => {
@@ -145,17 +150,16 @@ export function DepartmentsView() {
                 <span className={s.panelName}>{g.name}</span>
                 <span className={s.meta}>{[t('bots.count', { count: list.length }), count(list, 'working') ? t('bots.workingN', { count: count(list, 'working') }) : '', count(list, 'needs-yes') ? t('bots.waitingN', { count: count(list, 'needs-yes') }) : ''].filter(Boolean).join(' · ')}</span>
               </div>
+              {unitOf(g.id) && <ManagerSlot unit={unitOf(g.id)!} crew={crew} directory={directory} />}
               <div className={s.faces}>
-                {list.map((a) => (
+                {list.filter((a) => a !== unitOf(g.id)?.manager).map((a) => (
                   <button key={a.agentName} type="button" className={s.face} onClick={() => chat(a)} title={agentLabel(a)}>
                     <BotIcon icon={iconOf(a)} state={stateOf(a)} size={56} />
                     <span>{agentLabel(a)}</span>
                   </button>
                 ))}
                 {g.id !== UNSORTED && (
-                  <button type="button" className={s.face} onClick={() => (unsorted.length ? bots.setOpen(UNSORTED) : openAddAgent())}>
-                    <span className={s.faceAdd}><Plus size={20} /></span><span>{t('bots.addShort')}</span>
-                  </button>
+                  <AssignBots id={g.id} name={g.name} directory={directory} />
                 )}
               </div>
               {list.length === 0 ? (
@@ -168,9 +172,11 @@ export function DepartmentsView() {
                       <div key={a.agentName} className={s.row}>
                         <BotIcon icon={iconOf(a)} state={stateOf(a)} size={40} badge />
                         <button type="button" className={s.rowMain} onClick={() => chat(a)}>
-                          <div className={s.rowName}>{agentLabel(a)}<small>{ICON_LABELS[iconOf(a)]}</small></div>
+                          <div className={s.rowName}>{agentLabel(a)}{Object.values(bots.leads).some((l) => l.manager === a.agentName) && <span className={s.mgrTag}>{t('bots.mgr.manager')}</span>}<small>{ICON_LABELS[iconOf(a)]}</small></div>
                           <div className={s.rowLine} data-empty={!line}>{line ?? t('bots.noJob')}</div>
+                          <WorkLine work={crew.work(a)} t={t} />
                         </button>
+                        <KitIcons agent={a} t={t} onOpen={() => setKitFor(a)} />
                         {status(a)}
                         {menu(a)}
                       </div>
@@ -181,8 +187,10 @@ export function DepartmentsView() {
             </section>
           );
         })}
+        </>}
 
-        <span className={s.tag}>{t('bots.experiment')}</span>
+        <KitSheet agent={kitFor} onClose={() => setKitFor(null)} directory={directory} rules={crew.rules}
+          managerOf={managerOf} bossOf={bossOf} />
       </div>
     </div>
   );

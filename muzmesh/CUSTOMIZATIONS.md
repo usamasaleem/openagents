@@ -7,6 +7,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Per-agent reasoning effort | UI: `frontend/muzmesh/reasoning-effort/*` (extension, own en-US/zh-CN strings). Upstream: migration `109_member_reasoning_effort`, `models.py`, `routers/workspaces.py`, `routers/network.py`, `lib/api.ts`, `lib/types.ts`, connector adapters | In `muzmesh/workspace` (from `feat/agent-reasoning-effort`, 46864de1c; UI moved onto the extension in Phase 2 M3) |
 | Private resume audience guard | `workspace/backend/app/mods/workspace_mod.py` checks resolved visibility and implicit owner, `workspace/backend/tests/test_presence_profile.py` covers both public aliases and outside ownership | Phase 5 M1 |
 | Phase 5 M2 team defaults and dispatch | backend/app/services/service_requests.py, backend/app/muzmesh/team/dispatch.py, backend/tests/test_muzmesh_team.py, frontend/components/threads/new-thread-dialog.tsx and new-thread-dialog.test.ts | muzmesh/workspace |
+| Department launch workflow | frontend/muzmesh/{project-work,project-demo,team,bots,rail,home}, backend/app/muzmesh/team/{workflow,router}.py, tests/test_muzmesh_workflow.py | Local on muzmesh/studio-floor-rail |
 | Phase 5 M3 shared projects | backend/app/muzmesh/team, app/muzmesh/{models,__init__}.py, alembic/versions/112_muzmesh_team_projects.py, tests/test_muzmesh_team.py, frontend/muzmesh/team, extensions.ts and messages. No upstream edits. | muzmesh/workspace |
 | Phase 5 M4 explicit bulk sharing | backend/app/muzmesh/team/router.py, tests/test_muzmesh_team.py, frontend/muzmesh/team and messages. No upstream edits. | muzmesh/workspace |
 | Phase 6 M1 local development companion | packages/agent-connector/{package.json,package-lock.json,bin/mm-dev.js,src/muzmesh/development/index.js,test/muzmesh-development.test.js} | muzmesh/workspace |
@@ -44,6 +45,8 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/layout/layout-context.tsx` | `ViewMode` union gains `ExtensionViewMode` (`ext:<id>`) |
 | `frontend/components/layout/nav-main.tsx` | `useExtensionNavItems({ hasAgents })` appended to `items` |
 | `frontend/components/layout/nav-rail.tsx` | `useExtensionNavItems({ hasAgents: true })` appended to `items`; `<ExtensionSlot name="nav-rail-footer" />` in the footer above Search, capped at 40vh |
+| `frontend/components/layout/nav-rail.tsx` (2026-12-19) | `studio` no longer needs `showLabels`: `StudioRail` renders open and collapsed (`compact={!showLabels}`); `style={{'--sidebar':'#000'}}` on the Sidebar when `studio` (workspace brand black) |
+| `frontend/components/layout/mobile-header.tsx` (2026-12-19) | Drawer body is `<StudioDrawer fallback={upstream NavMain + NavAgents} />` (`muzmesh/rail/studio-drawer.tsx`) so phones get the same sidebar |
 | `frontend/components/layout/wrapper.tsx` | `<ExtensionViews viewMode visited />` after the core views |
 | `frontend/components/layout/mobile-shell.tsx` | `isExtensionViewMode(viewMode) ? <ExtensionView />` branch |
 | `frontend/components/layout/app-header.tsx` | `extensionTitle ?? t(VIEW_TITLE_KEYS[viewMode])` |

@@ -13,13 +13,13 @@ export const COMPANY: { id: CompanyId; modes: string[] }[] = [
 ];
 
 /** Opened by the Today row. */
-export const TODAY_MODE = 'inbox';
+export const TODAY_MODE = 'ext:home';
 
 /** Reached from the sidebar's Departments, so not repeated in More. */
 const IN_SIDEBAR = new Set(['ext:departments']);
 
 /** Order of the More menu; views not listed follow in their rail order. */
-const MORE_ORDER = ['threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'inbox', 'ext:usage'];
+const MORE_ORDER = ['inbox', 'threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'ext:usage'];
 
 export interface Grouped<T> { id: CompanyId; items: T[] }
 

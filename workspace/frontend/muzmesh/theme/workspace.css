@@ -1,0 +1,26 @@
+/* Workspace brand values (muzmesh/design/workspace-guideline/tokens.css). One place for every Muzmesh view.
+   Prefixed --ws-* so upstream theme tokens are untouched. Dark only. */
+:root {
+  --ws-bg: #000000; --ws-panel: #09090B; --ws-raised: #121214;
+  --ws-text: #F5F5F7; --ws-muted: #A1A1A6; --ws-faint: #6E6E73; --ws-green: #4FD073;
+  --ws-line: rgba(255,255,255,.07); --ws-line-2: rgba(255,255,255,.12);
+  --ws-r-pill: 999px; --ws-r-card: 24px; --ws-r-panel: 28px; --ws-r-row: 16px; --ws-r-glow: 40px; --ws-gap: 12px;
+  --ws-indigo-edge: #9C8CFF; --ws-indigo-mid: #1A1F86;
+  --ws-magenta-edge: #FF6DB6; --ws-magenta-mid: #571A6E;
+  --ws-ember-edge: #FF5A36; --ws-ember-mid: #6E1206;
+  --ws-graphite-edge: #5C5C66; --ws-graphite-mid: #17171B;
+  --ws-rise: radial-gradient(120% 75% at 50% 115%, #A9A2F0 0%, #6660C9 34%, #1B1A44 66%, #000 100%);
+  --ws-dots: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px) 0 0 / 22px 22px;
+  --ws-font: "Figtree", system-ui, sans-serif;
+}
+/* Rim glow: black middle, colour at the edge, brightest on top. Set --edge and --mid on the element. */
+.ws-rim {
+  background: var(--ws-bg) !important;
+  box-shadow: inset 0 16px 30px -10px var(--edge), inset 0 0 44px 6px var(--mid), inset 0 0 6px 0 var(--edge);
+  border-color: transparent !important;
+}
+.ws-rim[data-glow="ember"] { --edge: var(--ws-ember-edge); --mid: var(--ws-ember-mid); }
+.ws-rim[data-glow="indigo"] { --edge: var(--ws-indigo-edge); --mid: var(--ws-indigo-mid); }
+.ws-rim[data-glow="magenta"] { --edge: var(--ws-magenta-edge); --mid: var(--ws-magenta-mid); }
+.ws-rim[data-glow="graphite"] { --edge: var(--ws-graphite-edge); --mid: var(--ws-graphite-mid); }
+.ws-dots-svg { display: block; fill: currentColor; }

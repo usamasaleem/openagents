@@ -15,6 +15,7 @@ from app.routers.sharing import _load
 from app.services.access_model import can_view_channel, workspace_human_role
 from app.services.personal_assistant import is_personal_channel
 from .models import TeamProject
+from .workflow import WorkChange, apply, begin, release_assignments
 
 router = APIRouter(prefix="/v1/muzmesh/team", tags=["Team"])
 
@@ -58,6 +59,7 @@ def overview(ctx=Depends(person), db=Depends(get_db)):
 
 
 class Name(BaseModel):
+    brief: str | None = Field(default=None, max_length=4000)
     name: str = Field(min_length=1, max_length=100)
 
 
@@ -69,6 +71,8 @@ def create(body: Name, ctx=Depends(person), db=Depends(get_db)):
     email = ctx.viewer.email
     row = TeamProject(workspace_id=ctx.wid, name=body.name.strip(), owner=email, revision=1,
                       state=dict(roles={email: "owner"}, notes="", tasks=[], threads=[], activity=[]))
+    if body.brief is not None:
+        row.state["work"] = begin(body.brief, email)
     db.add(row)
     db.flush()
     key = row.id
@@ -78,7 +82,8 @@ def create(body: Name, ctx=Depends(person), db=Depends(get_db)):
 
 class Change(BaseModel):
     revision: int
-    action: Literal["access", "notes", "task", "advance", "link", "unlink"]
+    action: Literal["access", "notes", "task", "advance", "link", "unlink", "work"]
+    work: WorkChange | None = None
     value: str = Field(default="", max_length=20000)
     email: str = Field(default="", max_length=320)
 
@@ -97,7 +102,16 @@ def change(key: str, body: Change, ctx=Depends(person), db=Depends(get_db)):
     if row.revision != body.revision:
         raise HTTPException(409)
     action, value, email = body.action, body.value.strip(), body.email.strip().lower()
-    if action == "access":
+    if action == "work":
+        if not body.work:
+            raise HTTPException(422)
+
+        def eligible_member(address):
+            return roles.get(address) in ("owner", "member") and role_at_least(
+                workspace_human_role(db, ctx.workspace, address), "member")
+
+        apply(state, body.work, actor, row.owner, eligible_member)
+    elif action == "access":
         if actor != row.owner or email == row.owner:
             raise HTTPException(403)
         if value == "remove":
@@ -108,6 +122,8 @@ def change(key: str, body: Change, ctx=Depends(person), db=Depends(get_db)):
                     workspace_human_role(db, ctx.workspace, email), minimum):
                 raise HTTPException(422)
             roles[email] = value
+        if value in ("remove", "viewer"):
+            release_assignments(state, email, row.owner)
     elif action == "notes":
         state["notes"] = body.value
     elif action == "task":
