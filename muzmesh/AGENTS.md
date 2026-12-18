@@ -13,3 +13,5 @@ Read before exploring unrelated code. The upstream rules in `/AGENTS.md` and `wo
 9. `DECISIONS.md`: why things are the way they are, and when each deferred capability should be built.
 
 Work on branches off `muzmesh/workspace`. Push to `fork`, never `origin`. No production deploys, data migrations or destructive Git operations without the user's approval.
+
+Workspace app UI work follows `design/workspace-guideline/BRAND.md`, not the MuzMesh agency brand.
