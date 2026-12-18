@@ -47,6 +47,8 @@ const defs = [
         context: { type: 'string', description: 'Background the agent needs (inputs, constraints, links, file ids)' },
         output: { type: 'string', description: 'What you have already produced (results, paths, partial work)' },
         next_owner: { type: 'string', description: 'Who owns the next step after this (defaults to to_agent)' },
+        expected_output: { type: 'string', description: 'What the agent should deliver back (e.g. a PR link, a review)' },
+        deadline_minutes: { type: 'integer', description: 'Show the task as overdue after this many minutes (default 60)' },
       },
       required: ['to_agent', 'request'],
     },
@@ -82,7 +84,7 @@ function cleanText(v, max) {
  * Returns { handoff, content } where handoff =
  *   { from, to, request, context, output, next_owner }.
  */
-function buildHandoff(from, { to_agent, request, context, output, next_owner } = {}) {
+function buildHandoff(from, { to_agent, request, context, output, next_owner, expected_output, deadline_minutes } = {}) {
   const to = cleanName(to_agent);
   const req = cleanText(request, 4000);
   if (!to) throw new Error('to_agent is required');
@@ -95,7 +97,13 @@ function buildHandoff(from, { to_agent, request, context, output, next_owner } =
     output: cleanText(output, 8000),
     next_owner: cleanName(next_owner) || to,
   };
+  // Muzmesh: only present when given, so plain hand-offs are unchanged.
+  const expected = cleanText(expected_output, 2000);
+  if (expected) handoff.expected_output = expected;
+  const minutes = parseInt(deadline_minutes, 10);
+  if (minutes > 0) handoff.deadline_minutes = minutes;
   let content = `@${to} ${req}`;
+  if (expected) content += `\n\nExpected:\n${expected}`;
   if (handoff.context) content += `\n\nContext:\n${handoff.context}`;
   if (handoff.output) content += `\n\nOutput so far:\n${handoff.output}`;
   content += `\n\nNext owner: ${handoff.next_owner}`;

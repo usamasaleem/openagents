@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen, Users } from 'lucide-react';
+import { BookOpen, Bot, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Separator } from '@/components/ui/separator';
@@ -21,6 +21,8 @@ import type { AgentHeadroom, BestPick } from '@/muzmesh/usage/best-available';
 
 interface ComposerMentionMenuProps {
   offerAll: boolean;
+  /** Muzmesh: offer @agents. */
+  offerAgents?: boolean;
   people: MentionPerson[];
   agents: WorkspaceAgent[];
   /** Muzmesh: agents not in the thread yet; picking one adds it. */
@@ -60,9 +62,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** The @ autocomplete above the composer; keyboard navigation stays in the textarea. */
-export function ComposerMentionMenu({ offerAll, people, agents, addable, headroom, best, knowledge, sessions, activeIndex, availabilityOf, onPick }: ComposerMentionMenuProps) {
+export function ComposerMentionMenu({ offerAll, offerAgents, people, agents, addable, headroom, best, knowledge, sessions, activeIndex, availabilityOf, onPick }: ComposerMentionMenuProps) {
   const t = useT();
-  const peopleStart = offerAll ? 1 : 0;
+  const peopleStart = (offerAll ? 1 : 0) + (offerAgents ? 1 : 0);
   const agentsStart = peopleStart + people.length;
   const knowledgeStart = agentsStart + agents.length;
 
@@ -74,6 +76,15 @@ export function ComposerMentionMenu({ offerAll, people, agents, addable, headroo
           <ItemContent className="min-w-0">
             <ItemTitle>@all</ItemTitle>
             <ItemDescription className="line-clamp-1">{t('peopleMessaging.mentionAllHint')}</ItemDescription>
+          </ItemContent>
+        </MentionRow>
+      )}
+      {offerAgents && (
+        <MentionRow active={activeIndex === (offerAll ? 1 : 0)} onPick={() => onPick({ type: 'agents' })}>
+          <ItemMedia><Bot className="size-6" /></ItemMedia>
+          <ItemContent className="min-w-0">
+            <ItemTitle>@agents</ItemTitle>
+            <ItemDescription className="line-clamp-1">{t('teamwork.mentionAgentsHint')}</ItemDescription>
           </ItemContent>
         </MentionRow>
       )}

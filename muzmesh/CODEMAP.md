@@ -62,7 +62,8 @@ Where things live, so agents can go straight to the right file. Paths are relati
 | Where | What |
 |---|---|
 | `workspace/frontend/muzmesh/` | `registry.ts` (types, validation), `index.ts` (live registry), `extensions.ts` (enabled list), `hooks.tsx` (nav items, views, slots, settings glue), `model-fields.tsx`, `navigation.ts`, `messages/` (extension strings) |
-| `workspace/frontend/muzmesh/{about,reasoning-effort,usage}/` | The three frontend extensions |
+| `workspace/frontend/muzmesh/{about,reasoning-effort,usage}/` | The first three frontend extensions |
+| `workspace/backend/app/muzmesh/collab/`, `workspace/frontend/muzmesh/collab/` | Phase 10: agent dispatch limits, delegation status, `@agents`, presence |
 | `workspace/frontend/app/[workspaceId]/settings/[section]/page.tsx` | Route for extension settings sections |
 | `workspace/backend/app/muzmesh/` | `__init__.py` (router registry), `models.py` (table registry), `about.py`, `usage/` (router, services, providers, models) |
 | `workspace/backend/alembic/versions/109_*`, `110_muzmesh_*` | Muzmesh migrations (109: reasoning effort column; 110: usage tables) |

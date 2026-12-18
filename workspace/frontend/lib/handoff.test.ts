@@ -23,6 +23,10 @@ describe('handoffFromMessage', () => {
     });
   });
 
+  it('reads the expected deliverable when one is given', () => {
+    expect(handoffFromMessage({ handoff: { ...full, expected_output: 'a PR link' } })?.expected).toBe('a PR link');
+  });
+
   it('falls back to payload when metadata has no record', () => {
     expect(handoffFromMessage({ explicit_targets: ['x'] }, { handoff: full })?.to).toBe('experiment-agent');
     expect(handoffFromMessage(undefined, { handoff: full })?.from).toBe('deploy-bot');

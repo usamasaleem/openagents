@@ -32,7 +32,7 @@ A few small registries instead of a plugin framework. Upstream files only call t
 |---|---|---|
 | Views with nav items (sidebar, rail, mobile, search palette, restore on reload) | `views: [{ id, label, icon, component }]` → mode `ext:<id>` | usage |
 | Settings sections | `settings: [{ slug, label, icon, component, group, access }]` → `/<ws>/settings/<slug>` (web and desktop) | about |
-| Widget slots | `slots: { composer, 'nav-rail-footer', 'agent-usage', 'agent-directory' }` (typed props, `<ExtensionSlot>`) | usage |
+| Widget slots | `slots: { composer, 'nav-rail-footer', 'thread-header', 'handoff-status', 'agent-usage', 'agent-directory' }` (typed props, `<ExtensionSlot>`) | usage, collab |
 | Agent model fields | `modelFields: [{ id, component, onModelChange }]` | reasoning-effort |
 | Strings (en-US, zh-CN) | add a namespace to `muzmesh/messages/*`; `t('<ns>.key')`, plurals and `MessageKey` types work as for core | usage |
 | API calls | `workspaceApi.extensionRequest<T>(path, init)` from the extension's own `api.ts` | usage |

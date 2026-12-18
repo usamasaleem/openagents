@@ -16,6 +16,8 @@ export interface HandoffRecord {
   output: string | null;
   /** Who is responsible after this turn — usually `to`. */
   nextOwner: string;
+  /** Muzmesh: what should come back. */
+  expected?: string;
 }
 
 function str(value: unknown): string {
@@ -52,7 +54,9 @@ export function handoffFromMessage(
   const to = bareAgent(raw.to);
   const request = str(raw.request);
   if (!from || !to || !request) return null;
+  const expected = str(raw.expected_output);
   return {
+    ...(expected && { expected }),
     from,
     to,
     request,

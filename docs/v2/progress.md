@@ -1,5 +1,12 @@
 # OpenAgents 2.0 progress
 
+## 2026-12-18: Phase 10 built
+
+- Done: owner approved M1 to M3. Dispatch limits, delegation status and task tree, `@agents`, presence. See `muzmesh/PHASE10-COLLABORATION.md`.
+- Evidence: `tests/test_muzmesh_collab.py` (12), `muzmesh/collab/widgets.test.ts` (3), connector and handoff tests.
+- Remaining: acceptance run with three real people; connector update on each computer for the two new handoff fields.
+- Next: Phase 11 (rich responses), after owner approval.
+
 ## 2026-12-18: Phase 10 audit
 
 - Done: roadmap added, baseline tests recorded, repository and OpenBot audited, Phase 10 plan written.

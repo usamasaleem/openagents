@@ -20,6 +20,7 @@ import { AddThreadParticipants } from './add-thread-participants';
 import { ResponseModeControl } from './response-mode-control';
 import { ThreadSettings } from './thread-settings';
 import { WithTooltip } from '@/components/ui/with-tooltip';
+import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
 
 export type ChatViewDm = {
   isDM: boolean;
@@ -90,6 +91,8 @@ export function ChatViewHeader({ sessionId, session, dm, onOpenProfile, canShare
           {stopping ? t('chat.stopping') : sessionAgents.length > 1 ? t('chat.stopAll') : t('chat.stop')}
         </Button>
       )}
+
+      {!isDM && <ExtensionSlot name="thread-header" props={{ channel: sessionId, agents: sessionAgents.length }} />}{/* Muzmesh */}
 
       {channel && <AddThreadParticipants key={`add-participants:${sessionId}`} channelName={sessionId} />}
 
