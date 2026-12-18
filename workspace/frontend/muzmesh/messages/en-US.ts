@@ -582,4 +582,17 @@ export const muzmeshMessagesEnUS = {
     failed: 'That did not work. Check that Docker is running on the Mac.',
     screen: 'Screen of {agent}',
   },
+  mzLessons: {
+    title: 'Lessons',
+    hint: 'Short rules every agent follows. Agents and a daily review of your chats propose them; nothing applies until you approve it.',
+    approve: 'Approve',
+    reject: 'Reject',
+    remove: 'Remove',
+    everyone: 'All agents',
+    add: 'Add your own',
+    addButton: 'Add',
+    placeholder: 'e.g. "landbook" means land-book.com',
+    failed: 'That did not work. Try again.',
+    source: { agent: 'proposed by an agent', learned: 'from reviewing chats', person: 'added by a person', audit: 'from an audit' },
+  },
 };

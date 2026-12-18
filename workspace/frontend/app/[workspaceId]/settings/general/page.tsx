@@ -14,6 +14,7 @@ import { useT } from '@/lib/i18n';
 import { shareOrigin } from '@/lib/share-origin';
 import { BrowserCard } from '@/muzmesh/browser/browser-card'; // Muzmesh
 import { ComputersCard } from '@/muzmesh/computer/computers-card'; // Muzmesh
+import { LessonsCard } from '@/muzmesh/lessons/lessons-card'; // Muzmesh
 
 type Part = 'name' | 'experimental' | 'services';
 
@@ -103,6 +104,7 @@ export default function GeneralSettingsPage() {
 
       <BrowserCard />
       <ComputersCard />
+      <LessonsCard />
 
       <SettingsCard
         title={t('settings.experimental')}

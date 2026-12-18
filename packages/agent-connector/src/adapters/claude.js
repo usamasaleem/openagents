@@ -2006,3 +2006,4 @@ require('../muzmesh/account-fallback').installClaude(ClaudeAdapter);
 
 module.exports = ClaudeAdapter;
 require('../muzmesh/resume-turns').install(ClaudeAdapter); // Muzmesh
+require('../muzmesh/lessons').install(ClaudeAdapter); // Muzmesh

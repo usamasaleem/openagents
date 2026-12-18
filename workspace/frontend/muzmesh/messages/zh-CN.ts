@@ -580,4 +580,17 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     failed: '操作失败。请确认 Mac 上的 Docker 正在运行。',
     screen: '{agent} 的屏幕',
   },
+  mzLessons: {
+    title: '经验规则',
+    hint: '所有智能体都会遵守的简短规则。智能体和每日聊天回顾会提出建议，经你批准后才会生效。',
+    approve: '批准',
+    reject: '拒绝',
+    remove: '移除',
+    everyone: '所有智能体',
+    add: '自己添加',
+    addButton: '添加',
+    placeholder: '例如：“landbook”指 land-book.com',
+    failed: '操作失败，请重试。',
+    source: { agent: '智能体提出', learned: '来自聊天回顾', person: '人工添加', audit: '来自审查' },
+  },
 };
