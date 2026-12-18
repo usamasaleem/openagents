@@ -232,6 +232,7 @@ async def _fire_due_in_thread():
                 "source_channel": r.source_channel_name,
                 "created_by": r.created_by,
                 "workspace_id": r.workspace_id,
+                "due_ms": int(r.next_fires_at.timestamp() * 1000) if r.next_fires_at else 0,  # Muzmesh run_key
                 "next_fire": _compute_next_fires_at(
                     r.schedule_hour,
                     r.schedule_minute,
@@ -349,6 +350,11 @@ async def _fire_due_in_thread():
                     )
                     continue
 
+            # Muzmesh: AI employee policy (stop switch, pause, quiet hours, budget, device). app/muzmesh/employees/gate.py
+            from app.muzmesh.employees.gate import check as _mz_employee_gate
+            if _mz_employee_gate(db, workspace, rt, agent_name, now):
+                continue
+
             ctx = PipelineContext(
                 network_id=str(workspace.id),
                 agent_address=created_by,
@@ -382,6 +388,8 @@ async def _fire_due_in_thread():
                         "routine_id": routine_id,
                         "routine_agent": agent_name,
                         "source_channel": rt["source_channel"],
+                        # Muzmesh: one key per scheduled tick, so a repeated trigger is recognisable.
+                        "run_key": f"{routine_id}:{rt['due_ms']}",
                     },
                     metadata={"target_agents": [agent_name]},
                 )

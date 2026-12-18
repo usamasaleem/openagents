@@ -1,5 +1,12 @@
 # OpenAgents 2.0 progress
 
+## 2026-12-18: Phase 14 built
+
+- Done: agent duties (responsibilities, daily run limit, quiet hours, escalation, pause), workspace stop switch, visible skipped runs, cancel, run_key on fires, duty and approval rules sent to agents. See `muzmesh/PHASE14-AI-EMPLOYEES.md`.
+- Evidence: `tests/test_muzmesh_employees.py` (16), `muzmesh/employees/employees.test.ts` (4), existing routine tests unchanged, local browser run.
+- Remaining: webhook triggers, server-side approval interception, token budgets.
+- Next: Phase 15, after owner approval.
+
 ## 2026-12-18: Phase 13 built
 
 - Done: merge or refuse stale saves, agent proposals with accept/reject, comments with quotes. See `muzmesh/PHASE13-COLLABORATIVE-ARTIFACTS.md`.

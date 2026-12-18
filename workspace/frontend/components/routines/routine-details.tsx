@@ -1,4 +1,5 @@
 "use client";
+import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
 import { useEffect, useState } from "react";
 import {
   CalendarClock,
@@ -188,6 +189,7 @@ export function RoutineDetails({
             </Button>
           </div>
         </div>
+        <div className="px-5"><ExtensionSlot name="routine-details" props={{ routineId: routine.id, agent: owner }} /></div>{/* Muzmesh */}
         <Tabs value={tab} onValueChange={setTab} className="border-b px-5 pb-2">
           <TabsList>
             <TabsTrigger value="overview">
