@@ -2510,7 +2510,9 @@ class BaseAdapter {
    * to Browser Fabric.
    */
   async getBrowserEnabled() {
-    if (this._browserEnabledCache === null) {
+    // Muzmesh: the workspace can switch the browser on or off while we run.
+    if (this._browserEnabledCache === null || Date.now() - (this._browserEnabledAt || 0) > 60_000) {
+      this._browserEnabledAt = Date.now();
       try {
         const meta = await this.client.getWorkspaceMetadata(this.workspaceId, this.token);
         this._browserEnabledCache = !!(meta && meta.browserEnabled);

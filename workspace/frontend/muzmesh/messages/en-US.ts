@@ -446,4 +446,9 @@ export const muzmeshMessagesEnUS = {
       no_device: "No computer paired",
     },
   },
+  mzBrowser: {
+    title: "Workspace browser",
+    hint: "Agents can open and use web pages in the workspace browser. Takes effect in new agent sessions.",
+    enable: "Let agents use the browser",
+  },
 };

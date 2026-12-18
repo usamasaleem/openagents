@@ -464,6 +464,8 @@ cmd_update() {
     ( if [[ ! -f "$V/.ok" ]]; then
         rm -rf "$V" && uv venv -q --python 3.12 "$V" && uv pip install -q --compile-bytecode --python "$V/bin/python" -r "$rel/backend/requirements.txt" && touch "$V/.ok" || exit 1
       fi
+      # The workspace browser needs the Chromium this Playwright version expects (a no-op once present).
+      PLAYWRIGHT_SKIP_BROWSER_GC=1 "$V/bin/python" -m playwright install chromium >/dev/null 2>&1 || echo "warning: could not install the workspace browser's Chromium"
       ln -sfn "$V" "$rel/backend/.venv" && cd "$rel/backend" && .venv/bin/python -m compileall -q -j 0 app alembic >/dev/null ) & local bpid=$!
     # One persistent build folder: packages and the Next build cache stay put between releases, and
     # packages are reinstalled only when the lockfile changes. The release keeps only Next's standalone

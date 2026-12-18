@@ -12,6 +12,7 @@ import { CopyInput } from '@/components/settings/copy-input';
 import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { shareOrigin } from '@/lib/share-origin';
+import { BrowserCard } from '@/muzmesh/browser/browser-card'; // Muzmesh
 
 type Part = 'name' | 'experimental' | 'services';
 
@@ -98,6 +99,8 @@ export default function GeneralSettingsPage() {
           <Switch id="general-services-enabled" checked={servicesEnabled} onCheckedChange={setServicesEnabled} disabled={!editable} />
         </SettingsRow>
       </SettingsCard>
+
+      <BrowserCard />
 
       <SettingsCard
         title={t('settings.experimental')}

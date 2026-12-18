@@ -444,4 +444,9 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
       no_device: "未配对电脑",
     },
   },
+  mzBrowser: {
+    title: "工作区浏览器",
+    hint: "智能体可以在工作区浏览器中打开和操作网页。在智能体的新会话中生效。",
+    enable: "允许智能体使用浏览器",
+  },
 };
