@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Mac side, every 2 minutes: heartbeat, yield the tunnel during a failover, and push a snapshot every 15 minutes.
+# Mac side, every 3 minutes: heartbeat, yield the tunnel during a failover, and push a snapshot every 15 minutes.
 D="$HOME/MuzMesh/failover"; . "$D/watcher.env"
 PLIST="$HOME/Library/LaunchAgents/com.muzmesh.stable.tunnel.plist"; SVC="gui/$UID/com.muzmesh.stable.tunnel"
 call() { curl -fsS -m 15 -X "$1" -H @"$D/auth.header" "$WATCHER_URL$2"; }
