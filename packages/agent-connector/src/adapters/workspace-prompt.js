@@ -29,7 +29,7 @@ const { SITE_HINT } = require('../muzmesh/browser-hints'); // Muzmesh
  * openagents-sdk/src/openagents/adapters/workspace_prompt.py.
  */
 function buildBrowserDirective(browserEnabled) {
-  if (!browserEnabled) return '';
+  if (!browserEnabled) return require('../muzmesh/browser-hints').BROWSER_OFF_NOTE;
   return (
     '\n## Browser Use (MANDATORY)\n' +
     'This workspace has the **shared Browser Fabric session** enabled. ' +

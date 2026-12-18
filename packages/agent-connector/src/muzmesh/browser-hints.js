@@ -13,4 +13,10 @@ const SITE_HINT =
   '4. Say which address you chose so the user can correct you. Ask only if several different sites fit equally well.\n' +
   '5. A "Just a moment" or human-check page is not an error: ask the user to take over the tab and pass it, then continue.\n';
 
-module.exports = { SITE_HINT };
+/** Muzmesh: with the workspace browser off, never open pages on the user's own computer. */
+const BROWSER_OFF_NOTE =
+  '\n## Browser\nNever open web pages on the user\'s computer (no `open`, `xdg-open`, `osascript` or ' +
+  'launching a browser app). To read a page, fetch it. If the task needs a real browser, say the ' +
+  'workspace browser is switched off and can be turned on in workspace settings.\n';
+
+module.exports = { SITE_HINT, BROWSER_OFF_NOTE };

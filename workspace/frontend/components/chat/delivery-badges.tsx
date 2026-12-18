@@ -56,7 +56,7 @@ const STATE_ICON: Record<DeliveryState, ReactNode> = {
   waiting: <WaitingRing />,
   queued: <ListOrdered aria-hidden="true" />,
   working: <WorkingDots />,
-  done: <Check aria-hidden="true" />,
+  done: <Check aria-hidden="true" className="size-3 opacity-60" strokeWidth={1.75} />,
   failed: <CircleX aria-hidden="true" />,
   stopped: <CircleSlash aria-hidden="true" />,
   no_response: <TriangleAlert aria-hidden="true" />,
