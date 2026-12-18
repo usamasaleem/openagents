@@ -2,6 +2,7 @@
 # Muzmesh stable team environment on this Mac. One script, no Docker.
 #
 #   muzmesh-ctl install        create ~/MuzMesh, the database, launchd services (idempotent)
+#   muzmesh-ctl dev [backend|frontend]   local hot-reload dev server (own SQLite database), http://127.0.0.1:3001
 #   muzmesh-ctl ship           from your checkout: rebase on main, test what changed, push main, update (about 1-2 min)
 #   muzmesh-ctl update [ref]   build a release from git, migrate, swap, restart (default: muzmesh/main)
 #   muzmesh-ctl rollback       go back to the previous release
@@ -468,6 +469,11 @@ cmd_update() {
     # packages are reinstalled only when the lockfile changes. The release keeps only Next's standalone
     # server (about 75 MB instead of the 900 MB of node_modules).
     local B="$ST/build/frontend"; mkdir -p "$B"
+    local prevfe="$ST/releases/$(current)/frontend"
+    if [[ -n "$(current)" && -f "$prevfe/server.js" ]] && git -C "$repo" diff --quiet "$(current)" "$sha" -- workspace/frontend 2>/dev/null; then
+      say "[$((SECONDS - t0))s] == frontend unchanged: reusing $(current)'s build"
+      rm -rf "$rel/frontend" && cp -cR "$prevfe" "$rel/frontend" || { rm -rf "$rel"; die "copying the frontend failed"; }
+    else
     rsync -a --delete --exclude node_modules --exclude .next "$rel/frontend/" "$B/" || die "copy to build folder failed"
     if ! cmp -s "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"; then
       local prevrel="$ST/releases/$(current)"
@@ -479,11 +485,12 @@ cmd_update() {
       cp "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"
     fi
     ( cd "$B" && MUZMESH_BUILD_ROOT="$B" MUZMESH_TYPECHECKED="${MUZMESH_TYPECHECKED:-}" NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
-    wait "$bpid" || { rm -rf "$rel"; die "backend dependencies failed"; }
     [[ -f "$B/.next/standalone/server.js" ]] || { rm -rf "$rel"; die "standalone server missing from the build"; }
     rm -rf "$rel/frontend" && mkdir -p "$rel/frontend/.next"
     cp -cR "$B/.next/standalone/." "$rel/frontend/" && cp -cR "$B/.next/static" "$rel/frontend/.next/static" || { rm -rf "$rel"; die "packaging the release failed"; }
     [[ -d "$B/public" ]] && cp -cR "$B/public" "$rel/frontend/public"
+    fi
+    wait "$bpid" || { rm -rf "$rel"; die "backend dependencies failed"; }
     echo "$sha" > "$rel/.complete"
   fi
   # Code-only release (same migration files as the running one): the database is not touched, so no
@@ -520,12 +527,14 @@ cmd_ship() {
   git fetch -q muzmesh || die "fetch failed"
   git rebase -q muzmesh/main || { git rebase --abort; die "your commits conflict with main; fix and retry"; }
   [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
-  say "[$((SECONDS - t0))s] == typecheck (incremental)"
-  ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || die "type errors; nothing shipped"
+  if git diff --quiet muzmesh/main HEAD -- workspace/frontend; then say "[$((SECONDS - t0))s] == no frontend changes: no typecheck"
+  else say "[$((SECONDS - t0))s] == typecheck (incremental)"
+    ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || die "type errors; nothing shipped"; fi
   say "[$((SECONDS - t0))s] == tests for what changed"
   workspace/scripts/test-affected.sh muzmesh/main || die "a new test failure; nothing shipped"
-  git push -q muzmesh HEAD:refs/heads/main || die "push failed"
-  MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
+  git push -q muzmesh HEAD:refs/heads/main & local ppid=$!   # GitHub in parallel with the deploy
+  MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || { wait "$ppid"; die "deploy failed"; }
+  wait "$ppid" || say "WARNING: live, but the push to main failed; run: git push muzmesh HEAD:main"
   say "shipped in $((SECONDS - t0))s"
 }
 cmd_rollback_to() {
@@ -678,6 +687,7 @@ case "${1:-}" in
   install) cmd_install ;;
   update) shift; cmd_update "$@" ;;
   ship) cmd_ship ;;
+  dev) shift; d="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run muzmesh dev inside the repo"; exec "$d/workspace/scripts/dev.sh" "$@" ;;
   rollback) cmd_rollback ;;
   start) shift; cmd_start "$@" ;;
   stop) shift; cmd_stop "$@" ;;
