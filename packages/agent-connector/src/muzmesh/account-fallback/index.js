@@ -148,7 +148,10 @@ async function runWithFallback(adapter, msg, { provider, handle, sessions, share
   adapter._accountTurns = adapter._accountTurns || {};
   const generation = adapter._stopGenerationFor(channel);
   // All cooling: use the main account, so its own error is what gets shown.
+  const chosen = chosenEmail(adapter);
+  const picked = chosen && accounts.find((a) => (a.email || (a.email = accountEmail(provider, a.dir))) === chosen && available(a));
   let account = (preferred && preferred(channel, accounts))
+    || picked
     || accounts.find((a) => available(a)) || accounts[0];
   let current = msg;
   try {
@@ -156,7 +159,7 @@ async function runWithFallback(adapter, msg, { provider, handle, sessions, share
       const turn = { account, accounts, retry: null };
       account.email = account.email || accountEmail(provider, account.dir);
       adapter._accountTurns[channel] = turn;
-      recordAccount(adapter, account, provider);
+      recordAccount(adapter, account, provider, accounts);
       await withOwnSession(adapter, channel, account, sessions(), shares, () => handle(current));
       if (!turn.retry) return undefined;
       if (adapter._stopGenerationFor(channel) !== generation || adapter.wasStopRequested()) return undefined;
@@ -315,7 +318,7 @@ function accountEmail(provider, dir) {
 }
 
 /** Note which account an agent is answering on, for its settings panel (same folder as the lessons). */
-function recordAccount(adapter, account, provider = 'claude') {
+function recordAccount(adapter, account, provider = 'claude', all = []) {
   try {
     const dir = process.env.MUZMESH_LESSONS_DIR || path.join(os.homedir(), 'MuzMesh', 'lessons');
     const file = path.join(dir, `accounts-${adapter.workspaceId}.json`);
@@ -325,7 +328,8 @@ function recordAccount(adapter, account, provider = 'claude') {
     const before = agents[adapter.agentName];
     const now = new Date().toISOString();
     const email = accountEmail(provider, account.dir);
-    agents[adapter.agentName] = { account: short, email, primary: !!account.primary, since: before && before.account === short && before.email === email ? before.since : now, at: now };
+    const options = all.map((a) => ({ email: a.email || accountEmail(provider, a.dir), label: a.label.replace(/^its /, '').replace(/ account/, '') })).filter((o) => o.email);
+    agents[adapter.agentName] = { account: short, email, options, primary: !!account.primary, since: before && before.account === short && before.email === email ? before.since : now, at: now };
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     const temp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temp, JSON.stringify({ agents }), { mode: 0o600 });
@@ -333,6 +337,15 @@ function recordAccount(adapter, account, provider = 'claude') {
   } catch {
     // The panel is a convenience; never fail a turn over it.
   }
+}
+
+/** The account a person chose for this agent in its settings (an email), or '' for automatic. */
+function chosenEmail(adapter) {
+  try {
+    const dir = process.env.MUZMESH_LESSONS_DIR || path.join(os.homedir(), 'MuzMesh', 'lessons');
+    const row = JSON.parse(fs.readFileSync(path.join(dir, `account-choice-${adapter.workspaceId}.json`), 'utf8')).agents || {};
+    return String(row[adapter.agentName] || '').toLowerCase();
+  } catch { return ''; }
 }
 
 /** At start-up, before any reply: an agent with backups is on its own account until a limit moves it. */
@@ -345,9 +358,9 @@ function announceAccount(adapter) {
   const dir = process.env.MUZMESH_LESSONS_DIR || path.join(os.homedir(), 'MuzMesh', 'lessons');
   try {
     const known = JSON.parse(fs.readFileSync(path.join(dir, `accounts-${adapter.workspaceId}.json`), 'utf8')).agents || {};
-    if (known[adapter.agentName]) return;
+    if (known[adapter.agentName] && known[adapter.agentName].options) return;
   } catch {}
-  recordAccount(adapter, accounts[0], provider);
+  recordAccount(adapter, accounts[0], provider, accounts);
 }
 
 /** The account a turn is running on, for the reply's badge. Empty unless fallback is set up. */

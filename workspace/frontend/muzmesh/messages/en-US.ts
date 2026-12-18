@@ -629,6 +629,11 @@ export const muzmeshMessagesEnUS = {
     main: 'its main account',
     backup: '{name}, used because the main account hit its limit',
     since: 'since {when}',
+    choose: 'Account to use',
+    auto: 'Automatic (main, then backup at a limit)',
+    hint: 'Applies from the next message. If the chosen account hits its limit, the agent still switches by itself.',
+    saved: 'Account saved',
+    failed: 'Could not save the account',
   },
   mzQueue: {
     title: 'Waiting messages',

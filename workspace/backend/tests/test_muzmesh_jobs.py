@@ -44,5 +44,7 @@ def test_accounts_reader_hides_junk(tmp_path, monkeypatch):
         "claude-4": {"account": "backup 1", "email": "a@b.co", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x", "secret": "no"},
         "bad": "text"}}))
     rows = accounts._read(ws)
-    assert rows == {"claude-4": {"account": "backup 1", "email": "a@b.co", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x"}}
+    assert rows == {"claude-4": {"account": "backup 1", "email": "a@b.co", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x", "options": [], "chosen": ""}}
+    (tmp_path / f"account-choice-{ws}.json").write_text(json.dumps({"agents": {"claude-4": "a@b.co"}}))
+    assert accounts._read(ws)["claude-4"]["chosen"] == "a@b.co"
     assert accounts._read("../etc") == {}

@@ -627,6 +627,11 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     main: '主账号',
     backup: '{name}，因主账号已达上限而使用',
     since: '自 {when}',
+    choose: '使用的账号',
+    auto: '自动（先用主账号，达到上限后用备用）',
+    hint: '从下一条消息开始生效。若所选账号达到上限，智能体仍会自动切换。',
+    saved: '账号已保存',
+    failed: '无法保存账号',
   },
   mzQueue: {
     title: '等待中的消息',
