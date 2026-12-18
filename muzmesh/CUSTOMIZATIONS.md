@@ -49,6 +49,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `backend/app/routers/files.py` (Phase 13) | PUT content: file row lock; a stale `base_sha256` goes to `merge_stale_save` (409 with diff on overlap); response adds `merged` |
 | `frontend/lib/api.ts`, `components/files/use-preview-content.ts` | `updateFileContent` returns `merged`; a merged save reloads the text and says it was combined |
 | `frontend/components/artifacts/message-artifacts.tsx`, `components/chat/message-attachments.tsx` | `<InlineHtml>` (muzmesh/artifacts/inline-html.tsx) in place of an HTML file's card (one card with reload, full screen, open in panel; the old card is its fallback): the page runs in the message in an opaque-origin sandbox and sizes itself |
+| `frontend/components/chat/markdown-image.tsx`, `components/chat/markdown-content.tsx` | an image or link pointing at a path on the agent's computer renders `<LocalFileNotice>` (muzmesh/artifacts/local-file.tsx) with "Ask to share it" instead of a broken image or dead link |
 | `backend/app/main.py` (routine scheduler) | after the tick claim and busy/backoff checks: `if _mz_employee_gate(db, workspace, rt, agent_name, now): continue`; fire payload gets `run_key` (`due_ms` added to the materialized row) |
 | `backend/app/services/thread_collaboration.py` | `add_duty_hint(event, targets, context)` after the rich-replies hint |
 | `frontend/components/agents/agent-profile-panel.tsx` | `<ExtensionSlot name="agent-settings" props={{ agent }} />` after the usage card (not for cloud agents) |

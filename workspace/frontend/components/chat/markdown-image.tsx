@@ -3,6 +3,7 @@
 import type { ImgHTMLAttributes } from 'react';
 import { AuthenticatedImage } from '@/components/files/authenticated-image';
 import { shareOrigin } from '@/lib/share-origin';
+import { isLocalPath, LocalFileNotice } from '@/muzmesh/artifacts/local-file'; // Muzmesh
 
 const FILE_ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const bareFileId = new RegExp(`^${FILE_ID}$`, 'i');
@@ -23,6 +24,7 @@ export function markdownImageFileId(src: string): string | undefined {
 }
 
 export function MarkdownImage({ src, ...props }: ImgHTMLAttributes<HTMLImageElement>) {
+  if (isLocalPath(src)) return <LocalFileNotice src={src} label={props.alt} />; // Muzmesh: a path on the agent's computer
   const fileId = typeof src === 'string' ? markdownImageFileId(src) : undefined;
   if (fileId) return <AuthenticatedImage {...props} fileId={fileId} />;
   return <img {...props} src={src} />;

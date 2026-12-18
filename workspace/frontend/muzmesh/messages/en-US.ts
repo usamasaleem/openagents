@@ -4,6 +4,11 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  localFile: {
+    notShared: "Saved on the agent's computer, not shared to the workspace",
+    ask: 'Ask to share it',
+    askText: 'Please upload {name} to this thread and embed it, so I can see it here.',
+  },
   employees: {
     title: 'AI employee',
     hint: 'Give this agent a job and limits for its routines. Only people can change these.',

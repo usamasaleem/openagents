@@ -1,5 +1,6 @@
 'use client';
 
+import { isLocalPath, LocalFileNotice } from '@/muzmesh/artifacts/local-file'; // Muzmesh
 import { memo, type ReactNode, useMemo, isValidElement, cloneElement } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -240,7 +241,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
     },
 
     // Links
-    a: ({ href, children }) => (
+    a: ({ href, children }) => isLocalPath(href) ? <LocalFileNotice src={href} label={typeof children === 'string' ? children : null} /> /* Muzmesh */ : (
       <a
         href={href}
         target="_blank"

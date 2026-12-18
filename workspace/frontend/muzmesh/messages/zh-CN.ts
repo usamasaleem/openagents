@@ -2,6 +2,11 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  localFile: {
+    notShared: '保存在智能体的电脑上，未共享到工作区',
+    ask: '请求共享',
+    askText: '请把 {name} 上传到这个对话并嵌入，这样我就能在这里看到。',
+  },
   employees: {
     title: 'AI 员工',
     hint: '为该智能体设定职责和例行任务的限制。只有人可以修改。',

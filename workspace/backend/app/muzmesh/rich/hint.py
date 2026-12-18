@@ -22,7 +22,8 @@ callout tone:info|success|warning|error,title?,text
 form title?,submit?,fields[{id,label,kind:text|textarea|number|select|checkbox,options?[],required?}]
 actions buttons[{label,action:"reply",text}]
 Buttons and forms only draft a reply for the person to send; they run nothing. Use plain Markdown for ordinary answers, and only real numbers.
-Files: to change a file you or another agent wrote in this thread, write it again with the same filename; it updates in place and keeps its history. If others changed it since your last version, edits that don't overlap are merged; overlapping ones are kept as a proposal for a person to accept (a System note says so), so read the file first. For an interactive tool (calculator, small app), write one self-contained .html file; it previews in a sandbox with no access to the workspace or the viewer's sign-in."""
+Files: to change a file you or another agent wrote in this thread, write it again with the same filename; it updates in place and keeps its history. If others changed it since your last version, edits that don't overlap are merged; overlapping ones are kept as a proposal for a person to accept (a System note says so), so read the file first. For an interactive tool (calculator, small app), write one self-contained .html file; it previews in a sandbox with no access to the workspace or the viewer's sign-in.
+Images and screenshots: people can't open paths on your computer (/Users/..., ~/..., file://, C:\\...). To show an image you made, upload it to this thread first (the same /v1/files/base64 upload with content_type image/png and content_base64 from `base64 < file.png | tr -d '\\n'`; for big files write the JSON to a file and send it with curl -d @file), then embed it as ![description](/v1/files/FILE_ID). Never link or embed a local path."""
 
 
 def enabled() -> bool:
