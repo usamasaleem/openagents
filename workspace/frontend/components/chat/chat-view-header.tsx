@@ -1,5 +1,6 @@
 'use client';
 
+import { AccountBadge } from '@/muzmesh/accounts/header-badge'; // Muzmesh
 import { useRef, useState } from 'react';
 import { ChevronLeft, Cpu, Globe, Lock, PanelRight, Pencil, Share2, Square } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -52,6 +53,7 @@ export function ChatViewHeader({ sessionId, session, dm, onOpenProfile, canShare
   // Hidden when that agent runs on its own default.
   const leader = session?.master ? sessionAgents.find((a) => a.agentName === session.master) : null;
   const modelAgent = isDM ? null : leader || (sessionAgents.length === 1 ? sessionAgents[0] : null);
+  const accountAgent = isDM ? (dm.counterpart?.startsWith('openagents:') ? dm.counterpart.slice('openagents:'.length) : null) : (modelAgent?.agentName ?? null); // Muzmesh
   const stopping = stoppingSessionIds.has(sessionId);
   const previewOpen = splitBrowser && showBrowserPreview;
 
@@ -81,6 +83,8 @@ export function ChatViewHeader({ sessionId, session, dm, onOpenProfile, canShare
           <span className="truncate font-mono">{modelAgent.model}</span>
         </Badge></WithTooltip>
       )}
+
+      {accountAgent && <AccountBadge agent={accountAgent} />}{/* Muzmesh */}
 
       {/* Stop button — visible when agents are working */}
       {(activeSessionIds.has(sessionId) || stopping) && (
