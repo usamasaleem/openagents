@@ -92,7 +92,7 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
   const filteredPeople = filterMentionPeople(threadPeople, mentionFilter, selfEmail);
 
   const offerAll = !!conversationId && !conversationId.startsWith('dm:') && 'all'.startsWith(filter);
-  const offerAgents = !!conversationId && !conversationId.startsWith('dm:') && inThread.length > 1 && 'agents'.startsWith(filter); // Muzmesh
+  const offerAgents = !!conversationId && !conversationId.startsWith('dm:') && participants.agents.length > 1 && 'agents'.startsWith(filter); // Muzmesh
 
   const mentionItems: MentionItem[] = [
     ...(offerAll ? [{ type: 'all' as const }] : []),

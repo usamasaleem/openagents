@@ -83,6 +83,15 @@ it('offers @all in threads and sends it without agent mentions', async () => {
   await act(async () => document.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   expect(send).toHaveBeenCalledWith('@all hello', [], [], []);
 });
+it('offers @agents when the thread has two usable agents, whatever their names', async () => {
+  vi.mocked(workspaceApi.getChannelParticipants).mockResolvedValue({ ...participants(['me@example.com']),
+    agents: ['planner', 'developer'].map(agent_name => ({ agent_name, request_access: 'yes' })) as never });
+  await render(); await type('@agen');
+  const every = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('@agents'))!;
+  expect(every).toBeDefined();
+  await act(async () => every.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+  expect(document.querySelector('textarea')!.value).toBe('@agents ');
+});
 it('displays a clicked sender mention by name, preserves the draft, and sends its stable identity', async () => {
   await act(async()=>root.render(React.createElement(ChatInput,{conversationId:'thread',onSend:send,draft:'Existing text @sam@example.com ',focusKey:1})));
   await act(async()=>new Promise(resolve=>setTimeout(resolve,30)));
