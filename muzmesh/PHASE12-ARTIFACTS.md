@@ -21,3 +21,7 @@ HTML previews render in `sandbox="allow-scripts"` without `allow-same-origin`. A
 - No Sandpack/React mini-app runtime, Monaco or rich-text editor (no new dependencies). React-style tools are written as single HTML files.
 - No per-preview CPU or memory limit beyond the browser's own; a runaway page can be closed with the panel.
 - Revision bytes stay in storage after a file is purged from the trash (rows go with the file).
+
+## Inline in chat (2026-12-18)
+
+An HTML file linked or attached in a message now runs inside the message (`muzmesh/artifacts/inline-html.tsx`), sized to its content up to 720 px and resizable. Same sandbox as the panel (`allow-scripts allow-forms`, no `allow-same-origin`); the only message it can send is its height. Files over 1 MB and public share pages keep the card only.

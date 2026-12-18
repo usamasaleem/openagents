@@ -12,6 +12,8 @@ Phase 11 (rich responses): built 2026-12-18; see `muzmesh/PHASE11-RICH-RESPONSES
 
 Phase 12 (artifacts with history): built 2026-12-18; see `muzmesh/PHASE12-ARTIFACTS.md`.
 
+Phase 13 (collaborative artifacts): built 2026-12-18; see `muzmesh/PHASE13-COLLABORATIVE-ARTIFACTS.md`.
+
 | Phase | Mode | Status | Notes |
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |

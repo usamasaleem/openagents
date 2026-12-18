@@ -1800,16 +1800,24 @@ async def update_file_content(
 
     store = get_file_store()
     loop = asyncio.get_event_loop()
+    merged = False  # Muzmesh
+    from app.muzmesh.artifacts.revisions import lock as _lock_file  # Muzmesh: one writer at a time
+    _lock_file(db, record)
     if body.base_sha256:
         try:
             current = await loop.run_in_executor(None, store.read, record.storage_key)
         except FileNotFoundError:
             current = b""
         if hashlib.sha256(current).hexdigest() != body.base_sha256.strip().lower():
-            return json_response(
-                ResponseCode.CONFLICT,
-                "This file changed since you opened it. Reload it to see the latest version.",
-            )
+            from app.muzmesh.artifacts.collab import merge_stale_save  # Muzmesh: merge edits that don't overlap
+            merged_data, conflict = merge_stale_save(db, record, body.base_sha256, current, data)
+            if conflict:
+                return json_response(
+                    ResponseCode.CONFLICT,
+                    "This file changed since you opened it. Reload it to see the latest version.",
+                    conflict,
+                )
+            data, merged = merged_data, True
 
     from app.muzmesh.artifacts import revisions as _revisions  # Muzmesh: keep the version being replaced
     _revisions.ensure_baseline(db, record)
@@ -1850,6 +1858,7 @@ async def update_file_content(
         "channel_name": record.channel_name,
         "created_at": record.created_at.isoformat() if record.created_at else None,
         "sha256": hashlib.sha256(data).hexdigest(),
+        "merged": merged,  # Muzmesh: the saved text includes someone else's newer changes
         **_access_meta(db, workspace.id, _viewer, record),
     })
 

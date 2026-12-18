@@ -3102,12 +3102,13 @@ class WorkspaceApi {
 
   /** Save an edited markdown file in place. `baseSha256` is the hash of the
    *  text the editor opened; the server answers 409 if the file moved on. */
-  async updateFileContent(fileId: string, content: string, baseSha256?: string): Promise<WorkspaceFile> {
+  async updateFileContent(fileId: string, content: string, baseSha256?: string): Promise<WorkspaceFile & { merged?: boolean }> {
     const raw = await this.request<Record<string, unknown>>(`/v1/files/${encodeURIComponent(fileId)}/content`, {
       method: 'PUT',
       body: JSON.stringify({ network: this.requireWorkspace(), content, base_sha256: baseSha256 }),
     });
-    return mapFileResponse(raw);
+    // Muzmesh: `merged` means the saved text also holds someone else's newer changes.
+    return { ...mapFileResponse(raw), merged: raw.merged === true };
   }
 }
 

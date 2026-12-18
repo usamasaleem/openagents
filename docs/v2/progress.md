@@ -1,5 +1,12 @@
 # OpenAgents 2.0 progress
 
+## 2026-12-18: Phase 13 built
+
+- Done: merge or refuse stale saves, agent proposals with accept/reject, comments with quotes. See `muzmesh/PHASE13-COLLABORATIVE-ARTIFACTS.md`.
+- Evidence: `tests/test_muzmesh_artifact_collab.py` (9), `muzmesh/artifacts/history.test.ts` (5), local browser run: two editors merged, proposal shown with System note, comment added.
+- Remaining: no live co-editing (Yjs) or reviewer assignment.
+- Next: Phase 14, after owner approval.
+
 ## 2026-12-18: Phase 12 built
 
 - Done: file revisions, revise-in-place for agents, history and restore in the artifact panel. See `muzmesh/PHASE12-ARTIFACTS.md`.
