@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { ArrowUp } from 'lucide-react';
+import { recallOnArrowUp } from '@/muzmesh/queue/recall'; // Muzmesh
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group';
 import { Kbd } from '@/components/ui/kbd';
 import { cn } from '@/lib/utils';
@@ -175,6 +176,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
     // Ignore Enter during IME composition (Chinese, Japanese, Korean input)
     if (e.nativeEvent.isComposing || e.key === 'Process') return;
     if (slash.onKeyDown(e)) return; // Muzmesh
+    if (recallOnArrowUp(e, message)) return; // Muzmesh
 
     if (showMentions && mentionItems.length > 0) {
       if (e.key === 'ArrowDown') {

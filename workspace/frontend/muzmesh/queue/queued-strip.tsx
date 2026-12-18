@@ -5,8 +5,10 @@
  * "Edit" takes one back into the box (nothing is lost on a typo); "Cancel"
  * drops it. Upstream only listed them in a side tab.
  */
+import { useEffect } from 'react';
 import { Clock, Pencil, X } from 'lucide-react';
 import { useT } from '@/lib/i18n';
+import { setQueueRecall } from './recall';
 import { prefillComposer } from '@/components/chat/composer-prefill';
 import { useQueuedMessages, type PendingQueueEntry } from '@/components/chat/use-queued-messages';
 import type { WorkspaceAgent, WorkspaceMessage } from '@/lib/types';
@@ -16,11 +18,18 @@ export function QueuedStrip({ channel, messages, pending, agents, draft }: {
 }) {
   const t = useT();
   const { queued, cancel } = useQueuedMessages(channel, messages, pending, agents);
-  if (!queued.length) return null;
   const edit = (id: string, content: string) => {
     void cancel(id);
     prefillComposer(draft.trim() ? `${content}\n\n${draft}` : content);
   };
+  const newest = [...queued].reverse().find((q) => !q.pending);
+  useEffect(() => {
+    if (!newest) return;
+    setQueueRecall(() => { edit(newest.queueId, newest.content); return true; });
+    return () => setQueueRecall(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newest?.queueId, draft]);
+  if (!queued.length) return null;
   return (
     <ul className="mb-1 flex flex-col gap-1" aria-label={t('mzQueue.title')}>
       {queued.map((q, i) => (
