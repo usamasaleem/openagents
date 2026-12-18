@@ -272,7 +272,10 @@ cmd_backup() {
   for l in "$ST"/logs/*.log; do [[ $(stat -f %z "$l" 2>/dev/null || echo 0) -gt 52428800 ]] && : > "$l"; done
   say "backup: $out ($(du -h "$out" | cut -f1))"
   if offsite_enabled; then
+    if [[ -n "${MUZMESH_OFFSITE_BG:-}" ]]; then ( MUZMESH_OFFSITE_BG= ; if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; if [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]]; then ( cmd_offsite_verify >/dev/null 2>&1 ) || say "WARNING: weekly off-site verification failed"; fi; else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi ) >>"$ST/logs/backup.log" 2>&1 &
+      say "off-site upload continues in the background (logs/backup.log)"; else
     if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; if [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]]; then ( cmd_offsite_verify >/dev/null 2>&1 ) || say "WARNING: weekly off-site verification failed"; fi; else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi
+    fi
   fi
   return 0
 }
@@ -467,9 +470,16 @@ cmd_update() {
     [[ -d "$B/public" ]] && cp -cR "$B/public" "$rel/frontend/public"
     echo "$sha" > "$rel/.complete"
   fi
-  if [[ -n "$(current)" ]]; then say "[$((SECONDS - t0))s] == backup before migrating"; cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
-  say "[$((SECONDS - t0))s] == migrating"
-  ( cd "$rel/backend" && PYTHONPATH=. .venv/bin/alembic upgrade head 2>&1 | tail -3 ) || die "migration failed; nothing changed"
+  # Code-only release (same migration files as the running one): the database is not touched, so no
+  # pre-update backup or migration run is needed (daily backups continue). Otherwise back up first.
+  local cur="$ST/releases/$(current)"
+  if [[ -n "$(current)" ]] && diff -q "$cur/backend/alembic/versions" "$rel/backend/alembic/versions" >/dev/null 2>&1; then
+    say "[$((SECONDS - t0))s] == no new migrations: skipping backup and migrate"
+  else
+    if [[ -n "$(current)" ]]; then say "[$((SECONDS - t0))s] == backup before migrating"; MUZMESH_OFFSITE_BG=1 cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
+    say "[$((SECONDS - t0))s] == migrating"
+    ( cd "$rel/backend" && PYTHONPATH=. .venv/bin/alembic upgrade head 2>&1 | tail -3 ) || die "migration failed; nothing changed"
+  fi
   local prev; prev="$(current)"
   ln -sfn "$rel" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
   sed -i '' '/^MUZMESH_BUILD=/d' "$ST/env"; echo "MUZMESH_BUILD=$sha" >> "$ST/env"
