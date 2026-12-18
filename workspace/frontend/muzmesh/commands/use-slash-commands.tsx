@@ -33,7 +33,10 @@ const catalogCache = new Map<string, { at: number; catalog: CommandCatalog }>();
 
 interface Options {
   channel: string | null;
+  /** Every workspace agent, so an explicit `@agent` resolves. */
   agents: WorkspaceAgent[];
+  /** The agents in this thread; only these are offered without an `@agent`. */
+  threadAgentNames?: string[];
   /** The agent that answered last in this thread. */
   replyAgent?: string;
   message: string;
@@ -59,17 +62,18 @@ export function resolveTarget(agents: WorkspaceAgent[], mentioned: string | null
   return real.length === 1 ? real[0] : null;
 }
 
-export function useSlashCommands({ channel, agents, replyAgent, message, setMessage, clear, focus }: Options) {
+export function useSlashCommands({ channel, agents, threadAgentNames, replyAgent, message, setMessage, clear, focus }: Options) {
   const t = useT();
   const parsed = React.useMemo(() => parseSlash(message), [message]);
   const skill = !!parsed?.skill;
-  const choices = pickerAgents(agents, skill);
+  const inThread = threadAgentNames ? agents.filter((a) => threadAgentNames.includes(a.agentName)) : agents;
+  const choices = pickerAgents(inThread, skill);
   const [tab, setTab] = React.useState<{ channel: string | null; agent: string } | null>(null);
   const named = (name?: string) => choices.find((a) => a.agentName === name);
   const target = !parsed ? null
     : parsed.agent ? resolveTarget(agents, parsed.agent)
     : named(tab?.channel === channel ? tab?.agent : undefined) ?? named(replyAgent) ?? choices[0]
-      ?? (skill ? null : resolveTarget(agents, null));
+      ?? (skill ? null : resolveTarget(inThread, null));
   const targetName = target?.agentName ?? null;
   const [catalog, setCatalog] = React.useState<CommandCatalog | null>(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
@@ -121,7 +125,7 @@ export function useSlashCommands({ channel, agents, replyAgent, message, setMess
     const pre = parsed?.prefix ?? '';
     const sigil = skill ? '$' : '/';
     // With several agents the draft names the one whose command this is.
-    const mention = !pre && target && pickerAgents(agents, false).length > 1 ? `@${target.agentName} ` : pre;
+    const mention = !pre && target && pickerAgents(inThread, false).length > 1 ? `@${target.agentName} ` : pre;
     setMessage(`${mention}${sigil}${cmd.name} `);
     setDismissed(true);
     focus();

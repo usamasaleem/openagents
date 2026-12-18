@@ -21,14 +21,14 @@ Element.prototype.scrollIntoView = () => {};
 
 const agents = [{ agentName: 'claude', agentType: 'claude' }, { agentName: 'codex', agentType: 'codex' }] as WorkspaceAgent[];
 
-async function mount(initial: string, replyAgent?: string) {
+async function mount(initial: string, replyAgent?: string, threadAgentNames?: string[]) {
   const host = document.body.appendChild(document.createElement('div'));
   let draft = initial;
   let slash!: ReturnType<typeof useSlashCommands>;
   function Probe() {
     const [message, set] = useState(initial);
     draft = message;
-    slash = useSlashCommands({ channel: 'c', agents, replyAgent, message, setMessage: set, clear: () => set(''), focus: () => {} });
+    slash = useSlashCommands({ channel: 'c', agents, threadAgentNames, replyAgent, message, setMessage: set, clear: () => set(''), focus: () => {} });
     return slash.overlay;
   }
   await act(async () => { createRoot(host).render(createElement(Probe)); });
@@ -52,6 +52,13 @@ describe('command menu', () => {
     expect(m.options()).toEqual(['/status', '/deploy']);
     await m.choose(0);
     expect(m.draft()).toBe('@codex /status ');
+  });
+
+  it('offers only the agents in this thread', async () => {
+    const m = await mount('/', undefined, ['codex']);
+    expect(m.options()).toEqual(['/status', '/deploy']);
+    await m.choose(0);
+    expect(m.draft()).toBe('/status '); // one agent here, so nothing to name
   });
 
   it('switches agent with the tabs', async () => {
