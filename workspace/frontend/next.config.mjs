@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Muzmesh: `muzmesh ship` already ran an incremental typecheck; skip Next's slower full one.
+  ...(process.env.MUZMESH_TYPECHECKED === '1' && { typescript: { ignoreBuildErrors: true } }),
   ...(process.env.NEXT_DEV_ALLOWED_ORIGIN && {
     allowedDevOrigins: [process.env.NEXT_DEV_ALLOWED_ORIGIN],
   }),
