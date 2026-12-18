@@ -8,7 +8,7 @@ import { OnboardingSurfaceContext } from './onboarding-surface';
 
 const state = vi.hoisted(() => ({ openView: vi.fn(), unreadThreadsTotal: 0, servicesEnabled: true as boolean | undefined }));
 vi.mock('./layout-context', () => ({ useLayout: () => ({
-  viewMode: 'threads', railViewMode: 'threads', openView: state.openView, isRailExpanded: true, setThreadFilter: vi.fn(),
+  viewMode: 'threads', railViewMode: 'threads', openView: state.openView, openNewThread: vi.fn(), isRailExpanded: true, setThreadFilter: vi.fn(),
 }), RAIL_WIDTH_COLLAPSED: 48, RAIL_WIDTH_EXPANDED: 208 }));
 vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({
   unreadThreadsTotal: state.unreadThreadsTotal, workspace: { name: 'Test', settings: { services_enabled: state.servicesEnabled } }, agents: [{ agentName: 'shared', ownerEmail: 'maya@example.com', status: 'online', canStartThread: true }],
@@ -31,6 +31,16 @@ vi.mock('@/components/threads/desktop-notification-prompt', () => ({ DesktopNoti
 vi.mock('./search-menu', () => ({ SearchMenu: () => null }));
 vi.mock('./user-menu', () => ({ UserMenu: () => null }));
 vi.mock('./rail-edge', () => ({ RailEdge: () => null }));
+// Muzmesh: the grouped rail (muzmesh/rail) is tested on its own; here it
+// renders each view as a plain button so the rail's wiring stays visible.
+const rail = vi.hoisted(() => ({ items: [] as { mode: string; label: string; count?: number }[] }));
+vi.mock('@/muzmesh/rail/grouped-nav', () => ({
+  GroupedRailNav: ({ items, activeMode, onOpen }: { items: { mode: string; label: string; count?: number }[]; activeMode: string; onOpen: (i: unknown) => void }) => {
+    rail.items = items;
+    return React.createElement('div', null, items.map((i) => React.createElement('button', { key: i.mode, 'data-active': i.mode === activeMode, onClick: () => onOpen(i) }, i.label)));
+  },
+}));
+vi.mock('@/muzmesh/rail/agent-sections', () => ({ AgentSections: () => React.createElement('div', null, 'agent-sections') }));
 vi.stubGlobal('React', React);
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -40,8 +50,7 @@ it('shows shared agents alongside workspace navigation for a member with no owne
   try {
     await act(async () => root.render(React.createElement(NavRail)));
     for (const label of ['views.files', 'views.knowledge', 'views.issues', 'views.inbox', 'collab.viewAgents']) expect(host.textContent).toContain(label);
-    expect(host.textContent).toContain('shared');
-    expect(host.textContent).toContain('nav.agentsWithCount');
+    expect(host.textContent).toContain('agent-sections');
     expect(host.textContent).not.toContain('views.tasks');
     const services = [...host.querySelectorAll('button')].find(b => b.textContent === 'collab.viewAgents')!;
     await act(async () => services.click());
@@ -49,20 +58,17 @@ it('shows shared agents alongside workspace navigation for a member with no owne
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it('shows the Threads unread total, caps large counts, and clears the badge at zero', async () => {
+it('passes the Threads unread total to the grouped rail, which sums it per destination', async () => {
   const host = document.createElement('div'); document.body.append(host);
   const root = createRoot(host);
-  const threads = () => [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith('views.threads'))!;
+  const threads = () => rail.items.find(i => i.mode === 'threads')!;
   try {
     state.unreadThreadsTotal = 7;
     await act(async () => root.render(React.createElement(NavRail)));
-    expect(threads().querySelector('[aria-label="nav.unreadCount"]')?.textContent).toBe('7');
-    state.unreadThreadsTotal = 120;
-    await act(async () => root.render(React.createElement(NavRail)));
-    expect(threads().querySelector('[aria-label="nav.unreadCount"]')?.textContent).toBe('99+');
+    expect(threads().count).toBe(7);
     state.unreadThreadsTotal = 0;
     await act(async () => root.render(React.createElement(NavRail)));
-    expect(threads().querySelector('[aria-label="nav.unreadCount"]')).toBeNull();
+    expect(threads().count).toBe(0);
   } finally { state.unreadThreadsTotal = 0; await act(async () => root.unmount()); host.remove(); }
 });
 
@@ -82,20 +88,22 @@ it('selects Manage Agents rather than the seeded thread while onboarding owns th
     expect(state.openView).toHaveBeenCalledWith('threads');
     await act(async () => root.render(React.createElement(OnboardingSurfaceContext.Provider, { value: { active: false } }, React.createElement(NavRail))));
     expect(threads.getAttribute('data-active')).toBe('true');
-    expect(connect.getAttribute('data-active')).toBe('false');
+    // Muzmesh: with agents connected, New task takes Manage Agents' place.
+    expect([...host.querySelectorAll('button')].some(b => b.textContent === 'nav.manageAgents')).toBe(false);
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it('puts Manage Agents at the top with Inbox as the envelope beside it, as dashboard-01 does', async () => {
+it('leads with New task once agents are connected, with Inbox as the envelope beside it', async () => {
   const host = document.createElement('div'); document.body.append(host);
   const root = createRoot(host);
   try {
     await act(async () => root.render(React.createElement(NavRail)));
     const buttons = [...host.querySelectorAll('button')];
-    const manage = buttons.findIndex(b => b.textContent === 'nav.manageAgents');
+    const task = buttons.findIndex(b => b.textContent === 'rail.newTask');
     const threads = buttons.findIndex(b => b.textContent?.startsWith('views.threads'));
-    expect(manage).toBeGreaterThanOrEqual(0);
-    expect(manage).toBeLessThan(threads);
+    expect(task).toBeGreaterThanOrEqual(0);
+    expect(task).toBeLessThan(threads);
+    expect(buttons.some(b => b.textContent === 'nav.manageAgents')).toBe(false);
     const inbox = host.querySelectorAll('button[aria-label="views.inbox"]');
     expect(inbox).toHaveLength(1);
     await act(async () => (inbox[0] as HTMLButtonElement).click());
