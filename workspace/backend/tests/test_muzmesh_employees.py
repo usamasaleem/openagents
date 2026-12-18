@@ -214,3 +214,19 @@ def test_the_duty_reaches_the_agent_with_the_approval_rules(db, workspace):
     text = event.metadata["thread_agent_instructions"][AGENT]
     assert "daily status report" in text and "wait for a yes" in text and "r1:123" in text
     assert "someone-else" not in event.metadata["thread_agent_instructions"]
+
+
+def test_the_off_switch_turns_policy_and_hint_off(client, db, workspace, monkeypatch):
+    from types import SimpleNamespace
+    from app.models import Workspace
+    from app.muzmesh.employees.hint import add_duty_hint
+    monkeypatch.setenv("MUZMESH_EMPLOYEES", "off")
+    _routine(db, workspace)
+    _duty(db, workspace, paused=True, responsibilities="x")
+    db.add(WorkspaceStop(workspace_id=workspace["id"], stopped=True))
+    db.commit()
+    _fire(monkeypatch)
+    assert len(_fires(db)) == 1  # nothing held: routines behave as before Phase 14
+    event = SimpleNamespace(metadata={}, payload={})
+    add_duty_hint(event, [AGENT], SimpleNamespace(extra={"db": db, "workspace": db.get(Workspace, workspace["id"])}))
+    assert "thread_agent_instructions" not in event.metadata

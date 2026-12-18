@@ -1,5 +1,11 @@
 # OpenAgents 2.0 progress
 
+## 2026-12-18: Phase 15 release gates
+
+- Done: regression (0 new failures), end-to-end release test, security review, load test (3 people + 6 agents, 0 errors, p95 under 85 ms), backup restore and migration rollback on a copy of production, feature switches verified, admin/user/troubleshooting docs. See `muzmesh/PHASE15-RELEASE.md`.
+- Not done: UI unification (separate track), central error reporting, message retention limits.
+- Next: Phase 16 (desktop app), after owner approval.
+
 ## 2026-12-18: Phase 14 built
 
 - Done: agent duties (responsibilities, daily run limit, quiet hours, escalation, pause), workspace stop switch, visible skipped runs, cancel, run_key on fires, duty and approval rules sent to agents. See `muzmesh/PHASE14-AI-EMPLOYEES.md`.
