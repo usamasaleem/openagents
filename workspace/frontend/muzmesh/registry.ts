@@ -61,6 +61,12 @@ export interface SlotProps {
   'artifact-actions': { fileId: string; onChanged: () => void };
   /** Top of the agent directory (components/agents/service-directory.tsx). */
   'agent-directory': Record<string, never>;
+  /** A section in an agent's settings (components/agents/agent-profile-panel.tsx). */
+  'agent-settings': { agent: string };
+  /** Under Run now / Pause in a routine's details (components/routines/routine-details.tsx). */
+  'routine-details': { routineId: string; agent: string };
+  /** Beside "New routine" on the Routines page (components/routines/routine-list.tsx). */
+  'routines-header': Record<string, never>;
 }
 export type SlotName = keyof SlotProps;
 export type SlotWidgets = { [K in SlotName]?: ComponentType<SlotProps[K]> };

@@ -31,6 +31,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Workspace browser switch | `frontend/muzmesh/browser/browser-card.tsx` (one line in the General settings page, strings `mzBrowser.*`); `adapters/base.js` re-reads the setting every minute; `muzmesh/ops/muzmesh-ctl` installs Playwright's Chromium on each update. | `experimental` |
 | Rich replies (`openagents-ui` blocks) | new: `frontend/muzmesh/rich/*`, `backend/app/muzmesh/rich/*`, `tests/test_muzmesh_rich.py`, strings in `muzmesh/messages/*`. Upstream hooks: `markdown-content.tsx`, `agent-message-row.tsx`, `services/thread_collaboration.py`. See `PHASE11-RICH-RESPONSES.md` | `main` |
 | Artifact revisions | new: `backend/app/muzmesh/artifacts/*`, migration `115_muzmesh_artifact_revisions`, `tests/test_muzmesh_artifacts.py`, `frontend/muzmesh/artifacts/*`, slot `artifact-actions`, strings `artifactHistory.*`. See `PHASE12-ARTIFACTS.md` | `main` |
+| AI employees | new: `backend/app/muzmesh/employees/*`, migration `117_muzmesh_ai_employees`, `tests/test_muzmesh_employees.py`, `frontend/muzmesh/employees/*`, slots `agent-settings`, `routine-details`, `routines-header`, strings `employees.*`. See `PHASE14-AI-EMPLOYEES.md` | `main` |
 | Collaborative artifacts | `backend/app/muzmesh/artifacts/{merge,collab}.py`, comments and proposals in `router.py`, migration `116_muzmesh_artifact_collaboration`, `tests/test_muzmesh_artifact_collab.py`, `frontend/muzmesh/artifacts/comments.tsx`. See `PHASE13-COLLABORATIVE-ARTIFACTS.md` | `main` |
 | Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
 
@@ -47,7 +48,12 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/artifacts/artifact-panel.tsx` | `<ExtensionSlot name="artifact-actions" props={{ fileId, onChanged: reload }} />` after the file actions; `reload` bumps the preview |
 | `backend/app/routers/files.py` (Phase 13) | PUT content: file row lock; a stale `base_sha256` goes to `merge_stale_save` (409 with diff on overlap); response adds `merged` |
 | `frontend/lib/api.ts`, `components/files/use-preview-content.ts` | `updateFileContent` returns `merged`; a merged save reloads the text and says it was combined |
-| `frontend/components/artifacts/message-artifacts.tsx`, `components/chat/message-attachments.tsx` | `<InlineHtml>` (muzmesh/artifacts/inline-html.tsx) above an HTML file's card: the page runs in the message in an opaque-origin sandbox and sizes itself |
+| `frontend/components/artifacts/message-artifacts.tsx`, `components/chat/message-attachments.tsx` | `<InlineHtml>` (muzmesh/artifacts/inline-html.tsx) in place of an HTML file's card (one card with reload, full screen, open in panel; the old card is its fallback): the page runs in the message in an opaque-origin sandbox and sizes itself |
+| `backend/app/main.py` (routine scheduler) | after the tick claim and busy/backoff checks: `if _mz_employee_gate(db, workspace, rt, agent_name, now): continue`; fire payload gets `run_key` (`due_ms` added to the materialized row) |
+| `backend/app/services/thread_collaboration.py` | `add_duty_hint(event, targets, context)` after the rich-replies hint |
+| `frontend/components/agents/agent-profile-panel.tsx` | `<ExtensionSlot name="agent-settings" props={{ agent }} />` after the usage card (not for cloud agents) |
+| `frontend/components/routines/routine-details.tsx` | `<ExtensionSlot name="routine-details" props={{ routineId, agent }} />` under Run now / Pause |
+| `frontend/components/routines/routine-list.tsx` | `<ExtensionSlot name="routines-header" />` beside Create routine (wrapped in a flex group) |
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
 | `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |

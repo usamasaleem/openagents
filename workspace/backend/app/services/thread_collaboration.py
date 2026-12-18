@@ -61,3 +61,5 @@ def apply_instructions(event, context):
         event.metadata['thread_agent_instructions'] = blocks
         from app.muzmesh.rich.hint import add_format_hint  # Muzmesh: rich replies
         add_format_hint(event, targets)
+        from app.muzmesh.employees.hint import add_duty_hint  # Muzmesh: AI employee duties
+        add_duty_hint(event, targets, context)

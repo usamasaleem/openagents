@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -158,6 +159,7 @@ export function AgentProfilePanel({ docked = false }: { docked?: boolean } = {})
       </div>
       <AgentHealthCard agent={agent} />
       {!acenta && <AgentUsageCard agent={agent} />}
+      {!acenta && !isCloud && <ExtensionSlot name="agent-settings" props={{ agent: agent.agentName }} />}{/* Muzmesh */}
 
       {/* The settings people come here to change, first: the name is
           edited in the header above, then the model and the folder. The

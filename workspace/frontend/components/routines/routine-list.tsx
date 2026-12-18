@@ -1,4 +1,5 @@
 "use client";
+import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -136,6 +137,8 @@ export function RoutineList() {
                 {t("routineHub.description")}
               </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+            <ExtensionSlot name="routines-header" props={{}} />{/* Muzmesh */}
             <Button
               size="sm"
               onClick={() => {
@@ -147,6 +150,7 @@ export function RoutineList() {
               <Plus />
               {t("routines.createShort")}
             </Button>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-5">
             <div className="flex flex-wrap gap-1">
