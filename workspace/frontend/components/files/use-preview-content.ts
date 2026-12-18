@@ -131,13 +131,18 @@ export function usePreviewContent(file: WorkspaceFile | undefined, kind: FileKin
     if (!file) return;
     setSaving(true);
     try {
-      await workspaceApi.updateFileContent(file.id, saved, baseHash);
-      const bytes = new TextEncoder().encode(saved);
-      setContent(saved);
-      setContentHash(await sha256Hex(bytes.buffer as ArrayBuffer).catch(() => undefined));
+      const result = await workspaceApi.updateFileContent(file.id, saved, baseHash);
+      if (result.merged) {
+        // Muzmesh: someone saved first; their changes and these were combined. Show the result.
+        await fetchLatestRef.current?.();
+      } else {
+        const bytes = new TextEncoder().encode(saved);
+        setContent(saved);
+        setContentHash(await sha256Hex(bytes.buffer as ArrayBuffer).catch(() => undefined));
+      }
       setDraft(null);
       setConflict(false);
-      toast.success(t('files.fileSaved', { name: basename(file.filename) }));
+      toast.success(t(result.merged ? 'artifactHistory.mergedSave' : 'files.fileSaved', { name: basename(file.filename) }));
       void refreshFiles();
     } catch (err) {
       // Both refusals keep the draft: nothing the user typed is thrown away.
@@ -160,6 +165,7 @@ export function usePreviewContent(file: WorkspaceFile | undefined, kind: FileKin
     await save(draft, contentHash);
   }, [file, draft, saving, dirty, contentHash, save]);
 
+  const fetchLatestRef = useRef<(() => Promise<unknown>) | null>(null); // Muzmesh
   /** Read the file's current text again. An open draft is left as it is. */
   const fetchLatest = useCallback(async () => {
     if (!file) return null;
@@ -172,6 +178,7 @@ export function usePreviewContent(file: WorkspaceFile | undefined, kind: FileKin
     setContentHash(hash);
     return { text, hash };
   }, [file]);
+  fetchLatestRef.current = fetchLatest; // Muzmesh
 
   /** Conflict: drop the draft and show what is in the file now. */
   const discardForLatest = useCallback(async () => {

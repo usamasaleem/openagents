@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, History, RotateCcw } from 'lucide-react';
+import { Check, Download, History, RotateCcw, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { WithTooltip } from '@/components/ui/with-tooltip';
 import { useT } from '@/lib/i18n';
 import type { SlotProps } from '../registry';
-import { downloadRevision, listRevisions, restoreRevision, type Revision } from './api';
+import { acceptProposal, downloadRevision, listRevisions, rejectProposal, restoreRevision, type Revision } from './api';
 
 const POLL_MS = 15_000;
 const who = (author: string) => author.replace(/^(openagents:|human:)/, '');
@@ -26,7 +26,7 @@ export function ArtifactHistory({ fileId, onChanged }: SlotProps['artifact-actio
     try {
       const list = await listRevisions(fileId);
       setRevisions(list);
-      const head = list[0]?.id ?? null;
+      const head = list.find((r) => r.status !== 'proposed' && r.status !== 'rejected')?.id ?? null;
       if (latest.current !== null && head !== latest.current) onChanged();
       latest.current = head ?? '';
     } catch { /* no access or offline: the button just stays empty */ }
@@ -40,12 +40,15 @@ export function ArtifactHistory({ fileId, onChanged }: SlotProps['artifact-actio
     return () => clearInterval(timer);
   }, [load]);
 
-  const restore = async (revision: Revision) => {
-    if (!revisions?.length || busy) return;
+  const current = revisions?.find((r) => r.status === 'published' || r.status === 'accepted');
+  const act = async (revision: Revision, kind: 'restore' | 'accept' | 'reject') => {
+    if (!current || busy) return;
     setBusy(true);
     try {
-      await restoreRevision(fileId, revision.id, revisions[0].sha256);
-      toast.success(t('artifactHistory.restored', { number: revision.number }));
+      if (kind === 'restore') await restoreRevision(fileId, revision.id, current.sha256);
+      else if (kind === 'accept') await acceptProposal(fileId, revision.id, current.sha256);
+      else await rejectProposal(fileId, revision.id);
+      toast.success(t(`artifactHistory.${kind === 'restore' ? 'restored' : kind === 'accept' ? 'accepted' : 'rejected'}`, { number: revision.number }));
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('artifactHistory.failed'));
@@ -54,13 +57,15 @@ export function ArtifactHistory({ fileId, onChanged }: SlotProps['artifact-actio
   };
 
   const count = revisions?.length ?? 0;
+  const pending = revisions?.filter((r) => r.status === 'proposed').length ?? 0;
   return (
     <Popover onOpenChange={(open) => { if (open) void load(); }}>
       <WithTooltip label={t('artifactHistory.title')}>
         <PopoverTrigger asChild>
           <Button variant="ghost" size="icon-sm" aria-label={t('artifactHistory.title')} className="relative">
             <History className="size-4" />
-            {count > 1 && <span className="absolute -top-0.5 -right-0.5 rounded-full bg-muted px-1 text-[10px] leading-4 text-muted-foreground tabular-nums">{count}</span>}
+            {pending > 0 ? <span aria-label={t('artifactHistory.pending', { count: pending })} className="absolute -top-0.5 -right-0.5 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground tabular-nums">{pending}</span>
+              : count > 1 && <span className="absolute -top-0.5 -right-0.5 rounded-full bg-muted px-1 text-[10px] leading-4 text-muted-foreground tabular-nums">{count}</span>}
           </Button>
         </PopoverTrigger>
       </WithTooltip>
@@ -69,12 +74,13 @@ export function ArtifactHistory({ fileId, onChanged }: SlotProps['artifact-actio
         {!revisions ? <p className="p-3 text-xs text-muted-foreground">{t('artifactHistory.loading')}</p>
           : count === 0 ? <p className="p-3 text-xs text-muted-foreground">{t('artifactHistory.empty')}</p> : (
             <ol className="max-h-80 overflow-auto py-1">
-              {revisions.map((revision, i) => (
+              {revisions.map((revision) => (
                 <li key={revision.id} className="flex items-center gap-2 px-3 py-1.5 text-xs">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">
                       v{revision.number} · {who(revision.author)}
-                      {i === 0 && <span className="ml-1.5 rounded bg-muted px-1 font-normal text-muted-foreground">{t('artifactHistory.current')}</span>}
+                      {revision.id === current?.id && <span className="ml-1.5 rounded bg-muted px-1 font-normal text-muted-foreground">{t('artifactHistory.current')}</span>}
+                      {revision.status !== 'published' && <span className={revision.status === 'proposed' ? 'ml-1.5 rounded bg-primary px-1 font-normal text-primary-foreground' : 'ml-1.5 rounded border px-1 font-normal text-muted-foreground'}>{t(`artifactHistory.status.${revision.status}`)}</span>}
                     </div>
                     <div className="truncate text-muted-foreground">
                       {when(revision.createdAt)} · {size(revision.size)}{revision.note && ` · ${revision.note === 'original' ? t('artifactHistory.original') : revision.note}`}
@@ -86,9 +92,22 @@ export function ArtifactHistory({ fileId, onChanged }: SlotProps['artifact-actio
                       <Download className="size-3.5" />
                     </Button>
                   </WithTooltip>
-                  {i > 0 && (
+                  {revision.status === 'proposed' ? (
+                    <>
+                      <WithTooltip label={t('artifactHistory.accept')}>
+                        <Button variant="ghost" size="icon-sm" disabled={busy} aria-label={`${t('artifactHistory.accept')} v${revision.number}`} onClick={() => void act(revision, 'accept')}>
+                          <Check className="size-3.5" />
+                        </Button>
+                      </WithTooltip>
+                      <WithTooltip label={t('artifactHistory.reject')}>
+                        <Button variant="ghost" size="icon-sm" disabled={busy} aria-label={`${t('artifactHistory.reject')} v${revision.number}`} onClick={() => void act(revision, 'reject')}>
+                          <X className="size-3.5" />
+                        </Button>
+                      </WithTooltip>
+                    </>
+                  ) : revision.id !== current?.id && revision.status !== 'rejected' && (
                     <WithTooltip label={t('artifactHistory.restore')}>
-                      <Button variant="ghost" size="icon-sm" disabled={busy} aria-label={`${t('artifactHistory.restore')} v${revision.number}`} onClick={() => void restore(revision)}>
+                      <Button variant="ghost" size="icon-sm" disabled={busy} aria-label={`${t('artifactHistory.restore')} v${revision.number}`} onClick={() => void act(revision, 'restore')}>
                         <RotateCcw className="size-3.5" />
                       </Button>
                     </WithTooltip>

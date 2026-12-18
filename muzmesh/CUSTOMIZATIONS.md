@@ -28,6 +28,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Workspace browser switch | `frontend/muzmesh/browser/browser-card.tsx` (one line in the General settings page, strings `mzBrowser.*`); `adapters/base.js` re-reads the setting every minute; `muzmesh/ops/muzmesh-ctl` installs Playwright's Chromium on each update. | `experimental` |
 | Rich replies (`openagents-ui` blocks) | new: `frontend/muzmesh/rich/*`, `backend/app/muzmesh/rich/*`, `tests/test_muzmesh_rich.py`, strings in `muzmesh/messages/*`. Upstream hooks: `markdown-content.tsx`, `agent-message-row.tsx`, `services/thread_collaboration.py`. See `PHASE11-RICH-RESPONSES.md` | `main` |
 | Artifact revisions | new: `backend/app/muzmesh/artifacts/*`, migration `115_muzmesh_artifact_revisions`, `tests/test_muzmesh_artifacts.py`, `frontend/muzmesh/artifacts/*`, slot `artifact-actions`, strings `artifactHistory.*`. See `PHASE12-ARTIFACTS.md` | `main` |
+| Collaborative artifacts | `backend/app/muzmesh/artifacts/{merge,collab}.py`, comments and proposals in `router.py`, migration `116_muzmesh_artifact_collaboration`, `tests/test_muzmesh_artifact_collab.py`, `frontend/muzmesh/artifacts/comments.tsx`. See `PHASE13-COLLABORATIVE-ARTIFACTS.md` | `main` |
 | Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
 
 ## Hooks in upstream files (each marked `Muzmesh` in a comment)
@@ -41,6 +42,8 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `backend/app/services/thread_collaboration.py` | `add_format_hint(event, targets)` at the end of `apply_instructions` |
 | `backend/app/routers/files.py` | PUT content: `ensure_baseline` before and `snapshot` after the write; `/files/base64`: `revise_upload` returns early when an agent rewrites a name in its thread; downloads add `Content-Security-Policy: sandbox` |
 | `frontend/components/artifacts/artifact-panel.tsx` | `<ExtensionSlot name="artifact-actions" props={{ fileId, onChanged: reload }} />` after the file actions; `reload` bumps the preview |
+| `backend/app/routers/files.py` (Phase 13) | PUT content: file row lock; a stale `base_sha256` goes to `merge_stale_save` (409 with diff on overlap); response adds `merged` |
+| `frontend/lib/api.ts`, `components/files/use-preview-content.ts` | `updateFileContent` returns `merged`; a merged save reloads the text and says it was combined |
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
 | `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |
