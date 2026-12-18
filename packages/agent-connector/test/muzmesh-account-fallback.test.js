@@ -134,3 +134,11 @@ describe('account fallback', { skip: process.platform === 'win32' }, () => {
     assert.equal(fallback.resetTime('nothing', null, now), now + 3_600_000);
   });
 });
+
+it('a usage limit with a fallback account is not a failed health check', () => {
+  const { limitIsCovered } = fallback;
+  const dir = fs.mkdtempSync(path.join(home.dir || require('os').tmpdir(), 'mm-fb-'));
+  assert.strictEqual(limitIsCovered('claude', { MUZMESH_FALLBACK_ACCOUNTS: dir }), true);
+  assert.strictEqual(limitIsCovered('claude', {}), false);
+  assert.strictEqual(limitIsCovered('opencode', { MUZMESH_FALLBACK_ACCOUNTS: dir }), false);
+});

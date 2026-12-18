@@ -282,4 +282,15 @@ function installCodex(CodexAdapter) {
   };
 }
 
-module.exports = { installClaude, installCodex, accountsFor, resetTime, _cooling: cooling };
+/**
+ * True when a failed health check is just the agent's own account at its usage
+ * limit and a fallback account will take the message: such an agent is fine.
+ */
+function limitIsCovered(type, env) {
+  const provider = type === 'claude' ? 'claude' : type === 'codex' ? 'codex' : null;
+  if (!provider || !env) return false;
+  try { return accountsFor(provider, env).length > 1; } catch { return false; }
+}
+
+module.exports = {
+  limitIsCovered, installClaude, installCodex, accountsFor, resetTime, _cooling: cooling };

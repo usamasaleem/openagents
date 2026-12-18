@@ -1147,6 +1147,13 @@ async function probeAgentType(connector, type, opts = {}) {
       if (direct) return done(direct);
     }
     if (unexplained && staticVerdict) return done(staticVerdict);
+    // Muzmesh: at its usage limit with a fallback account to take over is not a failure.
+    if (code === CODE.OUT_OF_CREDIT && require('./muzmesh/account-fallback').limitIsCovered(type, { ...process.env, ...agentEnv })) {
+      return done({
+        ok: true, method: 'cli', code: CODE.OK,
+        message: 'Main account is at its usage limit; messages run on a fallback account',
+      });
+    }
 
     const message = failureMessage(res, code, timeoutMs);
     return done({
