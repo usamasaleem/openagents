@@ -9,6 +9,7 @@ import { UnreadBadge } from '@/components/ui/unread-badge';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { groupRailItems, type RailGroupId } from './groups';
+import { NeedsYouRow } from './needs-you';
 
 const ICONS: Record<RailGroupId, React.ReactNode> = {
   today: <Sun />, floor: <MonitorPlay />, spaces: <Layers />, library: <Library />,
@@ -28,7 +29,8 @@ export function GroupedRailNav<T extends Item>({ items, showLabels, activeMode, 
   onOpen: (item: T) => void;
 }) {
   const t = useT();
-  const groups = groupRailItems(items);
+  // Inbox is reached through Needs you.
+  const groups = groupRailItems(items.filter((i) => i.mode !== 'inbox'));
 
   const menu = (g: (typeof groups)[number], label: string) => (
     <DropdownMenuContent side="right" align="start" className="min-w-48">
@@ -47,7 +49,7 @@ export function GroupedRailNav<T extends Item>({ items, showLabels, activeMode, 
   if (showLabels) {
     // One row per destination: the row opens its main page, the hover
     // button lists the rest. The page you are on shows after the name.
-    return <>{groups.map((g) => {
+    return <><NeedsYouRow showLabels />{groups.map((g) => {
       const label = t(`rail.${g.id}`);
       const count = g.items.reduce((n, i) => n + (i.count ?? 0), 0);
       const current = g.items.find((i) => i.mode === activeMode);
@@ -74,7 +76,7 @@ export function GroupedRailNav<T extends Item>({ items, showLabels, activeMode, 
     })}</>;
   }
 
-  return <>{groups.map((g) => {
+  return <><NeedsYouRow showLabels={false} />{groups.map((g) => {
     const label = t(`rail.${g.id}`);
     const count = g.items.reduce((n, i) => n + (i.count ?? 0), 0);
     const active = g.items.some((i) => i.mode === activeMode);

@@ -49,7 +49,7 @@ it('shows shared agents alongside workspace navigation for a member with no owne
   const root = createRoot(host);
   try {
     await act(async () => root.render(React.createElement(NavRail)));
-    for (const label of ['views.files', 'views.knowledge', 'views.issues', 'views.inbox', 'collab.viewAgents']) expect(host.textContent).toContain(label);
+    for (const label of ['views.files', 'views.knowledge', 'views.issues', 'collab.viewAgents']) expect(host.textContent).toContain(label);
     expect(host.textContent).toContain('agent-sections');
     expect(host.textContent).not.toContain('views.tasks');
     const services = [...host.querySelectorAll('button')].find(b => b.textContent === 'collab.viewAgents')!;
@@ -93,7 +93,7 @@ it('selects Manage Agents rather than the seeded thread while onboarding owns th
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it('leads with New task once agents are connected, with Inbox as the envelope beside it', async () => {
+it('leads with New task once agents are connected; the inbox moves to Needs you', async () => {
   const host = document.createElement('div'); document.body.append(host);
   const root = createRoot(host);
   try {
@@ -104,10 +104,7 @@ it('leads with New task once agents are connected, with Inbox as the envelope be
     expect(task).toBeGreaterThanOrEqual(0);
     expect(task).toBeLessThan(threads);
     expect(buttons.some(b => b.textContent === 'nav.manageAgents')).toBe(false);
-    const inbox = host.querySelectorAll('button[aria-label="views.inbox"]');
-    expect(inbox).toHaveLength(1);
-    await act(async () => (inbox[0] as HTMLButtonElement).click());
-    expect(state.openView).toHaveBeenCalledWith('inbox');
+    expect(host.querySelectorAll('button[aria-label="views.inbox"]')).toHaveLength(0);
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 

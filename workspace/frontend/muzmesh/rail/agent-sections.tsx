@@ -51,12 +51,19 @@ export function AgentSections() {
   const online = roster.filter((a) => a.status === 'online').length;
   const dm = (agent: WorkspaceAgent) => dmSessionId(myAddress(currentUser), `openagents:${agent.agentName}`);
 
+  const rank = (agent: WorkspaceAgent) => ({ waiting: 0, busy: 1 } as Record<string, number>)[availabilityOf(agent)] ?? 2;
+  const byState = (list: WorkspaceAgent[]) => [...list].sort((x, y) => rank(x) - rank(y));
+  const working = (list: WorkspaceAgent[]) => list.filter((a) => availabilityOf(a) === 'busy').length;
+  const waiting = (list: WorkspaceAgent[]) => list.filter((a) => availabilityOf(a) === 'waiting').length;
+
   const row = (agent: WorkspaceAgent) => (
     <SidebarMenuItem key={agent.agentName} className="group/agent">
       <SidebarMenuButton className="group-hover/agent:pr-8 group-focus-within/agent:pr-8" aria-label={agentLabel(agent)}
         onClick={() => { setSelectedAgentName(null); setCurrentSessionId(dm(agent)); openView('threads'); setThreadFilter('all'); openMobileDetail(); }}>
         <AgentAvatar name={agent.agentName} size={20} availability={availabilityOf(agent)} showStatus className="[&_svg]:size-full!" />
         <span className="truncate">{agentLabel(agent)}</span>
+        {availabilityOf(agent) === 'waiting' && <span className="ml-auto shrink-0 text-xs font-medium text-destructive group-hover/agent:hidden">{t('rail.waiting')}</span>}
+        {availabilityOf(agent) === 'busy' && <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground group-hover/agent:hidden"><span className="size-1.5 animate-pulse rounded-full bg-primary" />{t('rail.working')}</span>}
         <DmUnreadBadge count={unreadDmCounts[dm(agent)]} compact={false} />
       </SidebarMenuButton>
       <DropdownMenu>
@@ -78,13 +85,16 @@ export function AgentSections() {
     </SidebarMenuItem>
   );
 
-  const header = (label: string, count: number, collapsed: boolean, onToggle: () => void) => (
+  const header = (label: string, list: WorkspaceAgent[], collapsed: boolean, onToggle: () => void) => (
     <li role="presentation">
       <button type="button" onClick={onToggle} aria-expanded={!collapsed}
         className="flex w-full items-center gap-1 rounded-md px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground hover:text-foreground">
         <ChevronDown className={cn('size-3 transition-transform', collapsed && '-rotate-90')} />
         <span className="truncate">{label}</span>
-        <span className="ml-auto tabular-nums">{count}</span>
+        {waiting(list) > 0 && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-destructive" aria-label={t('rail.needsYou')} />}
+        <span className={cn('tabular-nums font-normal', waiting(list) === 0 && 'ml-auto')}>
+          {working(list) > 0 ? t('rail.sectionSummary', { working: working(list) }) + ' · ' : ''}{list.length}
+        </span>
       </button>
     </li>
   );
@@ -112,14 +122,14 @@ export function AgentSections() {
       <SidebarMenu className="gap-0.5">
         {realSections.filter((s) => s.agents.length > 0).map(({ section, agents: list }) => (
           <React.Fragment key={section.id}>
-            {header(section.name, list.length, !!section.collapsed, () => update(toggleSection(state, section.id)))}
-            {!section.collapsed && list.map(row)}
+            {header(section.name, list, !!section.collapsed, () => update(toggleSection(state, section.id)))}
+            {!section.collapsed && byState(list).map(row)}
           </React.Fragment>
         ))}
         {unsorted.length > 0 && (
           <>
-            {realSections.some((s) => s.agents.length > 0) && header(t('rail.unsorted'), unsorted.length, !unsortedOpen, () => setUnsortedOpen((o) => !o))}
-            {unsortedOpen && unsorted.map(row)}
+            {realSections.some((s) => s.agents.length > 0) && header(t('rail.unsorted'), unsorted, !unsortedOpen, () => setUnsortedOpen((o) => !o))}
+            {unsortedOpen && byState(unsorted).map(row)}
           </>
         )}
       </SidebarMenu>

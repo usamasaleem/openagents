@@ -213,7 +213,7 @@ export function NavRail() {
                 onClick={() => openConnect ? openConnect() : openView('connect')}
               />
               )}
-              {showLabels && (
+              {showLabels && !(hasConnectedAgents && !onboarding) && ( /* Muzmesh: Needs you replaces the envelope */
                 <WithTooltip label={t('views.inbox')}><Button
                       variant="outline"
                       size="icon"
