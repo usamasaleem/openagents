@@ -474,7 +474,7 @@ cmd_update() {
       say "[$((SECONDS - t0))s] == frontend unchanged: reusing $(current)'s build"
       rm -rf "$rel/frontend" && cp -cR "$prevfe" "$rel/frontend" || { rm -rf "$rel"; die "copying the frontend failed"; }
     else
-    rsync -a --delete --exclude node_modules --exclude .next "$rel/frontend/" "$B/" || die "copy to build folder failed"
+    rsync -rlc --delete --exclude node_modules --exclude .next "$rel/frontend/" "$B/" || die "copy to build folder failed"
     if ! cmp -s "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"; then
       local prevrel="$ST/releases/$(current)"
       if [[ ! -d "$B/node_modules" && -d "$prevrel/frontend/node_modules/next" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$B/package-lock.json"; then
