@@ -2004,6 +2004,17 @@ async _runNodeCommand(n, cmd) {
       () => this._probeConfiguredAgents(PROBE_MAX_AGE_MS).catch(() => {}),
       3 * 60 * 1000,
     );
+    // Muzmesh: an agent whose last test said "out of credit" but now has a
+    // fallback account is tested again right away, so its warning clears.
+    this._probeFallbackTimer = setTimeout(() => {
+      const { limitIsCovered } = require('./muzmesh/account-fallback');
+      const due = this.config.getAgents().filter((a) => (this._probes[a.name] || {}).code === 'out_of_credit'
+        && limitIsCovered(a.type, { ...process.env, ...(a.env || {}) }));
+      (async () => {
+        for (const a of due) { try { await this._probeAgent(a.name); } catch {} }
+        if (due.length) this._nodeHeartbeat();
+      })();
+    }, 30 * 1000);
     this._probeInterval = setInterval(
       () => this._probeConfiguredAgents(PROBE_MAX_AGE_MS).catch(() => {}),
       3600 * 1000,
@@ -2055,6 +2066,7 @@ async _runNodeCommand(n, cmd) {
     if (this._displayNameInterval) clearInterval(this._displayNameInterval);
     if (this._probeStartupTimer) clearTimeout(this._probeStartupTimer);
     if (this._probeInterval) clearInterval(this._probeInterval);
+    if (this._probeFallbackTimer) clearTimeout(this._probeFallbackTimer);
     if (this._cliModelsStartupTimer) clearTimeout(this._cliModelsStartupTimer);
     if (this._cliModelsInterval) clearInterval(this._cliModelsInterval);
     if (this._configWatcher) { try { this._configWatcher.close(); } catch {} }
