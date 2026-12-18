@@ -32,7 +32,7 @@ export function MessageArtifacts({ content, attachedIds }: { content: string; at
   }
   if (!cards.length) return null;
   return <div className="mt-2 flex flex-col gap-2">
-    {cards.map(({ artifact, tab, title, project, live, inline, Icon }) => <div key={`${artifact.kind}:${artifact.id}`} className="flex flex-col gap-2">{inline && <InlineHtml fileId={inline.id} version={inline.size} />}{/* Muzmesh: run it in the chat */}<button
+    {cards.map(({ artifact, tab, title, project, live, inline, Icon }) => <div key={`${artifact.kind}:${artifact.id}`} className="flex flex-col gap-2">{inline ? <InlineHtml fileId={inline.id} version={inline.size} title={title} onOpen={() => openArtifactPreview(artifact)} />/* Muzmesh: run it in the chat */ : <button
       key={`${artifact.kind}:${artifact.id}`}
       type="button"
       aria-label={`${t('artifactPanel.open')}: ${title}`}
@@ -45,6 +45,6 @@ export function MessageArtifacts({ content, attachedIds }: { content: string; at
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span>{artifact.kind === 'browser' && <span className="mt-0.5 block text-xs text-muted-foreground">{t('artifactPanel.liveBrowser')}</span>}{project && <span className="mt-0.5 block text-xs text-muted-foreground">{t('webProject.kind')}</span>}{live && <span className="mt-0.5 block text-xs text-muted-foreground">{t('livePreview.kind')}</span>}</span>
       <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"><PanelRight className="size-3.5" />{t('artifact.preview')}</span>
       </span>
-    </button></div>)}
+    </button>}</div>)}
   </div>;
 }

@@ -4,6 +4,13 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  inlineHtml: {
+    kind: 'Interactive',
+    reload: 'Reload',
+    expand: 'Full screen',
+    close: 'Close full screen',
+    open: 'Open in panel',
+  },
   artifactHistory: {
     title: 'Version history',
     loading: 'Loading…',
