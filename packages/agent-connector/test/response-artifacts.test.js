@@ -57,3 +57,19 @@ test('final response attaches the published artifact and honors the disabled fil
   a.disabledModules=new Set(['files']);await a.sendResponse('general','[Report](report.html)');
   assert.equal(uploads,1);assert.equal(sent[1][3],'[Report](report.html)');
 });
+
+test('muzmesh: uploads a screenshot embedded as an image and a linked PDF, from the agent folder', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'response-media-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  await fs.writeFile(path.join(root, 'hero.png'), Buffer.from([137, 80, 78, 71]));
+  await fs.writeFile(path.join(root, 'doc.pdf'), '%PDF-1.4');
+  const calls = [];
+  const result = await publishResponseArtifacts({
+    content: `Here:\n\n![Hero](${root}/hero.png)\n\nAnd [the pdf](${root}/doc.pdf).`, workingDir: root,
+    upload: async (name, b64, type) => { calls.push([name, type]); return { id: `f${calls.length}`, filename: name }; },
+  });
+  assert.deepEqual(calls, [['hero.png', 'image/png'], ['doc.pdf', 'application/pdf']]);
+  assert.ok(result.content.includes('![Hero](/v1/files/f1)'));
+  assert.ok(result.content.includes('[the pdf](/v1/files/f2)'));
+  assert.equal(result.attachments.length, 2);
+});

@@ -2365,7 +2365,7 @@ class BaseAdapter {
         let published = { content: entry.content, attachments: [] };
         if (!(this.disabledModules || new Set()).has('files') && entry.channel && !entry.channel.startsWith('dm:') && this.client.uploadFile) {
           published = await publishResponseArtifacts({
-            content: entry.content, workingDir: this.workingDir,
+            content: entry.content, workingDir: this.workingDir, agentName: this.agentName,
             upload: (filename, bytes, contentType) => this.client.uploadFile(this.workspaceId, this.token, filename, bytes, {
               contentType, source: `openagents:${this.agentName}`, channelName: entry.channel, visibility: 'inherit',
             }),
