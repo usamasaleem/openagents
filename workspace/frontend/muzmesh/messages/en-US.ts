@@ -4,6 +4,26 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  ops: {
+    title: 'Operations',
+    adminsOnly: 'Only workspace admins can see operations.',
+    activity: 'Activity',
+    activityHint: 'Messages and background runs per day, last 14 days. Counted from the workspace, not estimated.',
+    people: 'People', agents: 'Agents', runs: 'Background runs', skips: 'Skipped runs', errors: 'Errors',
+    noActivity: 'No activity in the last 14 days.',
+    errorReports: 'Error reports',
+    errorsHint: 'Errors from browsers in this workspace and, for owners, from the server. Repeats are counted, not listed twice.',
+    noErrors: 'No errors reported.',
+    server: 'Server', browser: 'Browser', lastSeen: 'last seen', requestId: 'request',
+    retention: 'Message retention',
+    retentionHint: 'Delete chat messages older than a set age. Files, artifacts and threads are kept. Off means messages are kept forever.',
+    forever: 'Keep forever', days: '{days} days',
+    wouldDelete: '{count} messages are older than {days} days and would be deleted.',
+    retentionConfirmTitle: 'Delete old messages?',
+    retentionConfirm: 'Messages older than {days} days ({count} now) will be deleted within a few hours, and every day after. This cannot be undone.',
+    lastSweep: 'Last run {when}: {count} deleted',
+    save: 'Save', saved: 'Retention saved', saveFailed: 'Could not save retention',
+  },
   localFile: {
     notShared: "Saved on the agent's computer, not shared to the workspace",
     ask: 'Ask to share it',

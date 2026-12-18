@@ -24,9 +24,17 @@ There is no separate staging server. The restore and rollback checks ran on a co
 - Image and browser previews load lazily, and inline HTML loads only when its message renders.
 - Request logs include method, path, client and status (`app/main.py`). Routine skips and gate failures are logged with the routine id.
 
+## Operations (added to finish the phase)
+
+Extension `ops` (`backend/app/muzmesh/ops/*`, migration `118_muzmesh_ops`, `frontend/muzmesh/ops/*`). Switch: `MUZMESH_OPS=off`.
+
+- **Structured logs and run correlation.** Every request gets an `X-Request-ID` (a valid incoming one is kept, so a client or Cloudflare can pass its own) that is returned in the response and written on one JSON access line per request (`muzmesh.access`: rid, method, path, status, ms). Query strings are never logged. Log records carry `request_id` for any handler format. Background runs already carry `run_key` (Phase 14).
+- **Error reporting, self-hosted.** Unhandled server exceptions and uncaught browser errors go to `muzmesh_error_reports`, grouped by fingerprint (numbers and ids stripped), with count, first/last seen, the last request id and the stack. Browsers send at most 10 distinct errors per page load. Admins read their workspace's errors in Settings > Operations; server errors (not tied to a workspace) are shown to owners only.
+- **Usage metrics.** Settings > Operations shows messages by people and agents, background runs, skipped runs and errors per day for 14 days, counted from the database.
+- **Retention controls.** Off by default (messages kept forever). A signed-in admin can choose 30, 90, 180 or 365 days; the page shows how many messages that would delete and asks to confirm. A sweep every 6 hours deletes only chat messages (`workspace.message.posted` and `.recalled`) older than that; files, artifacts, threads and routine history stay. Minimum 30 days, enforced by the server.
+- **Clients.** Checked in a desktop browser and a phone-sized browser (see below). The installed desktop app is Phase 16.
+
 ## Not done in this phase
 
-- UI unification (separate track, see above).
-- Central error reporting service (none free and self-hosted that's worth the setup yet; backend logs stay in `~/MuzMesh/stable/logs`).
-- Event retention limits. Backups have a retention policy (`ops/retention.py`); workspace messages are kept indefinitely.
+- UI unification: owned by the Studio Floor redesign track, to avoid two sessions rewriting the same screens.
 - Load test with real agent CLIs. The test posts as agents through the API; model latency isn't included.
