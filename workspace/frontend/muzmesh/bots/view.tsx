@@ -1,5 +1,4 @@
 'use client';
-import '../fonts/figtree.css';
 import { ProjectQueue } from '../project-work/queue';
 import * as React from 'react';
 import { Clock, MoreHorizontal, Plus } from 'lucide-react';

@@ -2,4 +2,4 @@
   background: radial-gradient(circle at 32% 22%, rgba(255,255,255,.85) 0 7%, rgba(255,255,255,0) 20%),
     radial-gradient(circle at 50% 35%, var(--hi, #F2F2F5), var(--c, #C9CAD3) 60%, var(--lo, #8A8C99));
   box-shadow: inset 0 -3px 6px rgba(0,0,0,.25); }
-.person[data-none="true"] { background: transparent; color: #6E6E73; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); }
+.person[data-none="true"] { background: transparent; color: var(--ws-muted); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); }

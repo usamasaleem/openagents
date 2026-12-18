@@ -228,7 +228,7 @@ export function Wrapper() {
     <SidebarProvider
       open={sidebarOpen}
       onOpenChange={setSidebarOpen}
-      className="dark relative h-full min-h-0 bg-sidebar text-foreground [&_.container-fluid]:px-5"
+      className="relative h-full min-h-0 bg-sidebar [&_.container-fluid]:px-5"
       style={{
         minWidth: WORKSPACE_MIN_WIDTH,
         '--sidebar-width': `${shellWidth}px`,

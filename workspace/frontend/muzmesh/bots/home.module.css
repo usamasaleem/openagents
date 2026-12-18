@@ -2,7 +2,7 @@
 :global(#mm-bots#mm-bots) .zone { margin-top: 36px; }
 :global(#mm-bots#mm-bots) .zoneHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 :global(#mm-bots#mm-bots) .zoneTitle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--faint); }
-:global(#mm-bots#mm-bots) .count { font-size: 12px; font-weight: 600; color: #0B0B0C; background: #FF8A3D; border-radius: 999px; padding: 0 7px; line-height: 18px; }
+:global(#mm-bots#mm-bots) .count { font-size: 12px; font-weight: 600; color: #000; background: var(--ws-hot); border-radius: 999px; padding: 0 7px; line-height: 18px; }
 :global(#mm-bots#mm-bots) .link { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 10px; cursor: pointer; }
 :global(#mm-bots#mm-bots) .link:hover { color: var(--text); background: rgba(255,255,255,.05); }
 
@@ -22,16 +22,16 @@
 :global(#mm-bots#mm-bots) .list { display: grid; gap: 2px; border-radius: 20px; overflow: hidden; background: var(--line); }
 :global(#mm-bots#mm-bots) .item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; background: var(--panel); font: inherit; color: inherit; text-align: left; border: 0; }
 :global(#mm-bots#mm-bots) button.item { cursor: pointer; }
-:global(#mm-bots#mm-bots) button.item:hover { background: #18181B; }
+:global(#mm-bots#mm-bots) button.item:hover { background: var(--ws-hover); }
 :global(#mm-bots#mm-bots) .itemIcon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--muted); background: var(--panel-2); }
-:global(#mm-bots#mm-bots) .item[data-kind="risk"] .itemIcon { color: #FF8A3D; }
+:global(#mm-bots#mm-bots) .item[data-kind="risk"] .itemIcon { color: var(--ws-hot); }
 :global(#mm-bots#mm-bots) .item[data-kind="yes"] .itemIcon, :global(#mm-bots#mm-bots) .item[data-kind="idea"] .itemIcon { background: none; }
 :global(#mm-bots#mm-bots) .itemText { flex: 1; min-width: 0; display: grid; gap: 1px; }
 :global(#mm-bots#mm-bots) .itemText strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :global(#mm-bots#mm-bots) .itemText span { color: var(--faint); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :global(#mm-bots#mm-bots) .actions { display: flex; gap: 6px; flex: none; }
 :global(#mm-bots#mm-bots) .go, :global(#mm-bots#mm-bots) .ghost { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
-:global(#mm-bots#mm-bots) .go { background: #F5F5F7; color: #000; font-weight: 600; }
+:global(#mm-bots#mm-bots) .go { background: var(--ws-raised); color: var(--ws-text); box-shadow: inset 0 0 0 1px var(--ws-line-2); font-weight: 600; }
 :global(#mm-bots#mm-bots) .go:disabled { opacity: .4; cursor: default; }
 :global(#mm-bots#mm-bots) .ghost { background: rgba(255,255,255,.06); color: var(--text); }
 :global(#mm-bots#mm-bots) .ghost:hover { background: rgba(255,255,255,.1); }
@@ -61,7 +61,7 @@
 :global(#mm-bots#mm-bots) .whoName small { font-size: 12px; font-weight: 400; color: var(--faint); }
 :global(#mm-bots#mm-bots) .whoState { font-size: 12.5px; color: var(--faint); flex: none; font-weight: 400; }
 :global(#mm-bots#mm-bots) .whoState[data-state="working"] { color: #4FD073; }
-:global(#mm-bots#mm-bots) .whoState[data-state="needs-yes"] { color: #FF8A3D; }
+:global(#mm-bots#mm-bots) .whoState[data-state="needs-yes"] { color: var(--ws-hot); }
 :global(#mm-bots#mm-bots) .addRow { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; padding: 6px 16px; border: 0; border-radius: 12px; background: none; color: var(--faint); font: inherit; font-size: 14px; cursor: pointer; }
 :global(#mm-bots#mm-bots) .addRow:hover { color: var(--text); background: rgba(255,255,255,.04); }
 :global(#mm-bots#mm-bots) .main { min-width: 0; }

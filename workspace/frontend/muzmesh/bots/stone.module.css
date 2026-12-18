@@ -10,7 +10,7 @@
 }
 .eyes { position: absolute; left: 0; right: 0; top: 36%; display: flex; justify-content: center; gap: 18%; }
 .eye { width: 12%; height: 0.55em; min-height: 3px; border-radius: 999px; background: rgba(10,12,20,.82); transform-origin: center; animation: blink 5.5s infinite; }
-.badge { position: absolute; right: -6%; bottom: -6%; width: 42%; height: 42%; border-radius: 999px; background: #1c1c1f; box-shadow: 0 0 0 2px #0b0b0c; display: grid; place-items: center; color: #e8e8ea; }
+.badge { position: absolute; right: -6%; bottom: -6%; width: 42%; height: 42%; border-radius: 999px; background: var(--ws-raised); box-shadow: 0 0 0 2px var(--ws-bg); display: grid; place-items: center; color: #e8e8ea; }
 .badge svg { width: 60%; height: 60%; }
 .working .body { animation: breathe 2.4s ease-in-out infinite; }
 .working .eyes { animation: look 4s ease-in-out infinite; }

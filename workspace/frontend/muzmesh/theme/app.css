@@ -1,0 +1,74 @@
+/* Muzmesh workspace look, loaded once for the whole app (@import in styles/globals.css).
+   Brand: muzmesh/design/workspace-guideline/BRAND.md. Dark only.
+   1. Figtree and the --ws-* tokens.
+   2. Upstream shadcn tokens pointed at the brand, so core views (Tasks, Files,
+      Settings, dialogs, menus) inherit black surfaces and brand greys without edits.
+   3. Shared actions: .ws-btn with data-tone primary | secondary | ghost.
+      One primary per screen: the rail's "Brief the team" (decision D4, 2026-12-19). */
+@import "../fonts/figtree.css";
+@import "./workspace.css";
+
+html.dark {
+  color-scheme: dark;
+  --background: var(--ws-bg);
+  --foreground: var(--ws-text);
+  --card: var(--ws-panel);
+  --card-foreground: var(--ws-text);
+  --popover: var(--ws-panel);
+  --popover-foreground: var(--ws-text);
+  --primary: var(--ws-text);
+  --primary-foreground: #000;
+  --secondary: var(--ws-raised);
+  --secondary-foreground: var(--ws-text);
+  --muted: var(--ws-raised);
+  --muted-foreground: var(--ws-muted);
+  --accent: var(--ws-raised);
+  --accent-foreground: var(--ws-text);
+  --border: var(--ws-line);
+  --input: var(--ws-line-2);
+  --sidebar: var(--ws-bg);
+  --sidebar-foreground: var(--ws-text);
+  --sidebar-primary: var(--ws-text);
+  --sidebar-primary-foreground: #000;
+  --sidebar-accent: var(--ws-raised);
+  --sidebar-accent-foreground: var(--ws-text);
+  --sidebar-border: var(--ws-line);
+  --font-sans: var(--ws-font);
+}
+html.dark body {
+  background: var(--ws-bg);
+  font-family: var(--ws-font);
+}
+
+/* Pill actions everywhere, except buttons joined in a segmented group. */
+html.dark [data-slot="button"]:not([data-slot="button-group"] *) {
+  border-radius: var(--ws-r-pill);
+}
+
+.ws-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 18px; border-radius: var(--ws-r-pill);
+  font: 500 14.5px/1 var(--ws-font); white-space: nowrap; cursor: pointer;
+  border: 1px solid var(--ws-line-2); background: var(--ws-raised); color: var(--ws-text);
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.ws-btn:hover { background: var(--ws-hover); border-color: rgba(255,255,255,.18); }
+.ws-btn:focus-visible { outline: 2px solid var(--ws-text); outline-offset: 2px; }
+.ws-btn:disabled { opacity: .5; cursor: default; }
+.ws-btn[data-tone="primary"] { background: var(--ws-text); color: #000; border-color: transparent; font-weight: 600; }
+.ws-btn[data-tone="primary"]:hover { background: #fff; }
+.ws-btn[data-tone="ghost"] { background: transparent; border-color: transparent; color: var(--ws-muted); }
+.ws-btn[data-tone="ghost"]:hover { background: var(--ws-raised); color: var(--ws-text); }
+.ws-btn[data-size="sm"] { min-height: 32px; padding: 0 12px; font-size: 13.5px; gap: 6px; }
+@media (pointer: coarse) { .ws-btn[data-size="sm"] { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .ws-btn { transition: none; } }
+
+/* Upstream default buttons ("New chat", "New issue") read as secondary: the rail's
+   "Brief the team" is the screen's one primary. A dialog is its own screen, so its
+   confirm button stays white. */
+html.dark [data-slot="button"][data-variant="default"]:not([role="dialog"] *):not([role="alertdialog"] *) {
+  background: var(--ws-raised); color: var(--ws-text); border-color: var(--ws-line-2);
+}
+html.dark [data-slot="button"][data-variant="default"]:not([role="dialog"] *):not([role="alertdialog"] *):hover {
+  background: var(--ws-hover);
+}

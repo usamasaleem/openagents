@@ -38,6 +38,17 @@ Build order:
 3. Department feeds and the knowledge column, Sales and Marketing first.
 4. Departments stored on the server (database change: needs the user's explicit approval and a backup first).
 
+## System-wide alignment 2026-12-19 (approved; supersedes the step list below where they differ)
+
+Decisions D1-D8 (approved 2026-12-19): nav Option A "Work first" (Brief the team, Today, Chats, Work = Tasks/Projects/What we owe, Departments, Company = Team/Playbook, More; phone tabs Today/Chats/Work/Team); departments stored on the server (migration 115, backup first, after a frontend org-sync stop-gap); a brief goes to the department thread with its manager bot by default; one white primary per screen (the rail's "Brief the team"); house rules worded as advisory until enforcement exists; machine tokens may not write the org chart; browser-only projects removed; Business and Dev tools stay under More.
+
+Steps: 1 shared foundation, 2 navigation, 3 Today, 4 Departments, 5 Chats, 6 Work, 7 remaining screens, 8 phone pass, 9 final QA.
+
+| Step | State |
+|---|---|
+| 1 Shared foundation | Done, uncommitted. Dark only app-wide (phones rendered light before); `muzmesh/theme/app.css` maps shadcn variables to workspace tokens and loads Figtree once; pill buttons; page CTAs secondary so each screen has one white primary; Moonstone hexes replaced by `--ws-*` tokens; theme picker removed from the user menu and ⌘K; unused `bots/ideas-view.tsx` deleted. Checks: tsc clean, affected frontend tests 254/254 with no new failures, 0 low-contrast text and no 390px overflow in the captures |
+| 2 Navigation | Next: ⌘K in studio mode, Option A rail, wording, org-sync safety |
+
 ## Principles
 
 - No feature is removed; rarely used ones move one level down.

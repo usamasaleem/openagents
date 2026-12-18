@@ -176,7 +176,7 @@ export function ChatView() {
   };
 
   return (
-    <AgentMessageAccessProvider><div className="flex h-full min-w-0"><div id="mm-chat" data-thread-conversation className={`dark ${studio.thread} min-w-0 flex-1 h-full flex-col ${selectedRoutine && isMobile ? 'hidden' : 'flex'}`}>
+    <AgentMessageAccessProvider><div className="flex h-full min-w-0"><div id="mm-chat" data-thread-conversation className={`${studio.thread} min-w-0 flex-1 h-full flex-col ${selectedRoutine && isMobile ? 'hidden' : 'flex'}`}>
       <ChatViewHeader
         sessionId={currentSessionId}
         session={currentSession}

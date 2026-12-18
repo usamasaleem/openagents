@@ -62,7 +62,8 @@ export default async function RootLayout({
         className={`${inter.className} bg-zinc-100 dark:bg-zinc-900`}
         suppressHydrationWarning
       >
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        {/* Muzmesh: the workspace is dark only (light mode is not approved). */}
+        <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <I18nProvider initialLocale={locale} hasStoredLocale={hasStoredLocale}>
             <MaintenanceBanner />
             {/* Legacy email/password AuthProvider was removed in v1.0 —

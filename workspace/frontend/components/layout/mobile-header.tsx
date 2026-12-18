@@ -88,13 +88,9 @@ export function MobileHeader() {
                       <div className="shrink-0 px-1 pt-1 pb-1">
                         <Brand />
                       </div>
-                      {/* Manage Agents right under the brand, as on the desktop rail. */}
-                      <div className="shrink-0 px-1">
-                        <NavSecondary onNavigate={closeSheet} />
-                      </div>
                       <ScrollArea className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
                         {/* Muzmesh: the workspace sidebar, else upstream's */}
-                        <StudioDrawer onNavigate={closeSheet} fallback={<><NavMain onNavigate={closeSheet} /><NavAgents onNavigate={closeSheet} /></>} />
+                        <StudioDrawer onNavigate={closeSheet} fallback={<>{/* Manage Agents right under the brand, as on the desktop rail (Muzmesh: upstream drawer only; the studio rail has no such button) */}<div className="px-1"><NavSecondary onNavigate={closeSheet} /></div><NavMain onNavigate={closeSheet} /><NavAgents onNavigate={closeSheet} /></>} />
                       </ScrollArea>
                     </div>
                   </SidebarProvider>

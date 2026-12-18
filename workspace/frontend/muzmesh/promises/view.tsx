@@ -1,6 +1,5 @@
 'use client';
 import * as React from 'react';
-import '../fonts/figtree.css';
 import { ArrowUpRight, Check, Plus } from 'lucide-react';
 import { workspaceApi } from '@/lib/api';
 import { PersonStone } from '../bots/person';

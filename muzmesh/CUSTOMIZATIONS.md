@@ -46,7 +46,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/layout/nav-main.tsx` | `useExtensionNavItems({ hasAgents })` appended to `items` |
 | `frontend/components/layout/nav-rail.tsx` | `useExtensionNavItems({ hasAgents: true })` appended to `items`; `<ExtensionSlot name="nav-rail-footer" />` in the footer above Search, capped at 40vh |
 | `frontend/components/layout/nav-rail.tsx` (2026-12-19) | `studio` no longer needs `showLabels`: `StudioRail` renders open and collapsed (`compact={!showLabels}`); `style={{'--sidebar':'#000'}}` on the Sidebar when `studio` (workspace brand black) |
-| `frontend/components/layout/mobile-header.tsx` (2026-12-19) | Drawer body is `<StudioDrawer fallback={upstream NavMain + NavAgents} />` (`muzmesh/rail/studio-drawer.tsx`) so phones get the same sidebar |
+| `frontend/components/layout/mobile-header.tsx` (2026-12-19) | Drawer body is `<StudioDrawer fallback={upstream NavSecondary + NavMain + NavAgents} />` (`muzmesh/rail/studio-drawer.tsx`) so phones get the same sidebar; Manage Agents moved into the fallback, as the desktop studio rail has no such button |
 | `frontend/components/layout/wrapper.tsx` | `<ExtensionViews viewMode visited />` after the core views |
 | `frontend/components/layout/mobile-shell.tsx` | `isExtensionViewMode(viewMode) ? <ExtensionView />` branch |
 | `frontend/components/layout/app-header.tsx` | `extensionTitle ?? t(VIEW_TITLE_KEYS[viewMode])` |
@@ -65,7 +65,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/chat/handoff-card.tsx`, `frontend/lib/handoff.ts` | show the handoff's expected deliverable |
 | `frontend/components/chat/chat-input.tsx`, `use-composer-mentions.ts`, `composer-mention-menu.tsx` (collaboration) | `@agents` item in the picker |
 | connector `src/tools-v11/presence-handoff.js` | optional `expected_output` and `deadline_minutes` on `workspace_handoff` |
-| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages; `<PaletteActions run={run} />` adds the Actions group (new thread, Home, theme) from `muzmesh/palette.tsx` |
+| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages; `<PaletteActions run={run} />` adds the Actions group (new thread, Home; the theme actions were removed 2026-12-19, the app is dark only) from `muzmesh/palette.tsx` |
 | `frontend/components/layout/use-desktop-workspace-state.ts` | saved `ext:` views restore on reload |
 | `frontend/components/layout/layout-context.tsx` (2nd hook) | `useEffect(() => setExtensionNavigator(openView))` so widgets can open views |
 | `frontend/lib/api.ts` | public `extensionRequest()` so extensions don't add methods to the API class |
@@ -75,6 +75,18 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `backend/app/services/push.py` | four `usage_*` alert reasons map to the `usageAlerts` preference |
 | connector `src/daemon.js`, `src/workspace-client.js`, `adapters/claude.js`, `adapters/codex.js` | usage sync and live usage reporting (from the WIP, unchanged except the `src/muzmesh/usage` path) |
 | `frontend/desktop/app.tsx` | `settingsRoute('/:workspaceId/settings/:section', ...)` after every core section |
+| `frontend/styles/globals.css` (2026-12-19) | `@import '../muzmesh/theme/app.css'` after the shadcn import: workspace brand mapped onto the shadcn variables. It must be imported here: the cascade-layers polyfill in `postcss.config.js` boosts unlayered rules per file, so a separately imported sheet loses to `.dark` and to Tailwind utilities. The desktop build gets it through its globals import |
+| `frontend/app/layout.tsx` (2026-12-19) | `ThemeProvider forcedTheme="dark" enableSystem={false}`: the app is dark only |
+| `frontend/desktop/app.tsx` (2026-12-19) | same `forcedTheme="dark"` on the desktop ThemeProvider |
+| `frontend/components/ui/sonner.tsx` (2026-12-19) | toaster uses `forcedTheme ?? theme` so toasts follow the forced dark theme |
+| `frontend/components/layout/user-menu.tsx` (2026-12-19) | theme submenu hidden behind `DARK_ONLY` (`muzmesh/theme/dark-only.ts`) |
+| `frontend/components/layout/layout-context.tsx` (3rd hook) | `RAIL_WIDTH_EXPANDED` 208 → 232 for the studio rail |
+| `frontend/components/chat/chat-view.tsx` | `id="mm-chat"` and `studio.thread` class on the conversation; an empty DM with an agent shows `<BotWelcome>` (`components/chat/studio-chat.tsx`), which can draft the first message |
+| `frontend/components/chat/chat-view-header.tsx` (2nd hook) | studio header marker; a DM with an agent shows `<ChatStone>` instead of `DmAvatars` |
+| `frontend/components/chat/chat-view-empty.tsx` | when the user can start a thread, `<TeamStarter>` (`muzmesh/bots/team-starter`) replaces the empty state |
+| `frontend/components/chat/human-message-row.tsx` | `data-own-message` on the user's own messages (styled by `studio-chat.module.css`) |
+| `frontend/components/threads/thread-list.tsx` | the plain "all" list groups chats by need (`muzmesh/chats/by-need.ts`, `use-need.ts`); number shortcuts are off in that view |
+| `frontend/components/chat/studio-chat.tsx`, `studio-chat.module.css` | Muzmesh files that sit in an upstream folder (chat stone, bot welcome, studio thread styles). Move to `muzmesh/chats/` when touched |
 
 ## Work in progress, preserved but not merged
 

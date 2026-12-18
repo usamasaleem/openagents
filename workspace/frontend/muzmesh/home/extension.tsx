@@ -18,8 +18,6 @@ import { useDirectory } from '../bots/directory';
 import { BotIcon } from '../bots/bot-icon';
 import { sortBots } from '../bots/jobs';
 import s from './today.module.css';
-import '../fonts/figtree.css';
-import '../theme/workspace.css';
 import { DotDigits } from '../theme/dot-digits';
 
 const card = s.panel;
@@ -223,7 +221,7 @@ function WorkspaceFallback({ activity = false }: { activity?: boolean }) {
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" onClick={() => openView(activity ? 'threads' : 'issues')}>
         {t(activity ? 'views.threads' : 'views.tasks')}<ArrowUpRight /></Button>
-      {!activity && <Button size="sm" onClick={briefTeam}>{t('rail.newTask')}</Button>}
+      {!activity && <Button size="sm" variant="outline" onClick={briefTeam}>{t('rail.newTask')}</Button>}
     </div>
   </div>;
 }

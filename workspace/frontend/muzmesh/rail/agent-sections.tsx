@@ -102,7 +102,7 @@ export function AgentSections() {
       <SidebarMenuButton onClick={() => openDepartment(id)} aria-label={label}
         className={cn('flex-1 pl-1', muted && 'text-xs text-muted-foreground')}>
         <span className="truncate">{label}</span>
-        {working(list) > 0 && <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-[#F2580F] motion-reduce:animate-none" />{working(list)}</span>}
+        {working(list) > 0 && <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-[var(--ws-green)] motion-reduce:animate-none" />{working(list)}</span>}
         {waiting(list) > 0
           ? <UnreadBadge count={waiting(list)} className="ml-auto" aria-label={t('rail.needsYouCount', { count: waiting(list) })} />
           : <span className="ml-auto text-xs tabular-nums text-muted-foreground">{list.length || ''}</span>}

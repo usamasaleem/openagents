@@ -1,10 +1,10 @@
 /* Experiment: "What we owe" (Concept A, Promises) in the Departments page's Moonstone-like look. */
 .mm {
-  --bg: #0B0B0C; --panel: #141416; --panel-2: #1C1C1F; --line: rgba(255,255,255,.07);
-  --text: #F5F5F7; --muted: #A1A1A6; --faint: #6E6E73; --green: #4FD073;
+  --bg: var(--ws-bg); --panel: var(--ws-panel); --panel-2: var(--ws-raised); --line: var(--ws-line);
+  --text: var(--ws-text); --muted: var(--ws-muted); --faint: var(--ws-muted); --green: var(--ws-green);
   background: var(--bg);
   color: var(--text);
-  font-family: "Figtree", system-ui, -apple-system, sans-serif;
+  font-family: var(--ws-font);
   font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
   height: 100%; overflow-y: auto;
 }
@@ -12,10 +12,10 @@
 :global(#mm-owe#mm-owe) .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; }
 :global(#mm-owe#mm-owe) .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 4px 12px 4px 6px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
 :global(#mm-owe#mm-owe) .h { font-size: clamp(34px, 4vw, 52px); font-weight: 600; line-height: 1.04; letter-spacing: -.035em; margin: 16px 0 0; }
-:global(#mm-owe#mm-owe) .h span { display: block; color: var(--faint); }
+:global(#mm-owe#mm-owe) .h span { display: block; color: var(--ws-second); }
 :global(#mm-owe#mm-owe) .sub { color: var(--muted); font-size: 17px; margin: 14px 0 0; max-width: 46ch; }
-:global(#mm-owe#mm-owe) .cta { font: inherit; font-size: 15px; font-weight: 600; color: #000; background: #F5F5F7; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px -8px rgba(255,255,255,.35); }
-:global(#mm-owe#mm-owe) .cta:hover { background: #fff; }
+:global(#mm-owe#mm-owe) .cta { font: inherit; font-size: 15px; font-weight: 600; color: var(--ws-text); background: var(--ws-raised); border: 0; box-shadow: inset 0 0 0 1px var(--ws-line-2); border-radius: 999px; padding: 12px 22px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px -8px rgba(255,255,255,.35); }
+:global(#mm-owe#mm-owe) .cta:hover { background: var(--ws-hover); }
 :global(#mm-owe#mm-owe) .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; margin: 32px 0 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
 :global(#mm-owe#mm-owe) .seg button { font: inherit; font-size: 14px; color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 :global(#mm-owe#mm-owe) .seg button:hover { color: var(--text); }
@@ -28,9 +28,9 @@
 :global(#mm-owe#mm-owe) .askTitle { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 :global(#mm-owe#mm-owe) .pills { display: flex; gap: 8px; flex-wrap: wrap; }
 :global(#mm-owe#mm-owe) .pill { font: inherit; font-size: 14px; color: var(--text); background: var(--panel-2); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
-:global(#mm-owe#mm-owe) .pill:hover { background: #26262a; }
-:global(#mm-owe#mm-owe) .pillGo { background: #F5F5F7; color: #000; font-weight: 600; }
-:global(#mm-owe#mm-owe) .pillGo:hover { background: #fff; }
+:global(#mm-owe#mm-owe) .pill:hover { background: var(--ws-hover); }
+:global(#mm-owe#mm-owe) .pillGo { background: var(--ws-raised); color: var(--ws-text); box-shadow: inset 0 0 0 1px var(--ws-line-2); font-weight: 600; }
+:global(#mm-owe#mm-owe) .pillGo:hover { background: var(--ws-hover); }
 :global(#mm-owe#mm-owe) .panel { position: relative; overflow: hidden; margin-top: 24px; border-radius: 28px; background: var(--panel); border: 1px solid var(--line); padding: 28px 28px 12px; }
 :global(#mm-owe#mm-owe) .panel::before { content: ""; position: absolute; inset: -40% 30% auto -10%; height: 260px; background: radial-gradient(closest-side, var(--tint), transparent); opacity: .22; pointer-events: none; }
 :global(#mm-owe#mm-owe) .panelHead { position: relative; display: flex; align-items: baseline; gap: 12px; }
@@ -67,11 +67,11 @@
 
 /* What we owe: additions on top of the Departments look. */
 :global(#mm-owe#mm-owe) .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--green);  margin-left: 6px; }
-:global(#mm-owe#mm-owe) .dot[data-hot="true"] { background: #FF8A4C;  }
+:global(#mm-owe#mm-owe) .dot[data-hot="true"] { background: var(--ws-hot);  }
 :global(#mm-owe#mm-owe) .label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 28px 0 0; }
 :global(#mm-owe#mm-owe) .asks { margin-top: 12px; }
 :global(#mm-owe#mm-owe) .ask { position: relative; overflow: hidden; gap: 6px; padding: 18px 20px; }
-:global(#mm-owe#mm-owe) .ask::before { content: ""; position: absolute; inset: -60% 20% auto -20%; height: 200px; background: radial-gradient(closest-side, var(--glow, #FF8A4C), transparent); opacity: .16; pointer-events: none; }
+:global(#mm-owe#mm-owe) .ask::before { content: ""; position: absolute; inset: -60% 20% auto -20%; height: 200px; background: radial-gradient(closest-side, var(--glow, var(--ws-hot)), transparent); opacity: .16; pointer-events: none; }
 :global(#mm-owe#mm-owe) .ask[data-state="late"] { --glow: #FF5A4C; }
 :global(#mm-owe#mm-owe) .ask[data-state="today"] { --glow: #FFC23A; }
 :global(#mm-owe#mm-owe) .ask > * { position: relative; }

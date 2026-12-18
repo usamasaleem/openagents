@@ -168,7 +168,7 @@
 :global(#mm-project#mm-project) .chatRow { display: flex; align-items: center; border-radius: 12px; }
 :global(#mm-project#mm-project) .chatOpen { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; min-height: 40px; padding: 6px 10px; border-radius: 12px; color: var(--soft); text-align: left; }
 :global(#mm-project#mm-project) .chatOpen span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-:global(#mm-project#mm-project) .chatOpen small[data-state="needs"] { color: #FF8A3D; }
+:global(#mm-project#mm-project) .chatOpen small[data-state="needs"] { color: var(--ws-hot); }
 :global(#mm-project#mm-project) .chatOpen small[data-state="working"] { color: var(--green); }
 :global(#mm-project#mm-project) .chatUnlink { width: 32px; height: 32px; color: var(--soft); opacity: 0; }
 :global(#mm-project#mm-project) .chatRow:is(:hover, :focus-within) .chatUnlink { opacity: 1; }

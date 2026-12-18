@@ -17,5 +17,6 @@ Visual guide: `index.html` (serve this folder), built by `node build.mjs`. Value
 - **Voice:** plain words that name the next step: "Needs you", "Yes, do it", "Not now".
 
 ## Status
-- The app does not use the new black, glows or dot digits yet.
-- Light mode is a proposal, not approved.
+- 2026-12-19 (alignment step 1): the app is dark only (`forcedTheme="dark"`), and `muzmesh/theme/app.css` maps the upstream shadcn variables to these tokens, so core screens use the black, panel, line and text values. Buttons are pills. Page CTAs are secondary; the rail's "Brief the team" is the one white primary (dialogs keep their white confirm). `--ws-hot` is the single "needs you" colour; `--ws-hover` is the shared hover fill.
+- Glows and dot digits are used on Today, Departments and What we owe only so far.
+- Light mode is not planned (decision of 2026-12-19).
