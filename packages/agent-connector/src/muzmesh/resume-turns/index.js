@@ -4,10 +4,11 @@
  * Muzmesh: a request that a restart cut off picks up again by itself.
  *
  * Each turn is written to a small journal when it starts and removed when it
- * ends. If the connector is stopped mid-turn (a restart, an update, a reboot)
- * the entry stays, and the next start runs that message again with a note that
- * some steps may already be done. Requests older than MAX_AGE_MS are dropped:
- * nobody is waiting on them any more. Losing the internet needs none of this:
+ * ends, and the messages queued behind it are kept beside it. If the connector
+ * is stopped mid-turn (a restart, an update, a reboot) they stay, and the next
+ * start runs them again, the cut-off one with a note that some steps may
+ * already be done. A running turn refreshes its entry, so MAX_AGE_MS counts
+ * from when it was interrupted, however long it had been running. Losing the internet needs none of this:
  * polling just retries until it is back.
  */
 
@@ -15,8 +16,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const MAX_AGE_MS = 30 * 60 * 1000;
-const MAX_RESUMES = 2;
+const MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const MAX_RESUMES = 5;
+const HEARTBEAT_MS = 60 * 1000;
 const NOTE = '[Your previous attempt at the request below was cut off by a restart. '
   + 'Some of its steps may already be done: check before repeating them.]';
 
@@ -42,15 +44,53 @@ function write(data) {
 
 const keyOf = (adapter, channel) => `${adapter.workspaceId}|${adapter.agentName}|${channel}`;
 
-function begin(adapter, channel, msg, resumes) {
+/** A message as it arrived: no queue bookkeeping, no functions, no added history. */
+function snapshot(msg) {
+  const copy = JSON.parse(JSON.stringify(msg, (k, v) => (k.startsWith('_') && k !== '_resumes' ? undefined : v)));
+  copy.content = copy.originalContent ?? copy.content;
+  return copy;
+}
+
+const replayable = (msg) => !!msg && !msg.runtimeCommand && !msg.runtimeOperation
+  && typeof msg.content === 'string' && !!msg.content.trim();
+
+function begin(adapter, channel, msg) {
   const data = read();
-  data[keyOf(adapter, channel)] = { at: Date.now(), msg, resumes };
+  const key = keyOf(adapter, channel);
+  data[key] = { ...data[key], at: Date.now(), msg: snapshot(msg), resumes: msg._resumes || 0 };
   write(data);
 }
 
 function end(adapter, channel) {
   const data = read();
-  if (delete data[keyOf(adapter, channel)]) write(data);
+  const entry = data[keyOf(adapter, channel)];
+  if (!entry) return;
+  delete entry.msg;
+  delete entry.resumes;
+  if (!entry.queued) delete data[keyOf(adapter, channel)];
+  write(data);
+}
+
+/** Mirror a channel's queue. A stopping adapter leaves what is saved alone. */
+function saveQueue(adapter, channel) {
+  if (adapter.wasStopRequested()) return;
+  const queued = ((adapter._channelQueues || {})[channel] || []).filter(replayable).map(snapshot);
+  const data = read();
+  const key = keyOf(adapter, channel);
+  if (!queued.length && !data[key]?.queued) return;
+  const entry = { ...data[key], at: Date.now(), queued };
+  if (!queued.length) delete entry.queued;
+  if (entry.msg || entry.queued) data[key] = entry;
+  else delete data[key];
+  write(data);
+}
+
+function touch(adapter, channel) {
+  const data = read();
+  const entry = data[keyOf(adapter, channel)];
+  if (!entry || adapter.wasStopRequested()) return;
+  entry.at = Date.now();
+  write(data);
 }
 
 function install(Adapter) {
@@ -59,16 +99,38 @@ function install(Adapter) {
 
   proto._handleMessage = async function handleAndJournal(msg) {
     const channel = (msg && msg.sessionId) || this.channelName;
-    // Commands and our own replays are not journalled as new requests.
-    const journal = msg && !msg.runtimeCommand && typeof msg.content === 'string' && msg.content.trim();
-    if (journal) begin(this, channel, msg, msg._resumes || 0);
+    // Commands are not journalled; nothing that starts during a stop may
+    // overwrite the turn that stop interrupted.
+    const journal = replayable(msg) && !this.wasStopRequested();
+    let heartbeat;
+    if (journal) {
+      begin(this, channel, msg);
+      saveQueue(this, channel);
+      heartbeat = setInterval(() => touch(this, channel), HEARTBEAT_MS);
+      heartbeat.unref?.();
+    }
     try {
       return await _handleMessage.call(this, msg);
     } finally {
+      clearInterval(heartbeat);
       // Stopped by the connector: leave the entry for the next start.
       if (journal && !this.wasStopRequested()) end(this, channel);
     }
   };
+
+  // Everywhere else the queue changes.
+  for (const name of ['_dispatchMessage', '_cancelQueuedMessage', '_dropChannelQueue', '_channelWorker']) {
+    const original = proto[name];
+    if (!original) continue;
+    const channelOf = (args) => (name === '_dispatchMessage' ? args[0]?.sessionId : args[0]);
+    proto[name] = function journalQueue(...args) {
+      const save = () => saveQueue(this, channelOf(args) || this.channelName);
+      const result = original.apply(this, args);
+      if (result && typeof result.then === 'function') return result.finally(save);
+      save();
+      return result;
+    };
+  }
 
   proto._skipExistingEvents = async function skipThenResume(...args) {
     const result = await _skipExistingEvents.apply(this, args);
@@ -78,27 +140,42 @@ function install(Adapter) {
 }
 
 async function resume(adapter) {
+  if (adapter.wasStopRequested()) return;
   const data = read();
-  const mine = Object.entries(data).filter(([key, entry]) => key.startsWith(`${adapter.workspaceId}|${adapter.agentName}|`)
-    && Date.now() - entry.at < MAX_AGE_MS);
-  // Older or exhausted entries are forgotten.
+  const prefix = `${adapter.workspaceId}|${adapter.agentName}|`;
+  const mine = [];
   for (const [key, entry] of Object.entries(data)) {
-    if (Date.now() - entry.at >= MAX_AGE_MS || entry.resumes >= MAX_RESUMES) delete data[key];
+    const fresh = Date.now() - entry.at < MAX_AGE_MS;
+    if (fresh && !key.startsWith(prefix)) continue;
+    if (fresh) mine.push([key, entry]);
+    delete data[key];
   }
-  for (const [key] of mine) delete data[key];
   write(data);
+  // Through the dispatcher, so one thread never runs two turns at once.
+  const run = (msg) => (adapter._dispatchMessage
+    ? adapter._dispatchMessage(msg)
+    : adapter._handleMessage(msg));
   for (const [key, entry] of mine) {
-    if (entry.resumes >= MAX_RESUMES || adapter.wasStopRequested()) continue;
-    const channel = key.split('|').slice(2).join('|');
-    adapter._log(`Resuming the request cut off in ${channel}`);
-    try { await adapter.sendStatus(channel, 'Picking your request back up after a restart.'); } catch {}
-    const msg = entry.msg;
-    adapter._handleMessage({
-      ...msg,
-      _resumes: (entry.resumes || 0) + 1,
-      originalContent: msg.originalContent ?? msg.content,
-      content: `${NOTE}\n\n${msg.content}`,
-    }).catch((e) => adapter._log(`Resume failed: ${e.message}`, 'warn'));
+    const channel = key.slice(prefix.length);
+    const messages = [];
+    if (entry.msg && (entry.resumes || 0) < MAX_RESUMES) {
+      adapter._log(`Resuming the request cut off in ${channel}`);
+      try { await adapter.sendStatus(channel, 'Picking your request back up after a restart.'); } catch {}
+      const content = entry.msg.content.startsWith(NOTE) ? entry.msg.content : `${NOTE}\n\n${entry.msg.content}`;
+      messages.push({
+        ...entry.msg,
+        _resumes: (entry.resumes || 0) + 1,
+        originalContent: content,
+        content,
+      });
+    }
+    messages.push(...(entry.queued || []));
+    for (const msg of messages) {
+      const id = msg.id || msg.messageId;
+      if (id) adapter._processedIds?.add(id);
+      Promise.resolve(run(msg)).catch((e) => adapter._log(`Resume failed: ${e.message}`, 'warn'));
+      await new Promise((r) => setImmediate(r));
+    }
   }
 }
 

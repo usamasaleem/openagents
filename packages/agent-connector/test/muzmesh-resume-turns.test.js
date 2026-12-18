@@ -52,4 +52,44 @@ describe('resume turns after a restart', () => {
     await new Promise((r) => setTimeout(r, 3300));
     assert.equal(handled.length, 0);
   });
+
+  it('keeps the queue through a stop and runs it after the cut-off turn, one at a time', async () => {
+    fs.rmSync(resume._file(), { force: true });
+    const BaseAdapter = require('../src/adapters/base');
+    const make = (handle) => {
+      class A extends BaseAdapter {
+        async _handleMessage(m) { this.seen.push(m.content); await handle(m); }
+        async _skipExistingEvents() {}
+      }
+      resume.install(A);
+      const a = new A({ workspaceId: 'w1', channelName: 'c1', token: 't', agentName: 'claude-2' });
+      a.seen = [];
+      a.sendStatus = async () => {};
+      a._schedulePresenceHeartbeat = () => {};
+      a._wakeControlPoller = () => {};
+      return a;
+    };
+    const tick = () => new Promise((r) => setTimeout(r, 30));
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const first = make(() => gate);
+    await first._dispatchMessage({ id: '1', content: 'big task', sessionId: 'c1' });
+    await first._dispatchMessage({ id: '2', content: 'next task', sessionId: 'c1' });
+    await tick();
+    first.stop();
+    release();
+    await tick();
+    assert.deepEqual(first.seen, ['big task']);
+
+    let finish;
+    const running = new Promise((r) => { finish = r; });
+    const second = make((m) => (m.content.includes('big task') ? running : undefined));
+    await second._skipExistingEvents();
+    await new Promise((r) => setTimeout(r, 3300));
+    assert.equal(second.seen.length, 1, 'the queued message waits its turn');
+    finish();
+    await tick();
+    assert.equal(second.seen[1], 'next task');
+    assert.deepEqual(JSON.parse(fs.readFileSync(resume._file(), 'utf8')), {});
+  });
 });

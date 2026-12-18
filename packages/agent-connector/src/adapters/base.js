@@ -1953,6 +1953,8 @@ class BaseAdapter {
       delete this._channelTriggerId[channel];
       first = false;
 
+      // Stopping: what is still queued belongs to the next start.
+      if (this.wasStopRequested()) break;
       const queue = this._channelQueues[channel];
       next = queue && queue.length ? queue.shift() : null;
     }
