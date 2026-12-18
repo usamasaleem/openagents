@@ -260,7 +260,13 @@ class ClaudeAdapter extends BaseAdapter {
     super.stop();
     // The channels _stopAllProcesses below tells. A turn still preparing in
     // another channel gets its notice from _bailOnStopDuringTurn, once.
-    this._daemonStopNotified = new Set(Object.keys(this._channelProcesses));
+    // Muzmesh: a kept-alive process waiting for the next message is not a task.
+    // Only threads that were mid-turn hear "interrupted"; the rest are just closed.
+    this._busyAtStop = new Set(Object.keys(this._channelProcesses).filter((channel) => {
+      const pp = this._persistentProcs[channel];
+      return !pp || !!pp.messageResolve;
+    }));
+    this._daemonStopNotified = new Set(this._busyAtStop);
     for (const channel of Object.keys(this._persistentProcs)) {
       this._killPersistentProc(channel);
     }
@@ -413,6 +419,7 @@ class ClaudeAdapter extends BaseAdapter {
       await this._stopProcess(proc);
       delete this._channelProcesses[channel];
       this._dropChannelQueue(channel);
+      if (completionMessage === DAEMON_STOP_NOTICE && this._busyAtStop && !this._busyAtStop.has(channel)) continue;
       try {
         await this.sendResponse(channel, completionMessage);
       } catch {}

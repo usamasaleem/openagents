@@ -39,3 +39,8 @@ test('browser tool results carry the server notes', () => {
   const src = require('fs').readFileSync(require.resolve('../src/mcp-server.js'), 'utf8');
   assert.strictEqual(src.split('warningsNote(result)').length - 1, 3);
 });
+
+test('muzmesh work rules are part of every agent prompt', () => {
+  const { buildWorkspaceIdentity } = require('../src/adapters/workspace-prompt');
+  assert.match(buildWorkspaceIdentity('claude-2', 'ws1', 'general'), /Working rules/);
+});

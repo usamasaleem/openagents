@@ -185,3 +185,16 @@ describe('a daemon stop during a turn', () => {
     assert.ok(adapter.posted.includes('Hello!'), adapter.posted.join(' | '));
   });
 });
+
+describe('a daemon stop with nothing running', () => {
+  it('does not tell an idle thread its task was interrupted', async () => {
+    const adapter = mkAdapter();
+    mkKillablePP(adapter, 'idle-thread'); // alive, waiting for the next message: no turn in flight
+    const busy = mkKillablePP(adapter, 'busy-thread');
+    busy.messageResolve = () => {};
+    adapter.stop();
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(adapter.posted, [INTERRUPTED], 'only the thread that was mid-turn is told');
+  });
+});

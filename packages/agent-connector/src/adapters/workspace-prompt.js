@@ -14,6 +14,7 @@
 const crypto = require('crypto');
 const { renderPinnedDecisions } = require('./decision-log');
 const { computerNote } = require('../muzmesh/computer'); // Muzmesh
+const { workRulesNote } = require('../muzmesh/work-rules'); // Muzmesh
 const { SITE_HINT } = require('../muzmesh/browser-hints'); // Muzmesh
 
 /**
@@ -153,7 +154,7 @@ function buildWorkspaceIdentity(agentName, workspaceId, channelName, mode = 'exe
       `- Workspace ID: ${workspaceId}\n` +
       '- Channel: the one named in your instructions for this conversation\n\n' +
       buildSharedChannelNote() +
-      computerNote(agentName, workspaceId) // Muzmesh
+      computerNote(agentName, workspaceId) + workRulesNote() // Muzmesh
     );
   }
   const priorContext = toolMode === 'skills'
@@ -189,7 +190,7 @@ function buildWorkspaceIdentity(agentName, workspaceId, channelName, mode = 'exe
     modelLine +
     '\n' +
     priorContext +
-    computerNote(agentName, workspaceId) // Muzmesh
+    computerNote(agentName, workspaceId) + workRulesNote() // Muzmesh
   );
 }
 

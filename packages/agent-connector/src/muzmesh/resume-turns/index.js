@@ -26,7 +26,12 @@ function read() {
   try { return JSON.parse(fs.readFileSync(file(), 'utf8')); } catch { return {}; }
 }
 
+// Test runs must never write into the real journal: a fake turn left there
+// would be "resumed" by the live connector on its next restart.
+const touchesRealHomeInTests = () => !!process.env.NODE_TEST_CONTEXT && os.homedir() === os.userInfo().homedir;
+
 function write(data) {
+  if (touchesRealHomeInTests()) return;
   try {
     fs.mkdirSync(path.dirname(file()), { recursive: true });
     const temp = `${file()}.${process.pid}.tmp`;
