@@ -614,11 +614,23 @@ export const muzmeshMessagesEnUS = {
     addButton: 'Add',
     placeholder: 'e.g. "landbook" means land-book.com',
     failed: 'That did not work. Try again.',
+    recipe: 'Saved recipe',
+    signIn: 'To add, approve or remove, open Muzmesh at your web address and sign in.',
+    waiting: '{count} waiting for you.',
     source: { agent: 'proposed by an agent', learned: 'from reviewing chats', person: 'added by a person', audit: 'from an audit' },
   },
   mzBrowserWindow: {
     dock: 'Dock to the side',
     undock: 'Float the browser',
     resize: 'Resize the browser (arrow keys, double-click to reset)',
+  },
+  mzJobs: {
+    title: 'Job',
+    hint: 'Give this agent a ready job description. It drafts and asks before acting, following the job\'s own "never" list.',
+    none: 'No set job',
+    never: 'Never:',
+    tryThis: 'Try saying:',
+    saved: 'Job saved. It applies from the next message.',
+    failed: 'That did not work. Try again.',
   },
 };

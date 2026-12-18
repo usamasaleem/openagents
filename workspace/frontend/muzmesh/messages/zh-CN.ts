@@ -612,11 +612,23 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     addButton: '添加',
     placeholder: '例如：“landbook”指 land-book.com',
     failed: '操作失败，请重试。',
+    recipe: '已保存的做法',
+    signIn: '要添加、批准或移除，请通过你的网页地址打开 Muzmesh 并登录。',
+    waiting: '有 {count} 条待你处理。',
     source: { agent: '智能体提出', learned: '来自聊天回顾', person: '人工添加', audit: '来自审查' },
   },
   mzBrowserWindow: {
     dock: '停靠到侧边',
     undock: '改为浮动窗口',
     resize: '调整浏览器大小（方向键，双击复位）',
+  },
+  mzJobs: {
+    title: '岗位',
+    hint: '为该智能体指定一个现成的岗位说明。它会先起草并征求同意，并遵守该岗位的“禁止”清单。',
+    none: '未指定岗位',
+    never: '禁止：',
+    tryThis: '试着说：',
+    saved: '岗位已保存，从下一条消息起生效。',
+    failed: '操作失败，请重试。',
   },
 };

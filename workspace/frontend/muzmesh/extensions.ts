@@ -11,6 +11,7 @@ import { collabExtension } from './collab/extension';
 import { artifactsExtension } from './artifacts/extension';
 import { employeesExtension } from './employees/extension';
 import { opsExtension } from './ops/extension';
+import { jobsExtension } from './jobs/extension';
 
 /** Enabled Muzmesh extensions, in nav and settings order. */
 export const EXTENSIONS: MuzmeshExtension[] = [
@@ -24,6 +25,7 @@ export const EXTENSIONS: MuzmeshExtension[] = [
   executionExtension,
   collabExtension,
   artifactsExtension,
+  jobsExtension,
   employeesExtension,
   opsExtension,
 ];

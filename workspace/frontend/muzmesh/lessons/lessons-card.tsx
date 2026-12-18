@@ -9,7 +9,8 @@ import { SettingsCard, SettingsRow } from '@/components/settings/settings-card';
 import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 
-type Lesson = { id: string; text: string; agent: string | null; status: 'pending' | 'approved' | 'rejected'; source: string; kind?: 'rule' | 'fact' };
+type Lesson = { id: string; text: string; agent: string | null; status: 'pending' | 'approved' | 'rejected'; source: string; kind?: 'rule' | 'fact' | 'recipe' };
+type Listed = { lessons: Lesson[]; enabled: boolean; canDecide?: boolean; waiting?: number };
 
 const SOURCE = {
   agent: 'mzLessons.source.agent', learned: 'mzLessons.source.learned',
@@ -25,14 +26,19 @@ export function LessonsCard() {
   const t = useT();
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [enabled, setEnabled] = useState(true);
+  // Deciding needs a signed-in person: on the local address there is none.
+  const [canDecide, setCanDecide] = useState(false);
+  const [waiting, setWaiting] = useState(0);
   const [draft, setDraft] = useState('');
   const allowed = canAdminister(me);
 
   const load = useCallback(async () => {
     try {
-      const data = await workspaceApi.extensionRequest<{ lessons: Lesson[]; enabled: boolean }>(path());
+      const data = await workspaceApi.extensionRequest<Listed>(path());
       setLessons(data.lessons);
       setEnabled(data.enabled);
+      setCanDecide(!!data.canDecide);
+      setWaiting(data.waiting ?? 0);
     } catch {
       setLessons([]);
     }
@@ -56,8 +62,8 @@ export function LessonsCard() {
   const approved = lessons.filter((l) => l.status === 'approved');
 
   const row = (lesson: Lesson, buttons: React.ReactNode) => (
-    <SettingsRow key={lesson.id} label={lesson.text} description={`${lesson.kind === 'fact' ? `${t('mzLessons.fact')} · ` : ''}${lesson.agent ?? t('mzLessons.everyone')} · ${t(SOURCE[lesson.source as keyof typeof SOURCE] ?? SOURCE.agent)}`}>
-      <div className="flex gap-2">{buttons}</div>
+    <SettingsRow key={lesson.id} label={lesson.text} description={`${lesson.kind === 'fact' || lesson.kind === 'recipe' ? `${t(lesson.kind === 'fact' ? 'mzLessons.fact' : 'mzLessons.recipe')} · ` : ''}${lesson.agent ?? t('mzLessons.everyone')} · ${t(SOURCE[lesson.source as keyof typeof SOURCE] ?? SOURCE.agent)}`}>
+      {canDecide && <div className="flex gap-2">{buttons}</div>}
     </SettingsRow>
   );
 
@@ -69,20 +75,26 @@ export function LessonsCard() {
       </>))}
       {approved.map((l) => row(l,
         <Button size="sm" variant="outline" onClick={() => act(`/${l.id}/reject`, { method: 'POST' })}>{t('mzLessons.remove')}</Button>))}
-      <SettingsRow label={t('mzLessons.add')}>
-        <form
-          className="flex gap-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (!draft.trim()) return;
-            await act('', { method: 'POST', body: JSON.stringify({ text: draft, source: 'person' }) });
-            setDraft('');
-          }}
-        >
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t('mzLessons.placeholder')} className="w-72" />
-          <Button size="sm" variant="outline" type="submit" disabled={!draft.trim()}>{t('mzLessons.addButton')}</Button>
-        </form>
-      </SettingsRow>
+      {canDecide ? (
+        <SettingsRow label={t('mzLessons.add')}>
+          <form
+            className="flex gap-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!draft.trim()) return;
+              await act('', { method: 'POST', body: JSON.stringify({ text: draft, source: 'person' }) });
+              setDraft('');
+            }}
+          >
+            <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t('mzLessons.placeholder')} className="w-72" />
+            <Button size="sm" variant="outline" type="submit" disabled={!draft.trim()}>{t('mzLessons.addButton')}</Button>
+          </form>
+        </SettingsRow>
+      ) : (
+        <SettingsRow label={t('mzLessons.signIn')}>
+          {waiting ? <span className="text-xs text-muted-foreground">{t('mzLessons.waiting', { count: waiting })}</span> : null}
+        </SettingsRow>
+      )}
     </SettingsCard>
   );
 }

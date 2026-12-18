@@ -30,7 +30,8 @@ def test_agent_proposals_wait_for_a_person(client, setup, monkeypatch):
     lesson = r.json()["data"]["lesson"]
     assert lesson["status"] == "pending" and lesson["source"] == "agent"
     # An agent sees nothing until it is approved, and cannot approve it.
-    assert client.get(_url(ws), headers=_agent(ws)).json()["data"]["lessons"] == []
+    seen = client.get(_url(ws), headers=_agent(ws)).json()["data"]
+    assert seen["lessons"] == [] and seen["canDecide"] is False and seen["waiting"] == 1
     assert client.post(_url(ws, f"/{lesson['id']}/approve"), headers=_agent(ws)).status_code == 403
     assert client.delete(_url(ws, f"/{lesson['id']}"), headers=_agent(ws)).status_code == 403
 
@@ -63,5 +64,5 @@ def test_nothing_without_the_setting(client, monkeypatch):
     monkeypatch.delenv("MUZMESH_LESSONS_DIR", raising=False)
     ws = _create_workspace(client)
     r = client.get(_url(ws), headers=_agent(ws)).json()["data"]
-    assert r == {"lessons": [], "enabled": False}
+    assert r == {"lessons": [], "enabled": False, "canDecide": False, "waiting": 0}
     assert client.post(_url(ws), json={"text": "Some real lesson here"}, headers=_agent(ws)).status_code == 400

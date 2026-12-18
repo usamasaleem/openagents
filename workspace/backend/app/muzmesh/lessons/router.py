@@ -57,9 +57,12 @@ async def list_lessons(network: str = Query(...), db: Session = Depends(get_db),
     if error:
         return error
     items = store.load(workspace_id)
-    if _people_only(authorization):
+    waiting = sum(1 for i in items if i["status"] == "pending")
+    can_decide = not _people_only(authorization)
+    if not can_decide:
         items = [i for i in items if i["status"] == "approved"]
-    return success_response({"lessons": items, "enabled": store.folder() is not None})
+    return success_response({"lessons": items, "enabled": store.folder() is not None,
+                             "canDecide": can_decide, "waiting": waiting})
 
 
 @router.post("")

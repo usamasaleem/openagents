@@ -145,6 +145,56 @@ describe('muzmesh lessons', () => {
     }
   });
 
+  it('spots praise for a result, not ordinary talk', () => {
+    const say = (content, extra = {}) => lessons.praiseIn({ senderType: 'human', content, ...extra });
+    for (const yes of ['perfect', 'Perfect, thanks!', 'this is great', 'yes exactly what I wanted', 'that looks amazing', 'save this as a recipe'])
+      assert.ok(say(yes), yes);
+    for (const no of ['2 and 3 are good', 'this is not perfect', 'great, now change the colour', 'make it perfect', 'ok', 'thanks'])
+      assert.equal(say(no), '', no);
+    assert.equal(say('perfect', { senderType: 'agent' }), '');
+    assert.equal(say('perfect', { senderName: 'a2a-client' }), '');
+    assert.ok(say('STEERED NOTE\nperfect', { originalContent: 'perfect' }));
+  });
+
+  it('saves a praised job as a recipe every agent sees, and holds risky ones', async () => {
+    const home = process.env.HOME;
+    process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'lessons-home-'));
+    try {
+      store([]);
+      let n = 0;
+      const ev = (source, content, extra = {}, meta = {}) => ({ timestamp: ++n, source, payload: { content, sender_type: source.startsWith('human') ? 'human' : 'agent', ...extra }, metadata: meta });
+      const events = [
+        ev('human:a', 'write a caption for the launch'),
+        ev('openagents:claude-2', 'Read \u203a brand notes', { message_type: 'status' }),
+        ev('openagents:claude-2', 'Here is the caption.', {}, { status_kind: 'completed' }),
+        ev('human:a', 'perfect'),
+        ev('openagents:claude-2', 'Glad you like it.', {}, { status_kind: 'completed' }),
+      ];
+      const sent = [];
+      const adapter = {
+        workspaceId: 'ws-1', token: 't', agentEnv: {}, sendResponse: async (_c, text) => sent.push(text),
+        client: { _wsHeaders: () => ({}), _get: async () => ({ data: { events } }) },
+      };
+      let asked = '';
+      await lessons.saveRecipe(adapter, 'c1', 'perfect', async (_a, prompt) => {
+        asked = prompt;
+        return '{"when":"writing a launch caption","steps":["Read the brand notes","Write one short caption"]}';
+      });
+      assert.match(asked, /STEP: Read/);
+      assert.doesNotMatch(asked, /Glad you like it/);
+      assert.match(sent[0], /Saved how I did that/);
+      assert.match(lessons.lessonsNote('brand-new-agent', 'ws-1'), /Saved ways of doing jobs[\s\S]*For "writing a launch caption": 1\) Read the brand notes/);
+
+      await lessons.saveRecipe(adapter, 'c1', 'perfect', async () => '{"when":"sending the newsletter","steps":["Write it","Send it to all clients"]}');
+      assert.match(sent[1], /waits for your OK/);
+      assert.doesNotMatch(lessons.lessonsNote('claude-2', 'ws-1'), /newsletter/);
+      await lessons.saveRecipe(adapter, 'c1', 'perfect', async () => '{}');
+      assert.equal(sent.length, 2);
+    } finally {
+      process.env.HOME = home;
+    }
+  });
+
   it('is part of every agent prompt', () => {
     store([{ id: 'a', status: 'approved', text: 'Always say which project you used.' }]);
     const { buildWorkspaceIdentity } = require('../src/adapters/workspace-prompt');
