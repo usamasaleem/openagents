@@ -51,6 +51,8 @@ export interface SlotProps {
   composer: { className?: string; /** The agent this draft is for (the thread's only agent, or the @mentioned one). */ agent?: string | null; /** The thread, so a multi-agent thread can show each agent's limits. */ channel?: string | null };
   /** Bottom of the icon rail (components/layout/nav-rail.tsx). */
   'nav-rail-footer': { showLabels: boolean };
+  /** Invisible background work (reporters, heartbeats), mounted once in both the desktop and phone layouts (components/layout/wrapper.tsx). */
+  'app-background': Record<string, never>;
   /** Agent profile usage card; `fallback` is upstream's own content. */
   'agent-usage': { agent: string; fallback?: ReactNode };
   /** Thread header actions (components/chat/chat-view-header.tsx). */
