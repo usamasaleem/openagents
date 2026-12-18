@@ -448,7 +448,8 @@ cmd_update() {
   if [[ ! -d "$rel/.complete" ]]; then
     rm -rf "$rel"; mkdir -p "$rel"
     git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
-    ( cd "$rel/backend" && uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python -r requirements.txt ) || { rm -rf "$rel"; die "backend dependencies failed"; }
+    # Backend in parallel with the frontend build, precompiled so the new release starts warm after the swap.
+    ( cd "$rel/backend" && uv venv -q --python 3.12 .venv && uv pip install -q --compile-bytecode --python .venv/bin/python -r requirements.txt && .venv/bin/python -m compileall -q -j 0 app alembic >/dev/null ) & local bpid=$!
     # One persistent build folder: packages and the Next build cache stay put between releases, and
     # packages are reinstalled only when the lockfile changes. The release keeps only Next's standalone
     # server (about 75 MB instead of the 900 MB of node_modules).
@@ -464,6 +465,7 @@ cmd_update() {
       cp "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"
     fi
     ( cd "$B" && MUZMESH_BUILD_ROOT="$B" MUZMESH_TYPECHECKED="${MUZMESH_TYPECHECKED:-}" NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
+    wait "$bpid" || { rm -rf "$rel"; die "backend dependencies failed"; }
     [[ -f "$B/.next/standalone/server.js" ]] || { rm -rf "$rel"; die "standalone server missing from the build"; }
     rm -rf "$rel/frontend" && mkdir -p "$rel/frontend/.next"
     cp -cR "$B/.next/standalone/." "$rel/frontend/" && cp -cR "$B/.next/static" "$rel/frontend/.next/static" || { rm -rf "$rel"; die "packaging the release failed"; }
