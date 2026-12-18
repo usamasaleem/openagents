@@ -57,7 +57,7 @@ const expand = (dir) => path.resolve(dir.replace(/^~(?=$|[\\/])/, os.homedir()))
  */
 function accountsFor(provider, env, log = () => {}) {
   const spec = PROVIDERS[provider];
-  const raw = String(env[ENV_NAME] || '').trim();
+  const raw = String(env[ENV_NAME] || process.env[ENV_NAME] || '').trim();
   if (!raw || spec.disabledBy.some((name) => env[name])) return [];
   const own = expand(env[spec.dirVar] || path.join(os.homedir(), spec.defaultDir));
   const seen = new Set([own]);
@@ -292,5 +292,12 @@ function limitIsCovered(type, env) {
   try { return accountsFor(provider, env).length > 1; } catch { return false; }
 }
 
+/** The account a turn is running on, for the reply's badge. Empty unless fallback is set up. */
+function currentAccountLabel(adapter, channel) {
+  const label = adapter._accountTurns?.[channel]?.account?.label || '';
+  return label.replace(/^its /, '').replace(/ account/, '');
+}
+
 module.exports = {
+  currentAccountLabel,
   limitIsCovered, installClaude, installCodex, accountsFor, resetTime, _cooling: cooling };

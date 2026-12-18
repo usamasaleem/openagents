@@ -8,5 +8,7 @@ function knownModel(value: unknown): string | null {
 
 /** Prefer the response's model; use an explicit configuration on older agents. */
 export function messageModel(message: Pick<WorkspaceMessage, 'metadata'>, agent?: Pick<WorkspaceAgent, 'model'>): string | null {
-  return knownModel(message.metadata?.model) || knownModel(agent?.model);
+  const model = knownModel(message.metadata?.model) || knownModel(agent?.model);
+  const account = typeof message.metadata?.account === 'string' ? message.metadata.account.trim() : ''; // Muzmesh
+  return model && account ? `${model} · ${account}` : model;
 }

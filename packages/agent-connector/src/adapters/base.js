@@ -2340,7 +2340,7 @@ class BaseAdapter {
     try {
       await this._replyOutbox().enqueue({
         channel, content,
-        metadata: { status_kind: statusKind, ...((model || this.modelLabel()) ? { model: model || this.modelLabel() } : {}), ...(this._channelTriggerId?.[channel] ? { in_reply_to: this._channelTriggerId[channel] } : {}) },
+        metadata: { status_kind: statusKind, ...((model || this.modelLabel()) ? { model: model || this.modelLabel() } : {}), ...(this._channelTriggerId?.[channel] ? { in_reply_to: this._channelTriggerId[channel] } : {}), ...(require('../muzmesh/account-fallback').currentAccountLabel(this, channel) ? { account: require('../muzmesh/account-fallback').currentAccountLabel(this, channel) } : {}) /* Muzmesh */ },
       });
     } catch (e) {
       this._log('Could not save or deliver the final reply; check the local response outbox and disk permissions.', 'error');
