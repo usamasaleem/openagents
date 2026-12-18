@@ -134,4 +134,3 @@ export function bestFirst(agents: WorkspaceAgent[], best: Map<string, BestPick>)
   if (best.size === 0) return agents;
   return [...agents.filter((a) => best.has(a.agentName)), ...agents.filter((a) => !best.has(a.agentName))];
 }
-// timing check
