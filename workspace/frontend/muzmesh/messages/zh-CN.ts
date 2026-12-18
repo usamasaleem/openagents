@@ -2,6 +2,24 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  richReply: {
+    showData: '查看数据',
+    showChart: '查看图表',
+    addToReply: '添加到回复',
+    draftNote: '仅填入输入框，发送前不会发出任何内容。',
+    threadOnly: '请在会话中使用',
+    required: '请填写{field}。',
+    form: '表单',
+    choose: '请选择…',
+    yes: '是',
+    no: '否',
+    recommended: '推荐',
+    pro: '优点',
+    con: '缺点',
+    invalid: '此部分无法显示',
+    status: { done: '已完成', active: '进行中', pending: '未开始', blocked: '受阻' },
+    tone: { info: '提示', success: '成功', warning: '警告', error: '错误' },
+  },
   teamwork: {
     tasks: "任务",
     here: "在线：{names}",

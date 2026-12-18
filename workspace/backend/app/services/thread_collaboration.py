@@ -59,3 +59,5 @@ def apply_instructions(event, context):
             name = handoff['agent']
             blocks[name] = (blocks.get(name, '') + '\nNext task for this request: ' + handoff['task']).strip()
         event.metadata['thread_agent_instructions'] = blocks
+        from app.muzmesh.rich.hint import add_format_hint  # Muzmesh: rich replies
+        add_format_hint(event, targets)

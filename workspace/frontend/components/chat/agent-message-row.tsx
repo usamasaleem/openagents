@@ -24,6 +24,7 @@ import { YumiAgentLocation } from './yumi-agent-location';
 import { YumiSetupCards, yumiSetupCards } from './yumi-setup-cards';
 import { messageModel } from './message-model';
 import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
+import { RichReplyProvider } from '@/muzmesh/rich/reply'; // Muzmesh
 
 export interface AgentMessageRowProps {
   message: WorkspaceMessage;
@@ -86,7 +87,9 @@ export function AgentMessageRow({ message, agents, agent, agentNames, agentLabel
             ) : (
               <>
                 <ReplyCitation citation={message.metadata.reply_to as ReplyCitationData | undefined} />
-                <MarkdownContent content={displayContent} agentNames={agentNames} agentLabels={agentLabels} humanNames={humanNames} selfMention={selfMention} />
+                <RichReplyProvider sessionId={message.sessionId} agent={message.senderName}>{/* Muzmesh: buttons and forms draft a reply */}
+                  <MarkdownContent content={displayContent} agentNames={agentNames} agentLabels={agentLabels} humanNames={humanNames} selfMention={selfMention} />
+                </RichReplyProvider>
                 <MessageAttachments items={attachments} senderAgentName={message.senderName} />
                 <MessageArtifacts content={message.content} attachedIds={attachedIds} />
                 {/* Setup steps Yumi attached; only the built-in may draw them. */}

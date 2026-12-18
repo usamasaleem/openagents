@@ -1,0 +1,274 @@
+{
+ "version": 1,
+ "blocks": [
+  {
+   "type": "markdown",
+   "text": "**Week 50** summary for the launch."
+  },
+  {
+   "type": "metric",
+   "items": [
+    {
+     "label": "Launches",
+     "value": 4,
+     "delta": "+1 vs last week",
+     "trend": "up",
+     "tone": "good"
+    },
+    {
+     "label": "Open issues",
+     "value": 7,
+     "delta": "+3",
+     "trend": "up",
+     "tone": "bad"
+    },
+    {
+     "label": "Avg build",
+     "value": "20 s",
+     "note": "frontend only"
+    }
+   ]
+  },
+  {
+   "type": "progress",
+   "items": [
+    {
+     "label": "Phase 11",
+     "value": 8,
+     "max": 10,
+     "note": "tests left"
+    },
+    {
+     "label": "Docs",
+     "value": 40
+    }
+   ]
+  },
+  {
+   "type": "chart",
+   "kind": "bar",
+   "title": "Build time by stage",
+   "unit": "s",
+   "labels": [
+    "typecheck",
+    "tests",
+    "build",
+    "restart"
+   ],
+   "series": [
+    {
+     "name": "Before",
+     "values": [
+      40,
+      120,
+      95,
+      12
+     ]
+    },
+    {
+     "name": "After",
+     "values": [
+      8,
+      25,
+      20,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "type": "chart",
+   "kind": "line",
+   "title": "Messages per day",
+   "labels": [
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri"
+   ],
+   "series": [
+    {
+     "name": "People",
+     "values": [
+      12,
+      18,
+      null,
+      22,
+      30
+     ]
+    },
+    {
+     "name": "Agents",
+     "values": [
+      20,
+      31,
+      28,
+      40,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Services",
+   "columns": [
+    "Service",
+    "Port",
+    "State"
+   ],
+   "rows": [
+    [
+     "frontend",
+     8481,
+     "running"
+    ],
+    [
+     "backend",
+     8482,
+     "running"
+    ]
+   ]
+  },
+  {
+   "type": "comparison",
+   "title": "Hosting",
+   "options": [
+    {
+     "name": "This Mac",
+     "summary": "Current setup",
+     "pros": [
+      "No cost"
+     ],
+     "cons": [
+      "Sleeps with the Mac"
+     ],
+     "recommended": true
+    },
+    {
+     "name": "Cloud VM",
+     "pros": [
+      "Always on"
+     ],
+     "cons": [
+      "Costs money"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "timeline",
+   "title": "Release",
+   "items": [
+    {
+     "title": "Build",
+     "time": "10:00",
+     "status": "done"
+    },
+    {
+     "title": "Verify",
+     "status": "active"
+    },
+    {
+     "title": "Announce",
+     "detail": "after checks"
+    },
+    {
+     "title": "Cleanup",
+     "status": "blocked"
+    }
+   ]
+  },
+  {
+   "type": "checklist",
+   "title": "Before shipping",
+   "items": [
+    {
+     "text": "Tests pass",
+     "done": true
+    },
+    {
+     "text": "Owner approval"
+    }
+   ]
+  },
+  {
+   "type": "diagram",
+   "mermaid": "flowchart LR\n  A[Message] --> B[Agent] --> C[Reply]"
+  },
+  {
+   "type": "tabs",
+   "tabs": [
+    {
+     "label": "Summary",
+     "blocks": [
+      {
+       "type": "markdown",
+       "text": "All good."
+      }
+     ]
+    },
+    {
+     "label": "Risks",
+     "blocks": [
+      {
+       "type": "callout",
+       "tone": "warning",
+       "title": "Disk",
+       "text": "Backups grow daily."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "callout",
+   "tone": "error",
+   "title": "Deploy failed",
+   "text": "Port 8482 was busy."
+  },
+  {
+   "type": "form",
+   "title": "Release details",
+   "fields": [
+    {
+     "id": "version",
+     "label": "Version",
+     "required": true
+    },
+    {
+     "id": "channel",
+     "label": "Channel",
+     "kind": "select",
+     "options": [
+      "stable",
+      "beta"
+     ],
+     "default": "stable"
+    },
+    {
+     "id": "notify",
+     "label": "Notify the team",
+     "kind": "checkbox"
+    }
+   ]
+  },
+  {
+   "type": "actions",
+   "buttons": [
+    {
+     "label": "Ship it",
+     "action": "reply",
+     "text": "ship it",
+     "style": "primary"
+    },
+    {
+     "label": "Hold",
+     "action": "reply",
+     "text": "hold the release"
+    }
+   ]
+  }
+ ]
+}

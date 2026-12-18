@@ -4,6 +4,24 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  richReply: {
+    showData: 'Show data',
+    showChart: 'Show chart',
+    addToReply: 'Add to reply',
+    draftNote: 'Fills the message box. Nothing is sent until you send it.',
+    threadOnly: 'Available in the thread',
+    required: '{field} is required.',
+    form: 'Form',
+    choose: 'Choose…',
+    yes: 'Yes',
+    no: 'No',
+    recommended: 'Recommended',
+    pro: 'Advantage',
+    con: 'Drawback',
+    invalid: "This part couldn't be displayed",
+    status: { done: 'Done', active: 'In progress', pending: 'Not started', blocked: 'Blocked' },
+    tone: { info: 'Note', success: 'Success', warning: 'Warning', error: 'Error' },
+  },
   teamwork: {
     tasks: "Tasks",
     here: "Online: {names}",

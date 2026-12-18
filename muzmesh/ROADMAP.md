@@ -8,6 +8,8 @@ Phases 10 to 15 (OpenAgents 2.0) are planned in `docs/v2/ROADMAP.md`; progress i
 
 Phase 10 (collaborative workspace): built 2026-12-18; see `muzmesh/PHASE10-COLLABORATION.md`.
 
+Phase 11 (rich responses): built 2026-12-18; see `muzmesh/PHASE11-RICH-RESPONSES.md`.
+
 | Phase | Mode | Status | Notes |
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |

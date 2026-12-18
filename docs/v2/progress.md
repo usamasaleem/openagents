@@ -1,5 +1,12 @@
 # OpenAgents 2.0 progress
 
+## 2026-12-18: Phase 11 built
+
+- Done: `openagents-ui` version 1 (13 block types), validator, renderers, format hint to agents. See `muzmesh/PHASE11-RICH-RESPONSES.md`.
+- Evidence: `muzmesh/rich/rich.test.ts`, `tests/test_muzmesh_rich.py`, local screenshots, one real reply each from Claude and Codex.
+- Remaining: no local model tested; calculators (P2) not built.
+- Next: Phase 12, after owner approval.
+
 ## 2026-12-18: Phase 10 built
 
 - Done: owner approved M1 to M3. Dispatch limits, delegation status and task tree, `@agents`, presence. See `muzmesh/PHASE10-COLLABORATION.md`.

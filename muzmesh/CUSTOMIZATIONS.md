@@ -26,6 +26,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Default agent for unaddressed messages | `backend/app/muzmesh/default_agent.py`, called from the no-routing-model branch of `mods/workspace_mod.py`. **Off unless** `MUZMESH_DEFAULT_AGENT` is set in the server env (one agent name, or several in order). An explicit mention and a conversation already under way still win. | `experimental` |
 | Agent names are per workspace | `packages/agent-connector/src/muzmesh/agent-names.js`, hooks in `daemon.js` (node commands, roster, display-name sync, adapter `agentName`, session import). A second workspace can reuse a name: the device entry gets a suffix and keeps the typed name in `as`. Local `agn` commands use the device name. | `experimental` |
 | Workspace browser switch | `frontend/muzmesh/browser/browser-card.tsx` (one line in the General settings page, strings `mzBrowser.*`); `adapters/base.js` re-reads the setting every minute; `muzmesh/ops/muzmesh-ctl` installs Playwright's Chromium on each update. | `experimental` |
+| Rich replies (`openagents-ui` blocks) | new: `frontend/muzmesh/rich/*`, `backend/app/muzmesh/rich/*`, `tests/test_muzmesh_rich.py`, strings in `muzmesh/messages/*`. Upstream hooks: `markdown-content.tsx`, `agent-message-row.tsx`, `services/thread_collaboration.py`. See `PHASE11-RICH-RESPONSES.md` | `main` |
 | Extension registry (backend) | new: `workspace/backend/app/muzmesh/*`, `tests/test_muzmesh_extensions.py` | `muzmesh/workspace` |
 
 ## Hooks in upstream files (each marked `Muzmesh` in a comment)
@@ -34,6 +35,9 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 
 | File | Hook |
 |---|---|
+| `frontend/components/chat/markdown-content.tsx` | an `openagents-ui` fence renders through `RichFence`, with the plain code block as fallback; `plainFences` stops nesting |
+| `frontend/components/chat/agent-message-row.tsx` | `RichReplyProvider` around the message body, so buttons and forms can draft a reply |
+| `backend/app/services/thread_collaboration.py` | `add_format_hint(event, targets)` at the end of `apply_instructions` |
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
 | `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |

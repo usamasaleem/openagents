@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { MarkdownCodeBlock } from './markdown-code-block';
 import { MermaidBlock } from './mermaid-block';
 import { getMermaidSource, hasOpenMermaidFence } from './mermaid-utils';
+import { getRichSource, RichFence } from '@/muzmesh/rich/fence'; // Muzmesh
 import { MarkdownImage } from './markdown-image';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -61,6 +62,8 @@ interface MarkdownContentProps {
   selfMention?: string;
   /** Inline code naming one of these files opens it, e.g. `report.md`. */
   fileRefs?: Record<string, () => void>;
+  /** Muzmesh: show ```openagents-ui as code (set inside a rich block, so they can't nest). */
+  plainFences?: boolean;
 }
 
 /** Render human and agent handles in prose, preserving code and links. */
@@ -136,7 +139,7 @@ function renderMentions(children: ReactNode, agentNames: string[], agentLabels?:
   return processNode(children);
 }
 
-export const MarkdownContent = memo(function MarkdownContent({ content, agentNames, agentLabels, humanNames, selfMention, excerptLimit, textOnlyImages, fileRefs }: MarkdownContentProps) {
+export const MarkdownContent = memo(function MarkdownContent({ content, agentNames, agentLabels, humanNames, selfMention, excerptLimit, textOnlyImages, fileRefs, plainFences }: MarkdownContentProps) {
   const hasStreamingMermaidFence = hasOpenMermaidFence(content);
 
   const components: Components = useMemo(() => ({
@@ -228,7 +231,12 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
           />
         );
       }
-      return <MarkdownCodeBlock>{children}</MarkdownCodeBlock>;
+      const code = <MarkdownCodeBlock>{children}</MarkdownCodeBlock>;
+      const rich = plainFences ? null : getRichSource(children); // Muzmesh
+      if (rich === null) return code;
+      return <RichFence source={rich} fallback={code} renderMarkdown={(text) => (
+        <MarkdownContent content={text} agentNames={agentNames} agentLabels={agentLabels} humanNames={humanNames} plainFences />
+      )} />;
     },
 
     // Links
