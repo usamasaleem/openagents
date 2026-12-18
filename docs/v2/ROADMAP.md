@@ -237,6 +237,25 @@ Unify the workspace UI: conversation sidebar, agent directory, shared chat, acti
 - Confirm no unapproved commercial dependency or paid infrastructure requirement.
 - Update setup, admin, user and troubleshooting documentation.
 
+## 10a. Phase 16 — Muzmesh desktop app (planned, after Phase 15)
+
+**Goal:** One install that gives a teammate the workspace in its own window plus the connector that runs their agents, on macOS and Windows.
+
+Reuse the upstream launcher (`packages/launcher`, Electron, already builds macOS, Windows and Linux) instead of writing a new app. Rebrand it, point it at `https://ai.muzmeshcreative.com` by default (the server address stays changeable), and load the live web app rather than a bundled copy, so UI changes still reach everyone on each deploy with no app release. Sign-in stays Cloudflare Access. Keep the bundled connector so pairing is one step.
+
+Cost rule ($0):
+- Build on the office Mac (macOS) and cross-build Windows there, or in GitHub Actions within the free private-repo minutes (2,000 a month; macOS minutes count 10x, Windows 2x, so release builds stay manual).
+- No Apple Developer account and no Windows code-signing certificate. Unsigned builds work for the team: macOS needs "Open Anyway" once in System Settings, Windows SmartScreen needs "More info → Run anyway" once. The upstream SignPath signing is for open-source projects and doesn't apply to this private repo.
+- Unsigned macOS apps can't auto-update through electron-updater. The app checks for a newer version and links to the download instead. Most changes don't need a new app anyway, because the window loads the live site.
+- Host installers as GitHub release assets on the private repo (team members need repo access), or on the office server behind Cloudflare Access.
+
+### Acceptance criteria
+
+- A teammate on macOS and on Windows installs one file, signs in, and sees their agents running from their own computer.
+- A web deploy shows up in the desktop app on reload, without a new installer.
+- The app never holds credentials beyond what the browser sign-in and connector already hold; nothing runs on another person's computer.
+- Total cost stays $0. Paid signing (about $99/year Apple, about $100–400/year Windows) is a later, separate decision for removing the first-run warnings.
+
 ## 11. Recommended technology decisions
 
 | Layer | Preferred candidate | Decision constraint |
