@@ -1,7 +1,9 @@
 # Same routing as src/route.ts: /wsapi/* (prefix stripped) and /v1/* go to the backend, the rest to the frontend.
 :80 {
 	# Tells the app it is being served by the standby VM (the composer badge).
-	respond /muzmesh-server "aws" 200
+	handle /muzmesh-server {
+		respond "aws" 200
+	}
 
 	handle_path /wsapi/* {
 		reverse_proxy backend:8000 {
