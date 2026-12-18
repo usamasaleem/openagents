@@ -1,0 +1,29 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { computerNote } = require('../src/muzmesh/computer');
+const { buildClaudeSystemPrompt } = require('../src/adapters/workspace-prompt');
+
+test('only the owning agent in that workspace is told about its computer', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-computers-'));
+  const before = process.env.MUZMESH_COMPUTERS_DIR;
+  process.env.MUZMESH_COMPUTERS_DIR = dir;
+  try {
+    const name = 'mm-computer-abc-claude-2';
+    fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ workspace_id: 'ws-1', agent: 'claude-2', name }));
+    fs.writeFileSync(path.join(dir, 'mm-computer-broken.json'), '{');
+    assert.match(computerNote('claude-2', 'ws-1'), new RegExp(`mm-computer ${name} screenshot`));
+    assert.strictEqual(computerNote('claude-2', 'ws-2'), '');
+    assert.strictEqual(computerNote('codex-2', 'ws-1'), '');
+    const prompt = buildClaudeSystemPrompt({ agentName: 'claude-2', workspaceId: 'ws-1', channelName: 'general' });
+    assert.ok(prompt.includes('## Your computer'));
+  } finally {
+    if (before === undefined) delete process.env.MUZMESH_COMPUTERS_DIR;
+    else process.env.MUZMESH_COMPUTERS_DIR = before;
+  }
+});

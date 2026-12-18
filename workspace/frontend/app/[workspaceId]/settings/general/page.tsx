@@ -13,6 +13,7 @@ import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { shareOrigin } from '@/lib/share-origin';
 import { BrowserCard } from '@/muzmesh/browser/browser-card'; // Muzmesh
+import { ComputersCard } from '@/muzmesh/computer/computers-card'; // Muzmesh
 
 type Part = 'name' | 'experimental' | 'services';
 
@@ -101,6 +102,7 @@ export default function GeneralSettingsPage() {
       </SettingsCard>
 
       <BrowserCard />
+      <ComputersCard />
 
       <SettingsCard
         title={t('settings.experimental')}

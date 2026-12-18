@@ -13,6 +13,7 @@
 
 const crypto = require('crypto');
 const { renderPinnedDecisions } = require('./decision-log');
+const { computerNote } = require('../muzmesh/computer'); // Muzmesh
 
 /**
  * Strong directive forcing agents to use the workspace browser when the
@@ -149,7 +150,8 @@ function buildWorkspaceIdentity(agentName, workspaceId, channelName, mode = 'exe
       '## Workspace Context\n' +
       `- Workspace ID: ${workspaceId}\n` +
       '- Channel: the one named in your instructions for this conversation\n\n' +
-      buildSharedChannelNote()
+      buildSharedChannelNote() +
+      computerNote(agentName, workspaceId) // Muzmesh
     );
   }
   const priorContext = toolMode === 'skills'
@@ -184,7 +186,8 @@ function buildWorkspaceIdentity(agentName, workspaceId, channelName, mode = 'exe
     `- Mode: ${mode}\n` +
     modelLine +
     '\n' +
-    priorContext
+    priorContext +
+    computerNote(agentName, workspaceId) // Muzmesh
   );
 }
 

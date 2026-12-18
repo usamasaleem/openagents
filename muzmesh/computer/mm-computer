@@ -1,0 +1,49 @@
+#!/bin/bash
+# Muzmesh mini computers: one small Linux desktop per agent, on this Mac. Free.
+#   mm-computer create <workspace-id> <agent>    make and start one
+#   mm-computer start|stop <name>                turn it on or off
+#   mm-computer remove <name> [--delete-data]    remove it (its files are kept unless asked)
+#   mm-computer list
+#   mm-computer <name> screenshot [file.png] | click X Y | double X Y | type TEXT |
+#                      key NAME | scroll up|down | browser URL | run COMMAND
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+DIR="${MUZMESH_COMPUTERS_DIR:-$HOME/MuzMesh/computers}"
+IMAGE="${MUZMESH_COMPUTER_IMAGE:-muzmesh-computer:1}"
+SOCK="$HOME/.colima/default/docker.sock"
+[[ -z "${DOCKER_HOST:-}" && -S "$SOCK" ]] && export DOCKER_HOST="unix://$SOCK"
+
+die() { echo "$*" >&2; exit 1; }
+up() { docker info >/dev/null 2>&1 || colima start >&2; export DOCKER_HOST="unix://$SOCK"; }
+known() { [[ "$1" =~ ^mm-computer-[a-z0-9-]+$ && -f "$DIR/$1.json" ]] || die "no computer named $1 (see: mm-computer list)"; }
+
+case "${1:-}" in
+  create)
+    ws="${2:?workspace id}"; agent="${3:?agent name}"
+    [[ "$ws" =~ ^[A-Za-z0-9-]+$ && "$agent" =~ ^[A-Za-z0-9_-]+$ ]] || die "bad workspace id or agent name"
+    name="mm-computer-$(printf '%s' "${ws:0:8}-$agent" | tr 'A-Z_' 'a-z-')"
+    up
+    docker run -d --name "$name" --restart unless-stopped --memory 2g --cpus 2 --shm-size 512m \
+      -v "$name-home:/home/agent" "$IMAGE" >/dev/null
+    mkdir -p "$DIR"
+    printf '{"workspace_id":"%s","agent":"%s","name":"%s"}\n' "$ws" "$agent" "$name" > "$DIR/$name.json"
+    echo "$name" ;;
+  start) known "${2:-}"; up; docker start "$2" >/dev/null ;;
+  stop) known "${2:-}"; docker stop -t 5 "$2" >/dev/null ;;
+  remove)
+    known "${2:-}"; up; docker rm -f "$2" >/dev/null
+    [[ "${3:-}" == --delete-data ]] && docker volume rm "$2-home" >/dev/null
+    rm -f "$DIR/$2.json" ;;
+  list) cat "$DIR"/*.json 2>/dev/null || true ;;
+  mm-computer-*)
+    name="$1"; known "$name"; action="${2:-}"; shift 2 || die "what should it do?"
+    case "$action" in
+      screenshot)
+        file="${1:-${TMPDIR:-/tmp}/$name.png}"
+        docker exec "$name" desk screenshot > "$file" || die "the computer is off (mm-computer start $name)"
+        echo "$file" ;;
+      run) docker exec "$name" bash -lc "${1:?command}" ;;
+      *) docker exec "$name" desk "$action" "$@" ;;
+    esac ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
+esac
