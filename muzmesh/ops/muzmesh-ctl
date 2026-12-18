@@ -473,7 +473,7 @@ cmd_update() {
   # Code-only release (same migration files as the running one): the database is not touched, so no
   # pre-update backup or migration run is needed (daily backups continue). Otherwise back up first.
   local cur="$ST/releases/$(current)"
-  if [[ -n "$(current)" ]] && diff -q "$cur/backend/alembic/versions" "$rel/backend/alembic/versions" >/dev/null 2>&1; then
+  if [[ -n "$(current)" ]] && diff -rq -x __pycache__ "$cur/backend/alembic/versions" "$rel/backend/alembic/versions" >/dev/null 2>&1; then
     say "[$((SECONDS - t0))s] == no new migrations: skipping backup and migrate"
   else
     if [[ -n "$(current)" ]]; then say "[$((SECONDS - t0))s] == backup before migrating"; MUZMESH_OFFSITE_BG=1 cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
