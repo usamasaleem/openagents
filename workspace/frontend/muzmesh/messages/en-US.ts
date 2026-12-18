@@ -56,6 +56,7 @@ export const muzmeshMessagesEnUS = {
     close: "Clear",
   },
   bots: {
+    workingN: { one: '{count} working', other: '{count} working' }, waitingN: { one: '{count} needs a yes', other: '{count} need a yes' }, eyebrow: { one: '{count} bot on the team', other: '{count} bots on the team' }, sub: 'Every department has its own bots. Tap one to talk, or see what it is doing below.', addShort: 'Add', nowLabel: 'Right now', askHead: 'Needs a yes', askTitle: '{name} is waiting for your answer', experiment: 'Experiment · new look, after Moonstone', 
     titleSetup: 'Your team.', titlePayoff: 'Who is on what, right now.',
     count: { one: '{count} bot', other: '{count} bots' }, summary: '{working} working · {waiting} need a yes',
     all: 'All', add: 'Add a bot', chat: 'Chat', review: 'Review', changeIcon: 'Change icon',

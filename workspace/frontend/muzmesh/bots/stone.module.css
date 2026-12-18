@@ -1,0 +1,25 @@
+/* Experiment: glossy "stone" bots, after Moonstone's design language. */
+.stone { position: relative; display: inline-block; flex: none; }
+.body {
+  position: absolute; inset: 0;
+  border-radius: 48% 48% 44% 44% / 54% 54% 42% 42%;
+  background:
+    radial-gradient(circle at 32% 22%, rgba(255,255,255,.9) 0 7%, rgba(255,255,255,0) 18%),
+    radial-gradient(circle at 50% 35%, var(--hi) 0%, var(--c) 55%, var(--lo) 100%);
+  box-shadow: inset 0 -0.12em 0.25em rgba(0,0,0,.28), inset 0 0.08em 0.12em rgba(255,255,255,.35), 0 0.35em 0.7em -0.25em var(--glow);
+}
+.eyes { position: absolute; left: 0; right: 0; top: 36%; display: flex; justify-content: center; gap: 18%; }
+.eye { width: 12%; height: 0.55em; min-height: 3px; border-radius: 999px; background: rgba(10,12,20,.82); transform-origin: center; animation: blink 5.5s infinite; }
+.badge { position: absolute; right: -6%; bottom: -6%; width: 42%; height: 42%; border-radius: 999px; background: #1c1c1f; box-shadow: 0 0 0 2px #0b0b0c; display: grid; place-items: center; color: #e8e8ea; }
+.badge svg { width: 60%; height: 60%; }
+.working .body { animation: breathe 2.4s ease-in-out infinite; }
+.working .eyes { animation: look 4s ease-in-out infinite; }
+.needs .body, .needs .eyes { animation: hop 1.8s cubic-bezier(.3,.7,.4,1) infinite; }
+.offline .body { filter: saturate(.35) brightness(.7); box-shadow: inset 0 -0.12em 0.25em rgba(0,0,0,.3); }
+.offline .eye { height: 2px; min-height: 2px; animation: none; transform: translateY(0.1em); }
+.checking .body { filter: saturate(.5); }
+@keyframes breathe { 50% { transform: scale(1.05, .96) translateY(3%); } }
+@keyframes look { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6%); } 70% { transform: translateX(6%); } }
+@keyframes hop { 0%, 55%, 100% { transform: translateY(0); } 70% { transform: translateY(-14%); } 85% { transform: translateY(0) scale(1.06, .94); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.15); } }
+@media (prefers-reduced-motion: reduce) { .body, .eyes, .eye { animation: none !important; } }

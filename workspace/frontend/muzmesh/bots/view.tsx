@@ -1,9 +1,8 @@
 'use client';
 import * as React from 'react';
-import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
-import { MoreHorizontal, Plus } from 'lucide-react';
+import { Clock, MoreHorizontal, Plus } from 'lucide-react';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub,
   DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useLayout } from '@/components/layout/layout-context';
@@ -15,18 +14,27 @@ import { sidebarAgents } from '@/lib/sidebar-agents';
 import { useWorkspace } from '@/lib/workspace-context';
 import type { WorkspaceAgent } from '@/lib/types';
 import { arrange, isDepartment, moveAgent, UNSORTED, type Section } from '../rail/sections';
-import { BotIcon, ICON_COMPONENTS, ICON_LABELS } from './bot-icon';
-import { botState, guessIcon, JOB_ICONS, jobLine, sortBots, type BotState } from './jobs';
+import { BotIcon, ICON_COMPONENTS, ICON_LABELS, JOB_COLORS } from './bot-icon';
+import { botState, guessIcon, JOB_ICONS, jobLine, sortBots, type BotState, type JobIcon } from './jobs';
 import { useBots } from './store';
 import s from './bots.module.css';
 
-const sans = Inter_Tight({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--mm-font-sans' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--mm-font-mono' });
+/** Glow behind each department's panel. */
+const TINT: Record<string, string> = { sales: JOB_COLORS.sales[1], marketing: JOB_COLORS.marketer[1], design: JOB_COLORS.designer[1], dev: JOB_COLORS.builder[1] };
+
+function ago(iso: string | null): string | null {
+  if (!iso) return null;
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!Number.isFinite(mins) || mins < 1) return null;
+  if (mins < 60) return `${mins}m`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)}h`;
+  return `${Math.round(mins / 1440)}d`;
+}
 
 /**
- * Departments: each department's team of bots, Grok Bot style. Every bot
- * has a job icon, a job name, a line on what it does and a live status;
- * Chat opens its conversation, Review opens what it is waiting on.
+ * Departments (experiment, after Moonstone): each department is a panel
+ * with its team of bots as glossy stones, then what each one is doing.
+ * Anything waiting on a yes floats to the top as a card.
  */
 export function DepartmentsView() {
   const t = useT();
@@ -37,7 +45,7 @@ export function DepartmentsView() {
   const roster = sidebarAgents(agents, currentUser.id);
   const { sections, unsorted } = arrange(bots.sections, roster);
   const stateOf = (a: WorkspaceAgent): BotState => botState(availabilityOf(a));
-  const iconOf = (a: WorkspaceAgent) => bots.icons[a.agentName] ?? guessIcon(a, bots.sections.assign[a.agentName]);
+  const iconOf = (a: WorkspaceAgent): JobIcon => bots.icons[a.agentName] ?? guessIcon(a, bots.sections.assign[a.agentName]);
   const nameOf = (sec: Section) => (isDepartment(sec.id) ? t(`rail.dept.${sec.id}`) : sec.name);
 
   const groups = [
@@ -47,6 +55,7 @@ export function DepartmentsView() {
   ];
   const shown = bots.open ? groups.filter((g) => g.id === bots.open) : groups;
   const count = (list: WorkspaceAgent[], st: BotState) => list.filter((a) => stateOf(a) === st).length;
+  const waitingBots = shown.flatMap((g) => g.list).filter((a) => stateOf(a) === 'needs-yes');
 
   const chat = (a: WorkspaceAgent) => {
     setSelectedAgentName(null);
@@ -55,108 +64,125 @@ export function DepartmentsView() {
   };
   const settings = (a: WorkspaceAgent) => { setSelectedAgentName(a.agentName); openMobileDetail(); };
 
-  const stateText: Record<BotState, string> = {
-    working: t('bots.state.working'), 'needs-yes': t('bots.state.needsYes'), ready: t('bots.state.ready'),
-    checking: t('bots.state.checking'), offline: t('bots.state.offline'),
+  const status = (a: WorkspaceAgent) => {
+    const st = stateOf(a);
+    if (st === 'working') return <span className={s.status} data-state={st}><Clock />{t('bots.state.working')}</span>;
+    if (st === 'needs-yes') return <span className={s.status} data-state={st}><span className={s.live} />{t('bots.state.needsYes')}</span>;
+    if (st === 'offline') { const when = ago(a.lastHeartbeatAt); return <span className={s.status} data-state={st}>{t('bots.state.offline')}{when ? ` · ${when}` : ''}</span>; }
+    return <span className={s.status} data-state={st}>{st === 'ready' ? t('bots.state.ready') : t('bots.state.checking')}</span>;
   };
 
-  const card = (a: WorkspaceAgent) => {
-    const st = stateOf(a); const icon = iconOf(a); const line = jobLine(a);
-    return (
-      <article key={a.agentName} className={s.card} data-state={st}>
-        <div className={s.cardTop}>
-          <BotIcon icon={icon} size={44} className="rounded-[9px]" />
-          <div className={s.who}>
-            <div className={s.name} title={agentLabel(a)}>{agentLabel(a)}</div>
-            <span className={s.micro}>{ICON_LABELS[icon]}</span>
-          </div>
-        </div>
-        <span className={s.state}><span className={s.dot} data-state={st} />{stateText[st]}</span>
-        <p className={s.job} data-empty={!line}>{line ?? t('bots.noJob')}</p>
-        <div className={s.actions}>
-          {st === 'needs-yes'
-            ? <button type="button" className={s.light} onClick={() => chat(a)}>{t('bots.review')}</button>
-            : <button type="button" className={s.ghost} onClick={() => chat(a)}>{t('bots.chat')}</button>}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={s.icon} aria-label={t('rail.agentMenu', { name: agentLabel(a) })}><MoreHorizontal size={16} /></button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>{t('bots.changeIcon')}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {JOB_ICONS.map((j) => { const I = ICON_COMPONENTS[j]; return (
-                    <DropdownMenuItem key={j} disabled={j === icon} onSelect={() => bots.setIcon(a.agentName, j)}><I />{ICON_LABELS[j]}</DropdownMenuItem>
-                  ); })}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>{t('rail.moveTo')}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {bots.sections.sections.map((sec) => (
-                    <DropdownMenuItem key={sec.id} disabled={bots.sections.assign[a.agentName] === sec.id}
-                      onSelect={() => bots.setSections(moveAgent(bots.sections, a.agentName, sec.id))}>{nameOf(sec)}</DropdownMenuItem>
-                  ))}
-                  <DropdownMenuItem disabled={!bots.sections.assign[a.agentName]} onSelect={() => bots.setSections(moveAgent(bots.sections, a.agentName, UNSORTED))}>{t('rail.unsorted')}</DropdownMenuItem>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="sr-only">{agentLabel(a)}</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => settings(a)}>{t('rail.agentSettings')}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </article>
-    );
-  };
+  const menu = (a: WorkspaceAgent) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className={s.more} aria-label={t('rail.agentMenu', { name: agentLabel(a) })}><MoreHorizontal size={16} /></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('bots.changeIcon')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {JOB_ICONS.map((j) => { const I = ICON_COMPONENTS[j]; return (
+              <DropdownMenuItem key={j} disabled={j === iconOf(a)} onSelect={() => bots.setIcon(a.agentName, j)}>
+                <BotIcon icon={j} size={18} /><span className="flex-1">{ICON_LABELS[j]}</span><I className="opacity-50" />
+              </DropdownMenuItem>
+            ); })}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('rail.moveTo')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {bots.sections.sections.map((sec) => (
+              <DropdownMenuItem key={sec.id} disabled={bots.sections.assign[a.agentName] === sec.id}
+                onSelect={() => bots.setSections(moveAgent(bots.sections, a.agentName, sec.id))}>{nameOf(sec)}</DropdownMenuItem>
+            ))}
+            <DropdownMenuItem disabled={!bots.sections.assign[a.agentName]} onSelect={() => bots.setSections(moveAgent(bots.sections, a.agentName, UNSORTED))}>{t('rail.unsorted')}</DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => settings(a)}>{t('rail.agentSettings')}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   return (
-    <div id="mm-bots" className={`${s.mm} ${sans.variable} ${mono.variable}`}>
+    <div id="mm-bots" className={s.mm}>
       <div className={s.wrap}>
         <div className={s.top}>
           <div>
-            <span className={s.label}>{t('rail.departments')}</span>
-            <h1 className={s.h}><span className={s.dim}>{t('bots.titleSetup')} </span>{t('bots.titlePayoff')}</h1>
-            <div className={s.summary}>
-              {t('bots.count', { count: roster.length })} · {t('bots.summary', { working: count(roster, 'working'), waiting: count(roster, 'needs-yes') })}
-            </div>
+            <span className={s.eyebrow}><BotIcon icon="assistant" size={18} state="working" />{t('bots.eyebrow', { count: roster.length })}</span>
+            <h1 className={s.h}>{t('bots.titleSetup')}<span>{t('bots.titlePayoff')}</span></h1>
+            <p className={s.sub}>{t('bots.sub')}</p>
           </div>
-          <button type="button" className={s.btn} onClick={openAddAgent}><Plus size={16} />{t('bots.add')}</button>
+          <button type="button" className={s.cta} onClick={openAddAgent}><Plus size={16} />{t('bots.add')}</button>
         </div>
 
-        <div className={s.chips} role="group" aria-label={t('rail.departments')}>
-          <button type="button" className={s.chip} aria-pressed={!bots.open} onClick={() => bots.setOpen(null)}>
-            {t('bots.all')}<span className={s.count}>{roster.length}</span>
-          </button>
+        <div className={s.seg} role="group" aria-label={t('rail.departments')}>
+          <button type="button" aria-pressed={!bots.open} onClick={() => bots.setOpen(null)}>{t('bots.all')}<span className={s.n}>{roster.length}</span></button>
           {groups.map((g) => (
-            <button key={g.id} type="button" className={s.chip} aria-pressed={bots.open === g.id} onClick={() => bots.setOpen(g.id)}>
-              {g.name}<span className={s.count}>{g.list.length}</span>
-            </button>
+            <button key={g.id} type="button" aria-pressed={bots.open === g.id} onClick={() => bots.setOpen(g.id)}>{g.name}<span className={s.n}>{g.list.length}</span></button>
           ))}
         </div>
 
-        {roster.length === 0 && (
-          <section className={s.dept}><p className={s.empty}>{t('bots.none')}</p></section>
+        {waitingBots.length > 0 && (
+          <div className={s.asks}>
+            {waitingBots.map((a) => (
+              <div key={a.agentName} className={s.ask}>
+                <div className={s.askHead}><BotIcon icon={iconOf(a)} size={20} />{t('bots.askHead')}</div>
+                <div className={s.askTitle}>{t('bots.askTitle', { name: agentLabel(a) })}</div>
+                <div className={s.pills}><button type="button" className={`${s.pill} ${s.pillGo}`} onClick={() => chat(a)}>{t('bots.review')}</button></div>
+              </div>
+            ))}
+          </div>
         )}
 
-        {roster.length > 0 && shown.map((g) => (
-          <section key={g.id} className={s.dept} aria-label={g.name}>
-            <div className={s.deptHead}>
-              <span className={s.deptName}>{g.name}</span>
-              <span className={s.summary}>{t('bots.count', { count: g.list.length })} · {t('bots.summary', { working: count(g.list, 'working'), waiting: count(g.list, 'needs-yes') })}</span>
-            </div>
-            <div className={s.grid}>
-              {sortBots(g.list, stateOf).map(card)}
-              {g.id !== UNSORTED && (
-                <button type="button" className={s.add} onClick={() => (unsorted.length ? bots.setOpen(UNSORTED) : openAddAgent())}>
-                  <Plus size={18} />
-                  {g.list.length === 0 ? t('bots.emptyDept', { name: g.name }) : t('bots.addTo', { name: g.name })}
-                  <span className={s.micro}>{unsorted.length ? t('bots.fromUnsorted', { count: unsorted.length }) : t('bots.addHint')}</span>
-                </button>
+        {roster.length === 0 && <p className={s.empty} style={{ marginTop: 32 }}>{t('bots.none')}</p>}
+
+        {roster.length > 0 && shown.map((g) => {
+          const list = sortBots(g.list, stateOf);
+          return (
+            <section key={g.id} className={s.panel} aria-label={g.name} style={{ '--tint': TINT[g.id] ?? JOB_COLORS.assistant[1] } as React.CSSProperties}>
+              <div className={s.panelHead}>
+                <span className={s.panelName}>{g.name}</span>
+                <span className={s.meta}>{[t('bots.count', { count: list.length }), count(list, 'working') ? t('bots.workingN', { count: count(list, 'working') }) : '', count(list, 'needs-yes') ? t('bots.waitingN', { count: count(list, 'needs-yes') }) : ''].filter(Boolean).join(' · ')}</span>
+              </div>
+              <div className={s.faces}>
+                {list.map((a) => (
+                  <button key={a.agentName} type="button" className={s.face} onClick={() => chat(a)} title={agentLabel(a)}>
+                    <BotIcon icon={iconOf(a)} state={stateOf(a)} size={56} />
+                    <span>{agentLabel(a)}</span>
+                  </button>
+                ))}
+                {g.id !== UNSORTED && (
+                  <button type="button" className={s.face} onClick={() => (unsorted.length ? bots.setOpen(UNSORTED) : openAddAgent())}>
+                    <span className={s.faceAdd}><Plus size={20} /></span><span>{t('bots.addShort')}</span>
+                  </button>
+                )}
+              </div>
+              {list.length === 0 ? (
+                <p className={s.empty}>{t('bots.emptyDept', { name: g.name })}. {unsorted.length ? t('bots.fromUnsorted', { count: unsorted.length }) : t('bots.addHint')}.</p>
+              ) : (
+                <>
+                  <div className={s.listLabel}>{t('bots.nowLabel')}</div>
+                  <div className={s.rows}>
+                    {list.map((a) => { const line = jobLine(a); return (
+                      <div key={a.agentName} className={s.row}>
+                        <BotIcon icon={iconOf(a)} state={stateOf(a)} size={40} badge />
+                        <button type="button" className={s.rowMain} onClick={() => chat(a)}>
+                          <div className={s.rowName}>{agentLabel(a)}<small>{ICON_LABELS[iconOf(a)]}</small></div>
+                          <div className={s.rowLine} data-empty={!line}>{line ?? t('bots.noJob')}</div>
+                        </button>
+                        {status(a)}
+                        {menu(a)}
+                      </div>
+                    ); })}
+                  </div>
+                </>
               )}
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
+
+        <span className={s.tag}>{t('bots.experiment')}</span>
       </div>
     </div>
   );

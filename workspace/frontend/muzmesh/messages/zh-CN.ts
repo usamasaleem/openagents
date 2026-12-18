@@ -54,6 +54,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     close: "清除",
   },
   bots: {
+    workingN: { one: '{count} 个工作中', other: '{count} 个工作中' }, waitingN: { one: '{count} 个待确认', other: '{count} 个待确认' }, eyebrow: { one: '团队里有 {count} 个机器人', other: '团队里有 {count} 个机器人' }, sub: '每个部门都有自己的机器人。点一下就能对话，下面能看到它们在做什么。', addShort: '添加', nowLabel: '此刻', askHead: '待确认', askTitle: '{name} 在等你的答复', experiment: '实验 · 新外观，参考 Moonstone', 
     titleSetup: '你的团队。', titlePayoff: '谁在做什么，一目了然。',
     count: { one: '{count} 个机器人', other: '{count} 个机器人' }, summary: '{working} 个工作中 · {waiting} 个待确认',
     all: '全部', add: '添加机器人', chat: '对话', review: '查看', changeIcon: '更换图标',

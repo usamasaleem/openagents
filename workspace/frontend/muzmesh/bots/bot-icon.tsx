@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { BotState, JobIcon } from './jobs';
+import s from './stone.module.css';
 
 export const ICON_COMPONENTS: Record<JobIcon, LucideIcon> = {
   writer: PenLine, sales: Target, scout: Search, designer: Palette, builder: Code2, marketer: Megaphone,
@@ -16,23 +17,37 @@ export const ICON_LABELS: Record<JobIcon, string> = {
   support: 'Support', analyst: 'Analyst', planner: 'Planner', reviewer: 'Reviewer', assistant: 'Assistant',
 };
 
-/** Live dot: circle means live (Brand v2). Orange only while working. */
-const DOT: Record<BotState, string> = {
-  working: 'bg-[#F2580F] animate-pulse motion-reduce:animate-none',
-  'needs-yes': 'bg-[#F4F4F1]',
-  ready: 'bg-[#77777C]',
-  checking: 'bg-[#77777C] opacity-60',
-  offline: 'hidden',
+/** Each job has its own stone colour: [highlight, base, shadow]. */
+export const JOB_COLORS: Record<JobIcon, [string, string, string]> = {
+  writer: ['#B9F5C6', '#4FD073', '#1E8C46'],
+  sales: ['#FFC7A8', '#FF7442', '#C2380F'],
+  scout: ['#D6CCFF', '#8C6BFF', '#4B2FC9'],
+  designer: ['#FFC9E6', '#FF6EB4', '#C22A78'],
+  builder: ['#B5F2EE', '#3CC6BF', '#16847F'],
+  marketer: ['#FFE9A8', '#FFC23A', '#C98A06'],
+  support: ['#C6E6FF', '#58B4FF', '#1D6FC2'],
+  analyst: ['#E4F7B5', '#A6DE4E', '#5E9415'],
+  planner: ['#FFFFFF', '#E4E7F2', '#9AA1BD'],
+  reviewer: ['#DCE1EB', '#8C96AB', '#4D566B'],
+  assistant: ['#E6DEFF', '#B3A2FF', '#6E58D6'],
 };
 
-/** A bot's square job tile (agents are square, people are round). */
-export function BotIcon({ icon, state, size = 20, className }: { icon: JobIcon; state?: BotState; size?: number; className?: string }) {
+const STATE_CLASS: Partial<Record<BotState, string>> = { working: s.working, 'needs-yes': s.needs, offline: s.offline, checking: s.checking };
+
+/**
+ * A bot as a glossy stone with a face (experiment, after Moonstone): it
+ * breathes while working, hops when it needs a yes and closes its eyes when
+ * offline. `badge` adds the job glyph in the corner.
+ */
+export function BotIcon({ icon, state, size = 20, badge = false, className }: { icon: JobIcon; state?: BotState; size?: number; badge?: boolean; className?: string }) {
+  const [hi, c, lo] = JOB_COLORS[icon];
   const Icon = ICON_COMPONENTS[icon];
+  const style = { width: size, height: size, fontSize: size / 4, '--hi': hi, '--c': c, '--lo': lo, '--glow': `${c}99` } as React.CSSProperties;
   return (
-    <span className={cn('relative inline-grid shrink-0 place-items-center rounded-md border border-[#2C2C35] bg-[#141418] text-[#F4F4F1]', state === 'offline' && 'opacity-50', className)}
-      style={{ width: size, height: size }} aria-hidden>
-      <Icon style={{ width: Math.round(size * 0.55), height: Math.round(size * 0.55) }} />
-      {state && <span className={cn('absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar', DOT[state])} />}
+    <span className={cn(s.stone, state && STATE_CLASS[state], className)} style={style} aria-hidden>
+      <span className={s.body} />
+      <span className={s.eyes}><span className={s.eye} /><span className={s.eye} /></span>
+      {badge && <span className={s.badge}><Icon /></span>}
     </span>
   );
 }
