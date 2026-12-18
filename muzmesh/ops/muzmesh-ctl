@@ -451,14 +451,14 @@ cmd_update() {
     # server (about 75 MB instead of the 900 MB of node_modules).
     local B="$ST/build/frontend"; mkdir -p "$B"
     rsync -a --delete --exclude node_modules --exclude .next "$rel/frontend/" "$B/" || die "copy to build folder failed"
-    if ! cmp -s "$B/package-lock.json" "$B/.deps-lock"; then
+    if ! cmp -s "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"; then
       local prevrel="$ST/releases/$(current)"
       if [[ ! -d "$B/node_modules" && -d "$prevrel/frontend/node_modules/next" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$B/package-lock.json"; then
         say "== seeding build packages from $(current)"; cp -cR "$prevrel/frontend/node_modules" "$B/node_modules"
       else
         say "== installing frontend packages (lockfile changed)"; ( cd "$B" && npm ci --no-audit --no-fund --silent ) || die "npm ci failed"
       fi
-      cp "$B/package-lock.json" "$B/.deps-lock"
+      cp "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"
     fi
     ( cd "$B" && MUZMESH_BUILD_ROOT="$B" MUZMESH_TYPECHECKED="${MUZMESH_TYPECHECKED:-}" NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
     [[ -f "$B/.next/standalone/server.js" ]] || { rm -rf "$rel"; die "standalone server missing from the build"; }
