@@ -2,6 +2,12 @@
 
 /** Muzmesh: people name sites loosely ("landbook", "open the linear docs"). */
 const SITE_HINT =
+  '\n**Tools may be hidden until you load them:** if `mcp__openagents-workspace__workspace_browser_*` or ' +
+  '`workspace_fetch_url` are not in your tool list, load them first with `ToolSearch` (query ' +
+  '`select:mcp__openagents-workspace__workspace_browser_open,mcp__openagents-workspace__workspace_browser_navigate,' +
+  'mcp__openagents-workspace__workspace_browser_screenshot,mcp__openagents-workspace__workspace_fetch_url`). ' +
+  'If they still do not load, use the `curl` calls to `/v1/browser/tabs` from the workspace skill. ' +
+  'Never tell the user you have no browser: you do, and a direct `curl` timing out does not mean the site is down.\n' +
   '\n**Finding the site (people rarely give exact URLs):** when the user names a site, product or ' +
   'company ("open landbook", "check the stripe pricing page"), work out the real address yourself; ' +
   'do not ask them for the URL.\n' +
