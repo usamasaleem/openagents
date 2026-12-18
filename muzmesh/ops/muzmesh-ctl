@@ -457,7 +457,13 @@ cmd_update() {
     rm -rf "$rel"; mkdir -p "$rel"
     git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
     # Backend in parallel with the frontend build, precompiled so the new release starts warm after the swap.
-    ( cd "$rel/backend" && uv venv -q --python 3.12 .venv && uv pip install -q --compile-bytecode --python .venv/bin/python -r requirements.txt && .venv/bin/python -m compileall -q -j 0 app alembic >/dev/null ) & local bpid=$!
+    # One shared environment per requirements set: unchanged requirements reuse it as-is, so the new release
+    # starts as warm as the old one (fresh native libraries are slow on first load on macOS).
+    local vh; vh="$(cat "$rel/backend/requirements.txt" | shasum | cut -c1-12)"; local V="$ST/venvs/$vh"
+    ( if [[ ! -f "$V/.ok" ]]; then
+        rm -rf "$V" && uv venv -q --python 3.12 "$V" && uv pip install -q --compile-bytecode --python "$V/bin/python" -r "$rel/backend/requirements.txt" && touch "$V/.ok" || exit 1
+      fi
+      ln -sfn "$V" "$rel/backend/.venv" && cd "$rel/backend" && .venv/bin/python -m compileall -q -j 0 app alembic >/dev/null ) & local bpid=$!
     # One persistent build folder: packages and the Next build cache stay put between releases, and
     # packages are reinstalled only when the lockfile changes. The release keeps only Next's standalone
     # server (about 75 MB instead of the 900 MB of node_modules).
@@ -498,6 +504,8 @@ cmd_update() {
   if wait_healthy; then
     say "updated: $prev -> $sha in $((SECONDS - t0))s"
     ls -1t "$ST/releases" | tail -n +4 | while read -r old; do [[ "$old" != "$sha" && "$old" != "$prev" ]] && rm -rf "$ST/releases/$old"; done
+    # Drop shared backend environments no remaining release points at.
+    for v in "$ST"/venvs/*; do [[ -d "$v" ]] || continue; ls -l "$ST"/releases/*/backend/.venv 2>/dev/null | grep -q "$v" || rm -rf "$v"; done
   else
     say "new release did not become healthy"
     [[ -n "$prev" ]] && { say "rolling back to $prev"; cmd_rollback_to "$prev"; }
