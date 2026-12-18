@@ -1998,3 +1998,4 @@ ClaudeAdapter.EMPTY_TURN_RESET = 'Claude again ended a turn without a reply or a
 require('../muzmesh/account-fallback').installClaude(ClaudeAdapter);
 
 module.exports = ClaudeAdapter;
+require('../muzmesh/resume-turns').install(ClaudeAdapter); // Muzmesh

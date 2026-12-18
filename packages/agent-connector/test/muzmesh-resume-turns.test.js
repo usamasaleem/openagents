@@ -1,0 +1,55 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const home = require('./helpers/temp-home').useTempHome();
+const resume = require('../src/muzmesh/resume-turns');
+
+function fakeAdapter(handled, { stopOnHandle = false } = {}) {
+  class A {
+    constructor() { this.workspaceId = 'w1'; this.agentName = 'claude-2'; this.channelName = 'c1'; this._stop = false; this.logs = []; this.statuses = []; }
+    wasStopRequested() { return this._stop; }
+    _log(m) { this.logs.push(m); }
+    async sendStatus(ch, text) { this.statuses.push(text); }
+    async _skipExistingEvents() { return 'skipped'; }
+    async _handleMessage(msg) { handled.push(msg); if (stopOnHandle) this._stop = true; }
+  }
+  resume.install(A);
+  return new A();
+}
+
+describe('resume turns after a restart', () => {
+  it('forgets a finished turn', async () => {
+    const handled = [];
+    const a = fakeAdapter(handled);
+    await a._handleMessage({ content: 'open landbook', sessionId: 'c1' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(resume._file(), 'utf8')), {});
+  });
+
+  it('runs a turn the connector cut off again, once, with a note', async () => {
+    const first = [];
+    const a = fakeAdapter(first, { stopOnHandle: true });
+    await a._handleMessage({ content: 'open landbook', sessionId: 'c1' });
+    assert.equal(Object.keys(JSON.parse(fs.readFileSync(resume._file(), 'utf8'))).length, 1);
+
+    const second = [];
+    const b = fakeAdapter(second);
+    await b._skipExistingEvents();
+    await new Promise((r) => setTimeout(r, 3300));
+    assert.equal(second.length, 1);
+    assert.match(second[0].content, /cut off by a restart[\s\S]*open landbook/);
+    assert.equal(b.statuses.length, 1);
+    await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(JSON.parse(fs.readFileSync(resume._file(), 'utf8')), {});
+  });
+
+  it('drops requests nobody is waiting on any more', async () => {
+    fs.writeFileSync(resume._file(), JSON.stringify({ 'w1|claude-2|c1': { at: Date.now() - resume.MAX_AGE_MS - 1000, msg: { content: 'old' }, resumes: 0 } }));
+    const handled = [];
+    const a = fakeAdapter(handled);
+    await a._skipExistingEvents();
+    await new Promise((r) => setTimeout(r, 3300));
+    assert.equal(handled.length, 0);
+  });
+});

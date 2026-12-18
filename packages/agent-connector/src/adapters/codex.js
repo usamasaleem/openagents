@@ -1836,3 +1836,4 @@ CodexAdapter.guestModelArgs = guestModelArgs;
 require('../muzmesh/account-fallback').installCodex(CodexAdapter);
 
 module.exports = CodexAdapter;
+require('../muzmesh/resume-turns').install(CodexAdapter); // Muzmesh
