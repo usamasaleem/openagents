@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, PanelRight, Pin, PinOff, RefreshCw, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { ArtifactShareButton, type ShareableArtifact } from './artifact-share-bu
 import { basename } from '@/components/files/file-utils';
 import { WithTooltip } from '@/components/ui/with-tooltip';
 import { ArtifactBrowseList, type ArtifactEntry } from './artifact-browse-list';
+import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
 
 type Entry = ArtifactEntry;
 export function ArtifactPanel() {
@@ -57,6 +58,7 @@ export function ArtifactPanel() {
     } catch (error) { toast.error(error instanceof Error ? error.message : t('artifactPanel.failed')); }
     finally { setBusy(false); }
   };
+  const reload = useCallback(() => { setRevision(value => value + 1); void refreshFiles(); }, [refreshFiles]); // Muzmesh
   const refresh = async () => { setRevision(value=>value+1); await Promise.allSettled([refreshFiles(),refreshKnowledge(),refreshBrowserTabs()]); };
   return <aside data-artifact-preview className="flex h-full min-h-0 flex-col bg-background" aria-label={t('artifactPanel.title')}>
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b px-3">
@@ -64,6 +66,7 @@ export function ArtifactPanel() {
       <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={selected?.title}>{selected?.title || t('artifactPanel.title')}</span>
       {setting?.can_pin && (selectedArtifact || setting.unavailable) && <WithTooltip label={t(pinned || (!selectedArtifact && setting.unavailable) ? 'artifactPanel.unpin' : 'artifactPanel.pin')}><Button variant={pinned?'outline':'ghost'} size="icon-sm" disabled={busy} aria-label={t(pinned || (!selectedArtifact && setting.unavailable) ? 'artifactPanel.unpin' : 'artifactPanel.pin')} onClick={()=>void pin(pinned || !selectedArtifact ? null : selectedArtifact)}>{pinned?<PinOff className="size-4" />:<Pin className="size-4" />}</Button></WithTooltip>}
       {selectedArtifact && <ArtifactFileActions artifact={selectedArtifact} />}
+      {selectedArtifact?.kind === 'file' && files.some(f => f.id === selectedArtifact.id) && <ExtensionSlot name="artifact-actions" props={{ fileId: selectedArtifact.id, onChanged: reload }} />}{/* Muzmesh: version history */}
       <Button variant="ghost" size="icon-sm" aria-label={t('artifactPanel.refresh')} onClick={()=>void refresh()}><RefreshCw className="size-3.5" /></Button>
       <ArtifactShareButton choices={shareable} selected={selectedArtifact} />
       <Button variant="ghost" size="icon-sm" aria-label={t('artifactPanel.close')} onClick={()=>setShowBrowserPreview(false)}><X className="size-4" /></Button>

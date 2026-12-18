@@ -8,6 +8,7 @@ import { reasoningEffortExtension } from './reasoning-effort/extension';
 import { usageExtension } from './usage/extension';
 import { executionExtension } from './execution/extension';
 import { collabExtension } from './collab/extension';
+import { artifactsExtension } from './artifacts/extension';
 
 /** Enabled Muzmesh extensions, in nav and settings order. */
 export const EXTENSIONS: MuzmeshExtension[] = [
@@ -20,4 +21,5 @@ export const EXTENSIONS: MuzmeshExtension[] = [
   developmentExtension,
   executionExtension,
   collabExtension,
+  artifactsExtension,
 ];

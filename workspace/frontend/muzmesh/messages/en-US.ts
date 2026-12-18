@@ -4,6 +4,18 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  artifactHistory: {
+    title: 'Version history',
+    loading: 'Loading…',
+    empty: 'No earlier versions yet.',
+    current: 'current',
+    original: 'original',
+    download: 'Download this version',
+    restore: 'Restore this version',
+    restored: 'Restored version {number}. The previous one is still in the history.',
+    failed: "Couldn't do that. Try again.",
+    note: 'Restoring adds a new version; nothing is deleted.',
+  },
   richReply: {
     showData: 'Show data',
     showChart: 'Show chart',

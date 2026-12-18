@@ -614,6 +614,11 @@ async def upload_file_base64(
     _viewer = _viewer_for(db, workspace, x_workspace_token, authorization, body.source)
     organized_filename = _organize_filename(body.filename, body.content_type, default_file_folder(db, workspace.id, _viewer, body.channel_name))
 
+    from app.muzmesh.artifacts.revise import revise_upload  # Muzmesh: revise in place, don't duplicate
+    revised = await revise_upload(db, workspace, _viewer, body, organized_filename, data, x_workspace_token)
+    if revised is not None:
+        return revised
+
     file_id = str(uuid.uuid4())
     store = get_file_store()
     storage_name = organized_filename.rsplit("/", 1)[-1] if "/" in organized_filename else organized_filename
@@ -1806,6 +1811,8 @@ async def update_file_content(
                 "This file changed since you opened it. Reload it to see the latest version.",
             )
 
+    from app.muzmesh.artifacts import revisions as _revisions  # Muzmesh: keep the version being replaced
+    _revisions.ensure_baseline(db, record)
     # Write back to the same key (workspace/file_id/name), so every link to
     # the file keeps working and nothing is orphaned in storage.
     workspace_part, _, rest = record.storage_key.partition("/")
@@ -1818,6 +1825,7 @@ async def update_file_content(
         return json_response(ResponseCode.BAD_REQUEST, str(exc))
     record.storage_key = storage_key
     record.size = len(data)
+    _revisions.snapshot(db, record, data, _owner_for(_viewer, body.source) or _viewer.label)  # Muzmesh
 
     db.commit()
 
@@ -1964,6 +1972,8 @@ def download_file(
             # Never let the browser MIME-sniff a download into an executable
             # type (e.g. sniff a "text/plain" file as HTML).
             "X-Content-Type-Options": "nosniff",
+            # Muzmesh: if a browser ever renders it anyway, it gets no origin.
+            **({} if disposition == "inline" else {"Content-Security-Policy": "sandbox"}),
         },
     )
 

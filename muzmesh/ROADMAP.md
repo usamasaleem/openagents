@@ -10,6 +10,8 @@ Phase 10 (collaborative workspace): built 2026-12-18; see `muzmesh/PHASE10-COLLA
 
 Phase 11 (rich responses): built 2026-12-18; see `muzmesh/PHASE11-RICH-RESPONSES.md`.
 
+Phase 12 (artifacts with history): built 2026-12-18; see `muzmesh/PHASE12-ARTIFACTS.md`.
+
 | Phase | Mode | Status | Notes |
 |---|---|---|---|
 | 0. Preserve existing work | STANDARD | Done 2026-12-17 | `checkpoint/2026-12-17/*` branches; see CUSTOMIZATIONS.md |

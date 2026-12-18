@@ -2,6 +2,18 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  artifactHistory: {
+    title: '版本历史',
+    loading: '加载中…',
+    empty: '暂无更早的版本。',
+    current: '当前',
+    original: '原始',
+    download: '下载此版本',
+    restore: '恢复此版本',
+    restored: '已恢复版本 {number}，之前的版本仍保留在历史中。',
+    failed: '操作失败，请重试。',
+    note: '恢复会新增一个版本，不会删除任何内容。',
+  },
   richReply: {
     showData: '查看数据',
     showChart: '查看图表',

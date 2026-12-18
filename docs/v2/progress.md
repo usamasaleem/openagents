@@ -1,5 +1,12 @@
 # OpenAgents 2.0 progress
 
+## 2026-12-18: Phase 12 built
+
+- Done: file revisions, revise-in-place for agents, history and restore in the artifact panel. See `muzmesh/PHASE12-ARTIFACTS.md`.
+- Evidence: `tests/test_muzmesh_artifacts.py` (8), `muzmesh/artifacts/history.test.ts` (3), local browser run: two agents, one file, restore, isolation probe blocked.
+- Remaining: Sandpack/editors not adopted; purged files leave revision bytes.
+- Next: Phase 13, after owner approval.
+
 ## 2026-12-18: Phase 11 built
 
 - Done: `openagents-ui` version 1 (13 block types), validator, renderers, format hint to agents. See `muzmesh/PHASE11-RICH-RESPONSES.md`.

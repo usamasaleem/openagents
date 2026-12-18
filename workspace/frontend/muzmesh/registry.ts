@@ -57,6 +57,8 @@ export interface SlotProps {
   'thread-header': { channel: string; agents: number };
   /** Under a handoff card (components/chat/agent-message-row.tsx). */
   'handoff-status': { channel: string; messageId: string; to: string };
+  /** File actions in the artifact side panel (components/artifacts/artifact-panel.tsx). `onChanged` reloads the preview. */
+  'artifact-actions': { fileId: string; onChanged: () => void };
   /** Top of the agent directory (components/agents/service-directory.tsx). */
   'agent-directory': Record<string, never>;
 }
