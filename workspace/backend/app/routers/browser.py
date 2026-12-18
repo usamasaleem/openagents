@@ -38,6 +38,7 @@ from starlette.concurrency import run_in_threadpool
 from app import cache
 from app.browser import BLANK_PAGE, BROWSERFABRIC_API_KEY, BrowserManager, BrowserReactivationError
 from app.muzmesh import browser_profiles
+from app.muzmesh import site_suggest
 from app.browser_maintenance import BROWSER_TAB_IDLE_MINUTES
 from app.services.browser_frame import standard_browser_frame
 from app.browser_creds import (
@@ -845,6 +846,8 @@ async def open_tab(
 
     session_id = result.get("session_id")
     warnings = result.get("warnings") or []
+    if any(site_suggest.failed(w) for w in warnings):
+        warnings = [*warnings, site_suggest.hint(body.url, await site_suggest.suggest(body.url))]
     if in_use_warning:
         warnings = [*warnings, in_use_warning]
     record = BrowserTab(
@@ -1245,6 +1248,8 @@ async def navigate_tab(
 
     tab.url = result.get("url", body.url)
     tab.title = result.get("title")
+    if site_suggest.failed(tab.url):
+        result = {**result, "warnings": [site_suggest.hint(body.url, await site_suggest.suggest(body.url))]}
     _touch(tab)
     actor = _actor_for(tab, body.source)
     # Agent activity is published after resolving its thread below. An
@@ -1272,7 +1277,10 @@ async def navigate_tab(
     except Exception as e:
         logger.debug("browser preview hook failed for %s: %s", tab_id, e)
 
-    return success_response(_tab_to_dict(tab))
+    data = _tab_to_dict(tab)
+    if result.get("warnings"):
+        data["warnings"] = result["warnings"]
+    return success_response(data)
 
 
 # ---------------------------------------------------------------------------

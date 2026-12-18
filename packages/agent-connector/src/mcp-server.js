@@ -18,6 +18,12 @@ const { execSync, spawn: spawnChild } = require('child_process');
 const net = require('net');
 const { WorkspaceClient } = require('./workspace-client');
 
+// Muzmesh: the server's notes on a tab (failed page, 'did you mean ...') reach the agent.
+function warningsNote(result) {
+  const notes = (result && result.warnings) || [];
+  return notes.length ? `\nNOTE: ${notes.join(' | ')}` : '';
+}
+
 // Active tunnels: port → { proc, url }
 const _activeTunnels = {};
 
@@ -957,13 +963,13 @@ class McpServer {
         const result = await this.ws.browserOpenTab(this.workspaceId, this.token, opts);
         const tabId = result.tab_id || result.id || 'unknown';
         const persistent = result.persistent ? ' (persistent)' : '';
-        return text(`Browser tab opened${persistent}: ${tabId} → ${args.url || 'about:blank'}`);
+        return text(`Browser tab opened${persistent}: ${tabId} → ${args.url || 'about:blank'}${warningsNote(result)}`);
       }
 
       case 'workspace_browser_navigate': {
         const result = await this.ws.browserNavigate(this.workspaceId, this.token, args.tab_id, args.url, { source: `openagents:${this.agentName}`, channel: this.channelName });
         const title = result.title || '';
-        return text(`Navigated to: ${args.url}${title ? ` (title: ${title})` : ''}`);
+        return text(`Navigated to: ${args.url}${title ? ` (title: ${title})` : ''}${warningsNote(result)}`);
       }
 
       case 'workspace_browser_click': {
