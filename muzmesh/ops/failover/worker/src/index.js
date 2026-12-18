@@ -1,7 +1,8 @@
 // Watches the Mac's heartbeat and starts the standby VM when it stops. It is not in the site's request path.
 import { AwsClient } from "aws4fetch";
 
-const LIMIT_MS = 6 * 60 * 1000;
+// Each heartbeat is one KV write (free plan: 1,000 a day). The Mac beats every 3 min, so 10 min tolerates two misses.
+const LIMIT_MS = 10 * 60 * 1000;
 
 async function state(env) {
   const [mode, beat] = await Promise.all([env.STATE.get("mode"), env.STATE.get("beat")]);

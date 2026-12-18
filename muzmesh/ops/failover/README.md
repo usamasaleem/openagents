@@ -4,8 +4,8 @@ The Mac is primary. The VM `muzmesh-failover` stays stopped until the Mac stops 
 
 | Piece | Where it runs | What it does |
 |---|---|---|
-| `agent.sh` | Mac, every 2 min (`com.muzmesh.stable.failover`) | heartbeat; yields the tunnel during a failover; snapshot every 15 min |
-| `worker/` | Cloudflare `muzmesh-failover-watcher` (cron, 1 min) | starts the VM after 6 min without a heartbeat |
+| `agent.sh` | Mac, every 3 min (`com.muzmesh.stable.failover`) | heartbeat; yields the tunnel during a failover; snapshot every 15 min |
+| `worker/` | Cloudflare `muzmesh-failover-watcher` (cron, 1 min) | starts the VM after 10 min without a heartbeat (each heartbeat is a KV write; free plan allows 1,000 a day) |
 | `vm-boot.sh` | VM, `muzmesh-failover.service` | if a failover is active: restore the snapshot, join the `muzmesh-stable` tunnel |
 | `return.sh` | Mac, by hand | copy AWS data back, make the Mac primary, stop the VM |
 | `sync-vm.sh` | Mac, by hand after `muzmesh update` | put the current release on the VM |
