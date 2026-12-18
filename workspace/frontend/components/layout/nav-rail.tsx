@@ -13,7 +13,6 @@ SidebarContent,
 SidebarFooter,
 SidebarGroup,
 SidebarGroupContent,
-SidebarGroupLabel,
 SidebarHeader,
 SidebarMenu,
 SidebarMenuButton,
@@ -40,6 +39,7 @@ import { RailEdge } from './rail-edge';
 import { RailAgents } from './rail-agents';
 import { useExtensionNavItems } from '@/muzmesh/hooks';
 import { ExtensionSlot } from '@/muzmesh/hooks';
+import { GroupedRailNav } from '@/muzmesh/rail/grouped-nav'; // Muzmesh
 
 interface RailItem {
   mode: ViewMode;
@@ -122,6 +122,8 @@ export function NavRail() {
   const isConnectActive = !welcome && (onboarding || viewMode === 'connect');
   const connectLabel = hasConnectedAgents ? t('nav.manageAgents') : t('nav.connectAgent');
   const workspaceLabel = workspace?.name || t('nav.workspaceFallback');
+
+  const openItem = (item: RailItem) => { if (item.mode === 'threads') { if (onboarding) dismissOnboarding?.(); setThreadFilter('all'); } openView(item.mode); };
 
   const showLabels = isRailExpanded;
   // Expanded, Inbox is the envelope beside Manage Agents (shadcn dashboard-01's
@@ -233,7 +235,7 @@ export function NavRail() {
           {/* Group labels only make sense once there is room for them — the
               collapsed rail is icon-only, and a 52px column has nowhere to put
               a caption. */}
-          {showLabels && <SidebarGroupLabel className="px-2">{t('nav.collaboration')}</SidebarGroupLabel>}
+          {/* Muzmesh: the grouped rail captions its own sections. */}
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
               {welcomeNavigation.available && (
@@ -245,14 +247,20 @@ export function NavRail() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )}
-              {navItems.filter((item) => item.mode !== 'agents' || workspace?.settings?.services_enabled === true).map((item) => (
+              {/* Muzmesh: four destinations (muzmesh/rail, Studio Floor step 1) */}
+              <GroupedRailNav
+                items={navItems.filter((item) => item.mode !== 'agents' || workspace?.settings?.services_enabled === true)}
+                showLabels={showLabels}
+                activeMode={onboarding ? '' : railViewMode}
+                onOpen={openItem}
+                renderItem={(item) => (
                 <SidebarMenuItem key={item.mode} data-tour={`view-${item.mode}`}>
                   <SidebarMenuButton
                     className={cn('relative', !showLabels && 'justify-center!')}
                     aria-label={item.label}
                     tooltip={{ children: item.label, hidden: showLabels }}
                     isActive={!onboarding && railViewMode === item.mode}
-                    onClick={() => { if (item.mode === 'threads') { if (onboarding) dismissOnboarding?.(); setThreadFilter('all'); } openView(item.mode); }}
+                    onClick={() => openItem(item)}
                   >
                     {item.icon}
                     {showLabels && <span className="truncate">{item.label}</span>}
@@ -280,7 +288,8 @@ export function NavRail() {
 
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              ))}
+                )}
+              />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

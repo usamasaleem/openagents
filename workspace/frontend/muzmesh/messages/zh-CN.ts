@@ -53,6 +53,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     large: "请选择小于 500 KB 的可读补丁。",
     close: "清除",
   },
+  rail: { today: "今天", floor: "工作台", spaces: "空间", library: "资料库" },
   palette: { actions: "操作", newThread: "新建会话", home: "打开主页" },
   bestAvailable: {
     best: "最佳",
