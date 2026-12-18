@@ -44,6 +44,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/artifacts/artifact-panel.tsx` | `<ExtensionSlot name="artifact-actions" props={{ fileId, onChanged: reload }} />` after the file actions; `reload` bumps the preview |
 | `backend/app/routers/files.py` (Phase 13) | PUT content: file row lock; a stale `base_sha256` goes to `merge_stale_save` (409 with diff on overlap); response adds `merged` |
 | `frontend/lib/api.ts`, `components/files/use-preview-content.ts` | `updateFileContent` returns `merged`; a merged save reloads the text and says it was combined |
+| `frontend/components/artifacts/message-artifacts.tsx`, `components/chat/message-attachments.tsx` | `<InlineHtml>` (muzmesh/artifacts/inline-html.tsx) above an HTML file's card: the page runs in the message in an opaque-origin sandbox and sizes itself |
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
 | `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |

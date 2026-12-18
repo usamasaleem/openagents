@@ -11,6 +11,7 @@ import { Attachment, AttachmentContent, AttachmentGroup, AttachmentMedia, Attach
 import { workspaceApi } from '@/lib/api';
 import { isHtmlAttachment } from '@/lib/brief';
 import { HtmlArtifactPreview } from './html-artifact-preview';
+import { InlineHtml } from '@/muzmesh/artifacts/inline-html'; // Muzmesh
 
 export interface MessageAttachment {
   fileId: string;
@@ -97,8 +98,9 @@ export function MessageAttachments({ items, senderAgentName = null, source }: { 
       {htmlFiles.length > 0 && (
         <div className="flex flex-col gap-2">
           {htmlFiles.map((file) => (
+            <div key={file.fileId} className="flex flex-col gap-2">
+            {!source && <InlineHtml fileId={file.fileId} />}{/* Muzmesh: run it in the chat */}
             <HtmlArtifactPreview
-              key={file.fileId}
               fileId={file.fileId}
               filename={file.filename}
               url={file.url}
@@ -106,6 +108,7 @@ export function MessageAttachments({ items, senderAgentName = null, source }: { 
               onOpenFull={openPreview}
               canRequestRevision={!source?.readOnly}
             />
+            </div>
           ))}
         </div>
       )}
