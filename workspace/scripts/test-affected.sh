@@ -45,6 +45,9 @@ for f in "${CHANGED[@]}"; do
   # A deleted connector file can't be traced: the selector answers ALL for it.
   [[ -e "$f" ]] || { [[ "$f" == packages/agent-connector/* ]] && connector=1 && connector_files+=("$f"); continue; }
   case "$f" in
+    # Message dictionaries are plain strings imported by nearly every component: the typecheck covers their
+    # keys, so only the translation tests run instead of ~140 related files.
+    workspace/frontend/muzmesh/messages/*.ts|workspace/frontend/lib/i18n/messages/*.ts) fe+=("lib/i18n/translate.test.ts") ;;
     workspace/frontend/*.ts|workspace/frontend/*.tsx) fe+=("${f#workspace/frontend/}") ;;
     workspace/backend/tests/conftest.py|workspace/backend/app/database.py|workspace/backend/app/models.py|\
     workspace/backend/app/main.py|workspace/backend/app/config.py|workspace/backend/alembic/*|workspace/backend/requirements*.txt)
@@ -67,7 +70,7 @@ if [[ -n "${UPDATE_BASELINE:-}" && -z "${FULL:-}" ]]; then echo "UPDATE_BASELINE
 
 if ((${#fe[@]})); then
   echo "== frontend: vitest ${fe[*]:0:5}$( ((${#fe[@]}>5)) && echo ' ...')"
-  junit=(--reporter=default --reporter=junit "--outputFile.junit=$REPORTS/frontend.xml")
+  junit=(--pool=threads --reporter=default --reporter=junit "--outputFile.junit=$REPORTS/frontend.xml")
   if [[ "${fe[0]}" == "--all" ]]; then (cd workspace/frontend && npx vitest run "${junit[@]}"); rc=$?
   else (cd workspace/frontend && npx vitest related --run --passWithNoTests "${junit[@]}" "${fe[@]}"); rc=$?; fi
   check frontend $rc
@@ -81,7 +84,9 @@ if ((be_full)); then
 elif ((${#be_tests[@]})); then
   uniq_tests=(); while IFS= read -r line; do uniq_tests+=("$line"); done < <(printf '%s\n' "${be_tests[@]}" | sort -u); be_tests=("${uniq_tests[@]}")
   echo "== backend: ${be_tests[*]}"
-  (cd workspace/backend && "$PY" -m pytest -q -n auto --dist loadfile "--junitxml=$REPORTS/backend.xml" "${be_tests[@]}"); check backend $?
+  # Parallel workers cost more than they save for a handful of files.
+  par=(); ((${#be_tests[@]} > 8)) && par=(-n auto --dist loadfile)
+  (cd workspace/backend && "$PY" -m pytest -q -p no:cacheprovider "${par[@]}" "--junitxml=$REPORTS/backend.xml" "${be_tests[@]}"); check backend $?
 fi
 
 if ((connector)); then

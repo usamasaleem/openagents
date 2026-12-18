@@ -69,6 +69,10 @@ jobs:
           fi
           if [[ -n "$FE" ]]; then (cd workspace/frontend && npm ci --no-audit --no-fund --prefer-offline); fi
           if [[ -n "$CONN" ]]; then (cd packages/agent-connector && npm ci --no-audit --no-fund --prefer-offline); fi
+      - name: Frontend typecheck
+        if: steps.areas.outputs.fe
+        working-directory: workspace/frontend
+        run: npx tsc --noEmit -p .
       - name: Upstream compatibility report self-test
         run: python3 -m unittest muzmesh/scripts/test_upstream_report.py
       - name: "Tests (known failures tolerated, new ones fail the build)"
