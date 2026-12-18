@@ -5,7 +5,7 @@ import * as React from 'react';
 import Image from 'next/image';
 import {
 BookOpen,Bot,CircleDot,CalendarClock,FileText,Globe,
-Inbox,Mail,MessageSquare,Sparkles,Waypoints
+Inbox,Mail,MessageSquare,Sparkles,SquarePen,Waypoints
 } from 'lucide-react';
 import {
 Sidebar,
@@ -40,6 +40,7 @@ import { RailAgents } from './rail-agents';
 import { useExtensionNavItems } from '@/muzmesh/hooks';
 import { ExtensionSlot } from '@/muzmesh/hooks';
 import { GroupedRailNav } from '@/muzmesh/rail/grouped-nav'; // Muzmesh
+import { AgentSections } from '@/muzmesh/rail/agent-sections'; // Muzmesh
 
 interface RailItem {
   mode: ViewMode;
@@ -58,7 +59,7 @@ interface RailItem {
  */
 export function NavRail() {
   const {
-    viewMode, railViewMode, openView, setSelectedAgentName, isRailExpanded, setThreadFilter, openMobileDetail,
+    viewMode, railViewMode, openView, openNewThread, setSelectedAgentName, isRailExpanded, setThreadFilter, openMobileDetail,
     setPendingIssueId,
   } = useLayout();
   const {
@@ -201,12 +202,17 @@ export function NavRail() {
         <SidebarGroup className="px-1.5 pb-0">
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-2" data-tour="manage-agents">
+              {/* Muzmesh: New task leads once agents are connected */}
+              {showLabels && hasConnectedAgents && !onboarding ? (
+                <Button className="flex-1 justify-start" onClick={openNewThread}><SquarePen />{t('rail.newTask')}</Button>
+              ) : (
               <ConnectAgentButton
                 label={connectLabel}
                 active={isConnectActive}
                 showLabels={showLabels}
                 onClick={() => openConnect ? openConnect() : openView('connect')}
               />
+              )}
               {showLabels && (
                 <WithTooltip label={t('views.inbox')}><Button
                       variant="outline"
@@ -253,48 +259,12 @@ export function NavRail() {
                 showLabels={showLabels}
                 activeMode={onboarding ? '' : railViewMode}
                 onOpen={openItem}
-                renderItem={(item) => (
-                <SidebarMenuItem key={item.mode} data-tour={`view-${item.mode}`}>
-                  <SidebarMenuButton
-                    className={cn('relative', !showLabels && 'justify-center!')}
-                    aria-label={item.label}
-                    tooltip={{ children: item.label, hidden: showLabels }}
-                    isActive={!onboarding && railViewMode === item.mode}
-                    onClick={() => openItem(item)}
-                  >
-                    {item.icon}
-                    {showLabels && <span className="truncate">{item.label}</span>}
-                    {/* Collapsed, the badge sits inside the button's corner: the button
-                        (and the scrolling rail) clip overflow, so a negative
-                        offset cut it in half. */}
-                    {!!item.count && ((item.urgent || item.mode === 'inbox' || item.mode === 'threads') ? (
-                      <UnreadBadge
-                        count={item.count}
-                        size={showLabels ? 'default' : 'corner'}
-                        className={cn(showLabels ? 'ml-auto' : 'absolute right-0 top-0', item.mode === 'issues' && 'cursor-pointer hover:ring-2 hover:ring-destructive/30')}
-                        aria-label={t('nav.unreadCount', { count: item.count })}
-                        {...(item.mode === 'issues' ? { title: t('nav.openLatestUnreadIssue'), onClick: openLatestUnreadIssue } : {})}
-                      />
-                    ) : (
-                      <Badge
-                        variant="secondary"
-                        className={cn('justify-center tabular-nums', showLabels ? 'ml-auto h-4 min-w-4 px-1' : 'absolute right-0 top-0 h-3.5 min-w-3.5 px-0.5 leading-none', item.mode === 'issues' && 'cursor-pointer hover:ring-2 hover:ring-destructive/30')}
-                        aria-label={t('nav.unreadCount', { count: item.count })}
-                        {...(item.mode === 'issues' ? { title: t('nav.openLatestUnreadIssue'), onClick: openLatestUnreadIssue } : {})}
-                      >
-                        {item.count > 99 ? '99+' : item.count}
-                      </Badge>
-                    ))}
-
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                )}
               />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <RailAgents showLabels={showLabels} />
+        {showLabels ? <AgentSections /> : <RailAgents showLabels={showLabels} />}{/* Muzmesh: department sections */}
         <SidebarMembers showLabels={showLabels} />
       </SidebarContent>
 

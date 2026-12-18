@@ -55,7 +55,7 @@ export const muzmeshMessagesEnUS = {
     large: "Choose a readable patch under 500 KB.",
     close: "Clear",
   },
-  rail: { today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library' },
+  rail: { today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'New task', more: 'More in {group}', agents: 'Agents {online}/{total}', newSection: 'New section', sectionName: 'Section name, e.g. Sales', moveTo: 'Move to', unsorted: 'Unsorted', agentSettings: 'Agent settings', agentMenu: 'Options for {name}' },
   palette: { actions: "Actions", newThread: "New thread", home: "Open Home" },
   bestAvailable: {
     best: "Best",
