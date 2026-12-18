@@ -349,7 +349,7 @@ function ThreadAgentChips({ names, labels, focus, className }: { names: string[]
  * before it is @mentioned.
  */
 export function UsageComposerWidget({ className, agent, channel }: { className?: string; agent?: string | null; channel?: string | null }) {
-  const { sessions, agents } = useWorkspace();
+  const { sessions = [], agents = [] } = useWorkspace();
   const session = channel ? sessions.find((s) => s.sessionId === channel) : undefined;
   const names = threadAgentNames(session?.participants ?? [], agents);
   if (names.length > 1) {
