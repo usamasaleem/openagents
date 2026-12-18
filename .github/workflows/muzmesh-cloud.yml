@@ -1,7 +1,9 @@
 name: Muzmesh cloud
 
-# PR and main: validate everything and build both images. Cloud deploy and nightly cloud backup only when
-# the repository variable MUZMESH_CLOUD_DEPLOY is 'true' (off today; production runs on the Mac).
+# PR and main: fast. Only the suites the change touches run (test-affected.sh), dependencies only for those.
+# Nightly and manual runs: every suite, migrations from scratch, the cloud Worker and both images.
+# Cloud deploy and nightly cloud backup only when the repository variable MUZMESH_CLOUD_DEPLOY is 'true'
+# (off today; production runs on the Mac).
 on:
   pull_request:
     paths: ['workspace/**', 'muzmesh/**', 'packages/agent-connector/**', '.github/workflows/muzmesh-cloud.yml']
@@ -27,24 +29,55 @@ jobs:
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: What changed
+        id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.base_ref }}
+        run: |
+          if [[ "$EVENT" == schedule || "$EVENT" == workflow_dispatch ]]; then
+            echo "full=1" >> "$GITHUB_OUTPUT"; echo "base=HEAD" >> "$GITHUB_OUTPUT"
+            for a in fe be conn cloud; do echo "$a=1" >> "$GITHUB_OUTPUT"; done; exit 0
+          fi
+          if [[ "$EVENT" == pull_request ]]; then base="$(git merge-base HEAD "origin/$PR_BASE")"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base="$BEFORE"
+          else base="HEAD~1"; fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          files="$(git diff --name-only "$base" HEAD)"; echo "$files"
+          grep -q '^workspace/frontend/' <<<"$files" && echo "fe=1" >> "$GITHUB_OUTPUT"
+          grep -q '^workspace/backend/' <<<"$files" && echo "be=1" >> "$GITHUB_OUTPUT"
+          grep -q '^packages/agent-connector/' <<<"$files" && echo "conn=1" >> "$GITHUB_OUTPUT"
+          grep -q '^muzmesh/cloud/' <<<"$files" && echo "cloud=1" >> "$GITHUB_OUTPUT"
+          true
       - uses: astral-sh/setup-uv@v5
+        if: steps.areas.outputs.be || steps.areas.outputs.full
         with: { enable-cache: true }
       - uses: actions/setup-node@v4
+        if: steps.areas.outputs.fe || steps.areas.outputs.conn || steps.areas.outputs.cloud
         with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
-      - name: Install test dependencies (backend venv, frontend and connector packages)
+      - name: Install test dependencies (only for the parts that changed)
+        env:
+          FE: ${{ steps.areas.outputs.fe }}
+          BE: ${{ steps.areas.outputs.be }}
+          CONN: ${{ steps.areas.outputs.conn }}
         run: |
-          uv venv workspace/backend/.venv
-          uv pip install --python workspace/backend/.venv -r workspace/backend/requirements.txt -r workspace/backend/requirements-dev.txt
-          (cd workspace/frontend && npm ci --no-audit --no-fund)
-          (cd packages/agent-connector && npm ci --no-audit --no-fund)
+          if [[ -n "$BE" ]]; then
+            uv venv workspace/backend/.venv
+            uv pip install --python workspace/backend/.venv -r workspace/backend/requirements.txt -r workspace/backend/requirements-dev.txt
+          fi
+          if [[ -n "$FE" ]]; then (cd workspace/frontend && npm ci --no-audit --no-fund --prefer-offline); fi
+          if [[ -n "$CONN" ]]; then (cd packages/agent-connector && npm ci --no-audit --no-fund --prefer-offline); fi
       - name: Upstream compatibility report self-test
         run: python3 -m unittest muzmesh/scripts/test_upstream_report.py
       - name: "Tests (known failures tolerated, new ones fail the build)"
         working-directory: workspace
-        run: ./scripts/test-affected.sh
+        run: ./scripts/test-affected.sh "${{ steps.areas.outputs.base }}"
         env:
-          FULL: '1'
+          FULL: ${{ steps.areas.outputs.full }}
       - name: Migrations apply from scratch on real Postgres and reach a single head
+        if: steps.areas.outputs.be || steps.areas.outputs.full
         working-directory: workspace/backend
         env:
           DATABASE_URL: postgresql://postgres:ci@localhost:5432/ci
@@ -54,9 +87,11 @@ jobs:
           .venv/bin/alembic upgrade head
           test "$(.venv/bin/alembic heads | wc -l)" = 1
       - name: Cloud Worker typecheck and routing tests
+        if: steps.areas.outputs.cloud
         working-directory: muzmesh/cloud
         run: npm ci --no-audit --no-fund && npm run typecheck && npm test
-      - name: Both production images build
+      - name: Both production images build (nightly and manual runs; nothing deploys them today)
+        if: steps.areas.outputs.full
         run: |
           docker build -f workspace/backend/production.Dockerfile workspace/backend
           docker build -f muzmesh/cloud/frontend.Dockerfile workspace/frontend

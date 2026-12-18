@@ -438,12 +438,21 @@ cmd_update() {
   local sha; sha="$(git -C "$repo" rev-parse --short=9 "$ref^{commit}")" || die "unknown ref $ref"
   [[ "$(current)" == "$sha" ]] && { say "already on $sha"; return 0; }
   local rel="$ST/releases/$sha"
+  local t0=$SECONDS
   say "== building $sha from $ref (the running release keeps serving)"
   if [[ ! -d "$rel/.complete" ]]; then
     rm -rf "$rel"; mkdir -p "$rel"
     git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
     ( cd "$rel/backend" && uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python -r requirements.txt ) || { rm -rf "$rel"; die "backend dependencies failed"; }
-    ( cd "$rel/frontend" && npm ci --no-audit --no-fund --silent && NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
+    # Same lockfile as the running release: clone its node_modules and Next build cache (APFS copy-on-write,
+    # near-instant) instead of a clean install and a cold build.
+    local prevrel="$ST/releases/$(current)"
+    if [[ -n "$(current)" && -d "$prevrel/frontend/node_modules" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$rel/frontend/package-lock.json"; then
+      say "== reusing frontend packages and build cache from $(current)"
+      cp -cR "$prevrel/frontend/node_modules" "$rel/frontend/node_modules" || rm -rf "$rel/frontend/node_modules"
+      [[ -d "$prevrel/frontend/.next/cache" ]] && mkdir -p "$rel/frontend/.next" && cp -cR "$prevrel/frontend/.next/cache" "$rel/frontend/.next/cache"
+    fi
+    ( cd "$rel/frontend" && { [[ -d node_modules ]] || npm ci --no-audit --no-fund --silent; } && NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
     echo "$sha" > "$rel/.complete"
   fi
   if [[ -n "$(current)" ]]; then say "== backup before migrating"; cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
@@ -455,7 +464,7 @@ cmd_update() {
   say "== restarting backend and frontend"
   cmd_start "backend frontend proxy" >/dev/null; cmd_restart "backend frontend" >/dev/null
   if wait_healthy; then
-    say "updated: $prev -> $sha"
+    say "updated: $prev -> $sha in $((SECONDS - t0))s"
     ls -1t "$ST/releases" | tail -n +4 | while read -r old; do [[ "$old" != "$sha" && "$old" != "$prev" ]] && rm -rf "$ST/releases/$old"; done
   else
     say "new release did not become healthy"
