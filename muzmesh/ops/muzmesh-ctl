@@ -548,8 +548,10 @@ cmd_ship() {
   [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
   local checks="$MM_HOME/run/ship-checks.log" fe=1
   git diff --quiet muzmesh/main HEAD -- workspace/frontend && fe=
-  ( if [[ -n "$fe" ]]; then ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || { echo "FAILED: type errors"; exit 1; }; fi
-    workspace/scripts/test-affected.sh muzmesh/main || { echo "FAILED: new test failure"; exit 1; }
+  # Low priority so the build (the critical path) gets the CPU first; typecheck and tests run side by side.
+  ( tc=""; if [[ -n "$fe" ]]; then ( cd workspace/frontend && nice -n 15 npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) & tc=$!; fi
+    nice -n 15 workspace/scripts/test-affected.sh muzmesh/main || { echo "FAILED: new test failure"; [[ -n "$tc" ]] && wait "$tc"; exit 1; }
+    [[ -z "$tc" ]] || wait "$tc" || { echo "FAILED: type errors"; exit 1; }
   ) >"$checks" 2>&1 & local cpid=$!
   say "[$((SECONDS - t0))s] == ${fe:+typecheck and }tests running alongside the build"
   MUZMESH_GATE_PID=$cpid MUZMESH_GATE_LOG="$checks" MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
