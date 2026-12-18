@@ -154,8 +154,9 @@ async function runWithFallback(adapter, msg, { provider, handle, sessions, share
   try {
     for (let tries = 0; tries < accounts.length; tries++) {
       const turn = { account, accounts, retry: null };
+      account.email = account.email || accountEmail(provider, account.dir);
       adapter._accountTurns[channel] = turn;
-      recordAccount(adapter, account);
+      recordAccount(adapter, account, provider);
       await withOwnSession(adapter, channel, account, sessions(), shares, () => handle(current));
       if (!turn.retry) return undefined;
       if (adapter._stopGenerationFor(channel) !== generation || adapter.wasStopRequested()) return undefined;
@@ -293,8 +294,28 @@ function limitIsCovered(type, env) {
   try { return accountsFor(provider, env).length > 1; } catch { return false; }
 }
 
+/** The sign-in email of an account folder (display only; no token is read out). */
+function accountEmail(provider, dir) {
+  const clean = (v) => { const e = typeof v === 'string' ? v.trim().toLowerCase() : ''; return /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(e) ? e : ''; };
+  const read = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+  if (provider === 'codex') {
+    const auth = read(path.join(dir, 'auth.json'));
+    try {
+      const claims = JSON.parse(Buffer.from(String(auth?.tokens?.id_token || '').split('.')[1], 'base64url').toString('utf8'));
+      return clean(claims.email);
+    } catch { return ''; }
+  }
+  const files = [path.join(dir, '.claude.json')];
+  if (path.basename(dir) === '.claude') files.push(path.join(path.dirname(dir), '.claude.json'));
+  for (const file of files) {
+    const email = clean(read(file)?.oauthAccount?.emailAddress);
+    if (email) return email;
+  }
+  return '';
+}
+
 /** Note which account an agent is answering on, for its settings panel (same folder as the lessons). */
-function recordAccount(adapter, account) {
+function recordAccount(adapter, account, provider = 'claude') {
   try {
     const dir = process.env.MUZMESH_LESSONS_DIR || path.join(os.homedir(), 'MuzMesh', 'lessons');
     const file = path.join(dir, `accounts-${adapter.workspaceId}.json`);
@@ -303,7 +324,8 @@ function recordAccount(adapter, account) {
     const short = account.label.replace(/^its /, '').replace(/ account/, '');
     const before = agents[adapter.agentName];
     const now = new Date().toISOString();
-    agents[adapter.agentName] = { account: short, primary: !!account.primary, since: before && before.account === short ? before.since : now, at: now };
+    const email = accountEmail(provider, account.dir);
+    agents[adapter.agentName] = { account: short, email, primary: !!account.primary, since: before && before.account === short && before.email === email ? before.since : now, at: now };
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     const temp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temp, JSON.stringify({ agents }), { mode: 0o600 });
@@ -315,10 +337,12 @@ function recordAccount(adapter, account) {
 
 /** The account a turn is running on, for the reply's badge. Empty unless fallback is set up. */
 function currentAccountLabel(adapter, channel) {
-  const label = adapter._accountTurns?.[channel]?.account?.label || '';
+  const turn = adapter._accountTurns?.[channel]?.account;
+  if (turn && turn.email) return turn.email;
+  const label = turn?.label || '';
   return label.replace(/^its /, '').replace(/ account/, '');
 }
 
 module.exports = {
-  currentAccountLabel,
+  currentAccountLabel, accountEmail,
   limitIsCovered, installClaude, installCodex, accountsFor, resetTime, _cooling: cooling };

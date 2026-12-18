@@ -5,7 +5,7 @@ Which account each agent is answering on (main or a backup), for its settings.
   GET /v1/muzmesh/accounts?network=...   {"accounts": {agent: {account, primary, since, at}}}
 
 The connector writes accounts-<workspace>.json next to the lessons; this only
-reads it. Names are "main" and "backup N", never an email address.
+reads it. The email is the account's sign-in address; "main" or "backup N" says which slot it is.
 """
 
 import json
@@ -37,7 +37,7 @@ def _read(workspace_id: str) -> dict:
     for name, row in dict(agents).items():
         if isinstance(row, dict) and isinstance(row.get("account"), str):
             clean[str(name)[:80]] = {
-                "account": row["account"][:40], "primary": bool(row.get("primary")),
+                "account": row["account"][:40], "email": str(row.get("email", ""))[:254], "primary": bool(row.get("primary")),
                 "since": str(row.get("since", ""))[:40], "at": str(row.get("at", ""))[:40],
             }
     return clean

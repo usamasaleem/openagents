@@ -25,6 +25,8 @@ export function AccountCard({ agent }: SlotProps['agent-settings']) {
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium">{t('mzAccount.title')}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
+            {row.email ? <span className="font-medium text-foreground">{row.email}</span> : null}
+            {row.email ? ' · ' : ''}
             {row.primary ? t('mzAccount.main') : t('mzAccount.backup', { name: row.account })}
             {when ? ` · ${t('mzAccount.since', { when })}` : ''}
           </p>

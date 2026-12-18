@@ -623,9 +623,9 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     resize: '调整浏览器大小（方向键，双击复位）',
   },
   mzAccount: {
-    title: '账号',
-    main: '正在使用主账号回复',
-    backup: '正在使用{name}回复，因为主账号已达上限',
+    title: '当前登录账号',
+    main: '主账号',
+    backup: '{name}，因主账号已达上限而使用',
     since: '自 {when}',
   },
   mzQueue: {

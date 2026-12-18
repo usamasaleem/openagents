@@ -625,9 +625,9 @@ export const muzmeshMessagesEnUS = {
     resize: 'Resize the browser (arrow keys, double-click to reset)',
   },
   mzAccount: {
-    title: 'Account',
-    main: 'Answering on its main account',
-    backup: 'Answering on its {name}, because the main account hit its limit',
+    title: 'Signed in as',
+    main: 'its main account',
+    backup: '{name}, used because the main account hit its limit',
     since: 'since {when}',
   },
   mzQueue: {

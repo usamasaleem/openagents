@@ -41,8 +41,8 @@ def test_accounts_reader_hides_junk(tmp_path, monkeypatch):
     monkeypatch.setenv("MUZMESH_LESSONS_DIR", str(tmp_path))
     ws = "cb1b23ea-5c64-4cf4-bc94-b9f46a4e01ca"
     (tmp_path / f"accounts-{ws}.json").write_text(json.dumps({"agents": {
-        "claude-4": {"account": "backup 1", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x", "secret": "no"},
+        "claude-4": {"account": "backup 1", "email": "a@b.co", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x", "secret": "no"},
         "bad": "text"}}))
     rows = accounts._read(ws)
-    assert rows == {"claude-4": {"account": "backup 1", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x"}}
+    assert rows == {"claude-4": {"account": "backup 1", "email": "a@b.co", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x"}}
     assert accounts._read("../etc") == {}
