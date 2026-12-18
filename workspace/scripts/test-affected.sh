@@ -28,6 +28,10 @@ while IFS= read -r line; do CHANGED+=("$line"); done < <( { git diff --name-only
 status=0
 REPORTS="$(mktemp -d)"; trap 'rm -rf "$REPORTS"' EXIT
 GATE="$ROOT/muzmesh/scripts/regression.py"
+# Node 25+ has its own global localStorage that shadows jsdom's and breaks browser-storage tests.
+if (( $(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0) >= 25 )); then
+  export NODE_OPTIONS="${NODE_OPTIONS:-} --no-experimental-webstorage"
+fi
 
 # check <suite> <runner exit code>: without RAW, only failures outside the baseline count.
 check() {

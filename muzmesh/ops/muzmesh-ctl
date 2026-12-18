@@ -2,7 +2,8 @@
 # Muzmesh stable team environment on this Mac. One script, no Docker.
 #
 #   muzmesh-ctl install        create ~/MuzMesh, the database, launchd services (idempotent)
-#   muzmesh-ctl update [ref]   build a release from git, migrate, swap, restart (default: fork/muzmesh/workspace)
+#   muzmesh-ctl ship           from your checkout: rebase on main, test what changed, push main, update (about 1-2 min)
+#   muzmesh-ctl update [ref]   build a release from git, migrate, swap, restart (default: muzmesh/main)
 #   muzmesh-ctl rollback       go back to the previous release
 #   muzmesh-ctl start|stop|restart [service]
 #   muzmesh-ctl status         services, URLs, release, database size, last backup
@@ -433,8 +434,8 @@ wait_healthy() { for _ in $(seq 1 60); do health && return 0; sleep 1; done; ret
 cmd_update() {
   load_env
   local repo; repo="$(repo_dir)"
-  git -C "$repo" fetch -q fork 2>&1 | tail -2
-  local ref="${1:-fork/muzmesh/workspace}"
+  git -C "$repo" fetch -q muzmesh 2>&1 | tail -2
+  local ref="${1:-muzmesh/main}"
   local sha; sha="$(git -C "$repo" rev-parse --short=9 "$ref^{commit}")" || die "unknown ref $ref"
   [[ "$(current)" == "$sha" ]] && { say "already on $sha"; return 0; }
   local rel="$ST/releases/$sha"
@@ -471,6 +472,20 @@ cmd_update() {
     [[ -n "$prev" ]] && { say "rolling back to $prev"; cmd_rollback_to "$prev"; }
     die "update failed"
   fi
+}
+cmd_ship() {
+  local dir; dir="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run muzmesh ship inside the repo"
+  cd "$dir" || die "no checkout"
+  [[ -z "$(git status --porcelain)" ]] || die "commit your changes first (git commit -am ...)"
+  local t0=$SECONDS
+  git fetch -q muzmesh || die "fetch failed"
+  git rebase -q muzmesh/main || { git rebase --abort; die "your commits conflict with main; fix and retry"; }
+  [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
+  say "== tests for what changed"
+  workspace/scripts/test-affected.sh muzmesh/main || die "a new test failure; nothing shipped"
+  git push -q muzmesh HEAD:refs/heads/main || die "push failed"
+  cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
+  say "shipped in $((SECONDS - t0))s"
 }
 cmd_rollback_to() {
   ln -sfn "$ST/releases/$1" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
@@ -621,6 +636,7 @@ EOF
 case "${1:-}" in
   install) cmd_install ;;
   update) shift; cmd_update "$@" ;;
+  ship) cmd_ship ;;
   rollback) cmd_rollback ;;
   start) shift; cmd_start "$@" ;;
   stop) shift; cmd_stop "$@" ;;
