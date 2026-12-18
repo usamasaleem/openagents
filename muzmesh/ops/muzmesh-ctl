@@ -441,7 +441,7 @@ cmd_update() {
   [[ "$(current)" == "$sha" ]] && { say "already on $sha"; return 0; }
   local rel="$ST/releases/$sha"
   local t0=$SECONDS
-  say "== building $sha from $ref (the running release keeps serving)"
+  say "[0s] == building $sha from $ref (the running release keeps serving)"
   if [[ ! -d "$rel/.complete" ]]; then
     rm -rf "$rel"; mkdir -p "$rel"
     git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
@@ -454,9 +454,9 @@ cmd_update() {
     if ! cmp -s "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"; then
       local prevrel="$ST/releases/$(current)"
       if [[ ! -d "$B/node_modules" && -d "$prevrel/frontend/node_modules/next" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$B/package-lock.json"; then
-        say "== seeding build packages from $(current)"; cp -cR "$prevrel/frontend/node_modules" "$B/node_modules"
+        say "[$((SECONDS - t0))s] == seeding build packages from $(current)"; cp -cR "$prevrel/frontend/node_modules" "$B/node_modules"
       else
-        say "== installing frontend packages (lockfile changed)"; ( cd "$B" && npm ci --no-audit --no-fund --silent ) || die "npm ci failed"
+        say "[$((SECONDS - t0))s] == installing frontend packages (lockfile changed)"; ( cd "$B" && npm ci --no-audit --no-fund --silent ) || die "npm ci failed"
       fi
       cp "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"
     fi
@@ -467,13 +467,13 @@ cmd_update() {
     [[ -d "$B/public" ]] && cp -cR "$B/public" "$rel/frontend/public"
     echo "$sha" > "$rel/.complete"
   fi
-  if [[ -n "$(current)" ]]; then say "== backup before migrating"; cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
-  say "== migrating"
+  if [[ -n "$(current)" ]]; then say "[$((SECONDS - t0))s] == backup before migrating"; cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
+  say "[$((SECONDS - t0))s] == migrating"
   ( cd "$rel/backend" && PYTHONPATH=. .venv/bin/alembic upgrade head 2>&1 | tail -3 ) || die "migration failed; nothing changed"
   local prev; prev="$(current)"
   ln -sfn "$rel" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
   sed -i '' '/^MUZMESH_BUILD=/d' "$ST/env"; echo "MUZMESH_BUILD=$sha" >> "$ST/env"
-  say "== restarting backend and frontend"
+  say "[$((SECONDS - t0))s] == restarting backend and frontend"
   cmd_start "backend frontend proxy" >/dev/null; cmd_restart "backend frontend" >/dev/null
   if wait_healthy; then
     say "updated: $prev -> $sha in $((SECONDS - t0))s"
@@ -492,9 +492,9 @@ cmd_ship() {
   git fetch -q muzmesh || die "fetch failed"
   git rebase -q muzmesh/main || { git rebase --abort; die "your commits conflict with main; fix and retry"; }
   [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
-  say "== typecheck (incremental)"
+  say "[$((SECONDS - t0))s] == typecheck (incremental)"
   ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || die "type errors; nothing shipped"
-  say "== tests for what changed"
+  say "[$((SECONDS - t0))s] == tests for what changed"
   workspace/scripts/test-affected.sh muzmesh/main || die "a new test failure; nothing shipped"
   git push -q muzmesh HEAD:refs/heads/main || die "push failed"
   MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
