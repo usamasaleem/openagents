@@ -53,7 +53,16 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     large: "请选择小于 500 KB 的可读补丁。",
     close: "清除",
   },
-  rail: { needsYou: "待你处理", working: "工作中", waiting: "待你处理", sectionSummary: "{working} 个工作中",  today: "今天", floor: "工作台", spaces: "空间", library: "资料库", newTask: "给团队布置任务", more: "更多", agents: "智能体 {online}/{total}", newSection: "新建部门", sectionName: "部门名称，例如 运营", moveTo: "移动到", unsorted: "未分部门", agentSettings: "智能体设置", agentMenu: "{name} 的选项", moreIn: '{group} 中的更多', company: '公司', team: '团队', playbook: '手册', departments: '部门', deptEmpty: '还没有智能体。在智能体上使用“移动到”。', needsYouCount: '{count} 项需要你', dept: { sales: '销售', marketing: '市场', design: '设计', dev: '开发' } },
+  bots: {
+    titleSetup: '你的团队。', titlePayoff: '谁在做什么，一目了然。',
+    count: { one: '{count} 个机器人', other: '{count} 个机器人' }, summary: '{working} 个工作中 · {waiting} 个待确认',
+    all: '全部', add: '添加机器人', chat: '对话', review: '查看', changeIcon: '更换图标',
+    noJob: '还没有职责说明。可在设置中添加。',
+    none: '还没有机器人。添加一个来组建团队。',
+    emptyDept: '{name}还没有机器人', addTo: '添加到{name}', fromUnsorted: '{count} 个未分部门', addHint: '然后对它使用“移动到”',
+    state: { working: '工作中', needsYes: '待确认', ready: '就绪', checking: '连接中', offline: '离线' },
+  },
+  rail: { needsYou: "待你处理", working: "工作中", waiting: "待你处理", sectionSummary: "{working} 个工作中",  today: "今天", floor: "工作台", spaces: "空间", library: "资料库", newTask: "给团队布置任务", more: "更多", agents: "智能体 {online}/{total}", newSection: "新建部门", sectionName: "部门名称，例如 运营", moveTo: "移动到", unsorted: "未分部门", agentSettings: "智能体设置", agentMenu: "{name} 的选项", moreIn: '{group} 中的更多', company: '公司', team: '团队', playbook: '手册', departments: '部门', deptEmpty: '还没有机器人。', needsYouCount: '{count} 项需要你', toggleDept: '显示或隐藏{name}', dept: { sales: '销售', marketing: '市场', design: '设计', dev: '开发' } },
   palette: { actions: "操作", newThread: "新建会话", home: "打开主页" },
   bestAvailable: {
     best: "最佳",

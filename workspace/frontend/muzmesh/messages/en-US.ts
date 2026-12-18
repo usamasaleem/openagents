@@ -55,7 +55,16 @@ export const muzmeshMessagesEnUS = {
     large: "Choose a readable patch under 500 KB.",
     close: "Clear",
   },
-  rail: { needsYou: 'Needs you', working: 'Working', waiting: 'Needs you', sectionSummary: '{working} working',  today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'Brief the team', more: 'More', agents: 'Agents {online}/{total}', newSection: 'New department', sectionName: 'Department name, e.g. Operations', moveTo: 'Move to', unsorted: 'Not in a department', agentSettings: 'Agent settings', agentMenu: 'Options for {name}', moreIn: 'More in {group}', company: 'Company', team: 'Team', playbook: 'Playbook', departments: 'Departments', deptEmpty: 'No agents yet. Use Move to on an agent.', needsYouCount: '{count} need you', dept: { sales: 'Sales', marketing: 'Marketing', design: 'Design', dev: 'Development' } },
+  bots: {
+    titleSetup: 'Your team.', titlePayoff: 'Who is on what, right now.',
+    count: { one: '{count} bot', other: '{count} bots' }, summary: '{working} working · {waiting} need a yes',
+    all: 'All', add: 'Add a bot', chat: 'Chat', review: 'Review', changeIcon: 'Change icon',
+    noJob: 'No job description yet. Add one in its settings.',
+    none: 'No bots yet. Add a bot to start your team.',
+    emptyDept: 'No bots in {name} yet', addTo: 'Add to {name}', fromUnsorted: '{count} not in a department', addHint: 'Then use Move to on it',
+    state: { working: 'Working', needsYes: 'Needs a yes', ready: 'Ready', checking: 'Checking in', offline: 'Offline' },
+  },
+  rail: { needsYou: 'Needs you', working: 'Working', waiting: 'Needs you', sectionSummary: '{working} working',  today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'Brief the team', more: 'More', agents: 'Agents {online}/{total}', newSection: 'New department', sectionName: 'Department name, e.g. Operations', moveTo: 'Move to', unsorted: 'Not in a department', agentSettings: 'Agent settings', agentMenu: 'Options for {name}', moreIn: 'More in {group}', company: 'Company', team: 'Team', playbook: 'Playbook', departments: 'Departments', deptEmpty: 'No bots yet.', needsYouCount: '{count} need you', toggleDept: 'Show or hide {name}', dept: { sales: 'Sales', marketing: 'Marketing', design: 'Design', dev: 'Development' } },
   palette: { actions: "Actions", newThread: "New thread", home: "Open Home" },
   bestAvailable: {
     best: "Best",
