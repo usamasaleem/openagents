@@ -10,8 +10,8 @@
  * everything (role, ownership, the agent's list, destructive confirm); this file
  * only shows what the server will accept.
  *
- * With several agents and no `@agent`, the menu first asks which one. `$` lists
- * a Codex agent's skills; the draft is then sent as a normal message, which is
+ * With several agents and no `@agent`, commands show at once for the agent that
+ * answered last, with a tab for each of the others. `$` lists a Codex agent's skills; the draft is then sent as a normal message, which is
  * how Codex reads `$skill`.
  */
 import * as React from 'react';
@@ -34,6 +34,8 @@ const catalogCache = new Map<string, { at: number; catalog: CommandCatalog }>();
 interface Options {
   channel: string | null;
   agents: WorkspaceAgent[];
+  /** The agent that answered last in this thread. */
+  replyAgent?: string;
   message: string;
   setMessage: (text: string) => void;
   /** Clears the draft after a command was accepted. */
@@ -57,14 +59,17 @@ export function resolveTarget(agents: WorkspaceAgent[], mentioned: string | null
   return real.length === 1 ? real[0] : null;
 }
 
-export function useSlashCommands({ channel, agents, message, setMessage, clear, focus }: Options) {
+export function useSlashCommands({ channel, agents, replyAgent, message, setMessage, clear, focus }: Options) {
   const t = useT();
   const parsed = React.useMemo(() => parseSlash(message), [message]);
   const skill = !!parsed?.skill;
-  const codex = pickerAgents(agents, true);
+  const choices = pickerAgents(agents, skill);
+  const [tab, setTab] = React.useState<{ channel: string | null; agent: string } | null>(null);
+  const named = (name?: string) => choices.find((a) => a.agentName === name);
   const target = !parsed ? null
-    : skill && !parsed.agent ? (codex.length === 1 ? codex[0] : null)
-    : resolveTarget(agents, parsed.agent);
+    : parsed.agent ? resolveTarget(agents, parsed.agent)
+    : named(tab?.channel === channel ? tab?.agent : undefined) ?? named(replyAgent) ?? choices[0]
+      ?? (skill ? null : resolveTarget(agents, null));
   const targetName = target?.agentName ?? null;
   const [catalog, setCatalog] = React.useState<CommandCatalog | null>(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
@@ -78,7 +83,7 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
     if (!parsed || !targetName || !channel) { setCatalog(null); return; }
     const key = `${channel}:${targetName}`;
     const hit = catalogCache.get(key);
-    if (hit) setCatalog(hit.catalog);
+    setCatalog(hit?.catalog ?? null); // never show one agent's commands under another's name
     if (hit && Date.now() - hit.at < CATALOG_TTL_MS) return;
     let live = true;
     setLoadFailed(false);
@@ -104,27 +109,19 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
   const supported = React.useMemo(
     () => (catalog?.commands ?? []).filter((c) => c.supported !== false), [catalog]);
   const typingName = !!parsed && parsed.args === null;
-  const choices = typingName && !target && !parsed!.agent ? pickerAgents(agents, skill) : [];
-  const picking = choices.length > 1;
-  const matches: CommandSpec[] = picking
-    ? choices.map((a) => ({ name: a.agentName, description: a.agentType, destructive: false }))
-    : typingName && target
-      ? filterCommands(skill ? supported.filter((c) => c.source === 'skill') : supported, parsed!.name)
-      : [];
+  const matches = typingName && target
+    ? filterCommands(skill ? supported.filter((c) => c.source === 'skill') : supported, parsed!.name)
+    : [];
+  const tabs = parsed && !parsed.agent && choices.length > 1 ? choices.map((a) => a.agentName) : [];
   // `$` stays quiet unless there is a skill to offer, so ordinary text is never interrupted.
-  const menuOpen = !!parsed && !dismissed && typingName
-    && (picking || (!!target && (matches.length > 0 || (!skill && (!catalog || !catalog.canRun || loadFailed)))));
+  const menuOpen = !!parsed && !dismissed && typingName && !!target
+    && (matches.length > 0 || (!skill && (!catalog || !catalog.canRun || loadFailed || tabs.length > 0)));
 
   const pick = (cmd: CommandSpec) => {
     const pre = parsed?.prefix ?? '';
     const sigil = skill ? '$' : '/';
-    if (picking) {
-      setMessage(`@${cmd.name} ${sigil}${parsed?.name ?? ''}`);
-      focus();
-      return;
-    }
-    // A skill travels as a normal message, so with several agents it has to name its own.
-    const mention = skill && !pre && target && pickerAgents(agents, false).length > 1 ? `@${target.agentName} ` : pre;
+    // With several agents the draft names the one whose command this is.
+    const mention = !pre && target && pickerAgents(agents, false).length > 1 ? `@${target.agentName} ` : pre;
     setMessage(`${mention}${sigil}${cmd.name} `);
     setDismissed(true);
     focus();
@@ -174,7 +171,7 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
   const trySubmit = (text: string): boolean => {
     const p = parseSlash(text);
     if (!p || !p.name || p.skill) return false;
-    const agent = resolveTarget(agents, p.agent);
+    const agent = target;
     if (!agent || !catalog || !catalog.canRun) return false;
     const spec = findCommand(supported, p.name);
     if (!spec) return false;
@@ -203,10 +200,12 @@ export function useSlashCommands({ channel, agents, message, setMessage, clear, 
 
   const overlay = (
     <>
-      {menuOpen && (
+      {menuOpen && target && (
         <SlashMenu
-          agent={picking ? null : target!.agentName}
-          sigil={picking ? '@' : skill ? '$' : '/'}
+          agent={target.agentName}
+          agents={tabs}
+          onAgent={(agent) => setTab({ channel, agent })}
+          sigil={skill ? '$' : '/'}
           catalog={catalog}
           loadFailed={loadFailed}
           matches={matches}

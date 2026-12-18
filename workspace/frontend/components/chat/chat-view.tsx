@@ -259,6 +259,7 @@ export function ChatView() {
             )}
             {replyTarget && <ReplyCitation citation={citationFor(replyTarget)} onCancel={() => setReplyTargets(previous => ({ ...previous, [currentSessionId]: undefined }))} />}
             <ChatInput conversationId={currentSessionId}
+              replyAgent={displayMessages.findLast((m) => m.senderType === 'agent')?.senderName}
               onSend={handleSend}
               agents={agents}
               knowledge={knowledge}

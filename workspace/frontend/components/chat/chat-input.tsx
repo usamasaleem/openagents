@@ -40,9 +40,11 @@ interface ChatInputProps {
   onCreateRoutine?: () => void;
   /** v1.1 M5 — one-line note above the input (e.g. "you're adding information"). */
   hint?: string | null;
+  /** The agent that answered last: whose slash commands `/` shows first. */
+  replyAgent?: string;
 }
 
-export function ChatInput({ conversationId, onSend, disabled, className, agents = [], knowledge = [], draft, onDraftChange, onFocusChange, focusKey, onCreateRoutine, hint }: ChatInputProps) {
+export function ChatInput({ conversationId, onSend, disabled, className, agents = [], knowledge = [], draft, onDraftChange, onFocusChange, focusKey, onCreateRoutine, hint, replyAgent }: ChatInputProps) {
   const t = useT();
   const [message, setMessage] = React.useState(draft ?? '');
   const [showMentions, setShowMentions] = React.useState(false);
@@ -59,7 +61,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const mentions = useComposerMentions({ conversationId, agents, knowledge, mentionFilter, showMentions });
   const { mentionPeople, mentionItems } = mentions;
   const displayMessage = humanMentionDisplay(message, mentionPeople).text;
-  const slash = useSlashCommands({ channel: conversationId, agents, message, setMessage: (m) => { setMessage(m); onDraftChange?.(m); }, clear: () => { setMessage(''); onDraftChange?.(''); }, focus: () => textareaRef.current?.focus() }); // Muzmesh
+  const slash = useSlashCommands({ channel: conversationId, agents, replyAgent, message, setMessage: (m) => { setMessage(m); onDraftChange?.(m); }, clear: () => { setMessage(''); onDraftChange?.(''); }, focus: () => textareaRef.current?.focus() }); // Muzmesh
 
   // Auto-size the textarea to its content (capped), toggling a scrollbar past
   // the cap. Centralized here so every path that changes `message` — typing,

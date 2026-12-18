@@ -21,20 +21,24 @@ Element.prototype.scrollIntoView = () => {};
 
 const agents = [{ agentName: 'claude', agentType: 'claude' }, { agentName: 'codex', agentType: 'codex' }] as WorkspaceAgent[];
 
-async function mount(initial: string) {
+async function mount(initial: string, replyAgent?: string) {
   const host = document.body.appendChild(document.createElement('div'));
   let draft = initial;
   let slash!: ReturnType<typeof useSlashCommands>;
   function Probe() {
     const [message, set] = useState(initial);
     draft = message;
-    slash = useSlashCommands({ channel: 'c', agents, message, setMessage: set, clear: () => set(''), focus: () => {} });
+    slash = useSlashCommands({ channel: 'c', agents, replyAgent, message, setMessage: set, clear: () => set(''), focus: () => {} });
     return slash.overlay;
   }
   await act(async () => { createRoot(host).render(createElement(Probe)); });
   return {
     draft: () => draft,
     slash: () => slash,
+    tab: async (name: string) => act(async () => {
+      [...host.querySelectorAll('[role="tab"]')].find((b) => b.textContent === name)!
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    }),
     options: () => [...host.querySelectorAll('[role="option"]')].map((o) => o.textContent),
     choose: async (i: number) => act(async () => {
       host.querySelectorAll('[role="option"]')[i].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
@@ -43,12 +47,18 @@ async function mount(initial: string) {
 }
 
 describe('command menu', () => {
-  it('asks which agent when a thread has several, then lists its commands', async () => {
-    const m = await mount('/');
-    expect(m.options()).toEqual(['@claudeclaude', '@codexcodex']);
-    await m.choose(1);
-    expect(m.draft()).toBe('@codex /');
+  it('lists commands at once when a thread has several agents, and names the agent on pick', async () => {
+    const m = await mount('/', 'codex');
     expect(m.options()).toEqual(['/status', '/deploy']);
+    await m.choose(0);
+    expect(m.draft()).toBe('@codex /status ');
+  });
+
+  it('switches agent with the tabs', async () => {
+    const m = await mount('/');
+    await m.tab('codex');
+    await m.choose(1);
+    expect(m.draft()).toBe('@codex /deploy ');
   });
 
   it('lists Codex skills for $ and leaves the draft to be sent as a message', async () => {
