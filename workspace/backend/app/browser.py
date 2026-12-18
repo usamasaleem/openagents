@@ -17,6 +17,7 @@ import httpx
 
 from app.browser_creds import redact
 from app.browser_egress import DENY_MARKER_HEADER, EgressPolicyProxy
+from app.muzmesh import browser_profiles
 from app.net_security import UnsafeURLError, validate_public_url
 
 logger = logging.getLogger(__name__)
@@ -55,6 +56,8 @@ BROWSER_SANDBOX = os.environ.get("BROWSER_SANDBOX", "").lower() in ("1", "true",
 # The only non-http(s) URL a tab may hold: the blank page a tab is opened on
 # before anywhere real is navigated to.
 BLANK_PAGE = "about:blank"
+
+PROFILE_SAVE_SECONDS = 20
 
 
 async def guard_browser_url(url: Optional[str]) -> str:
@@ -119,6 +122,9 @@ class BrowserManager:
         self._live_urls: dict = {}       # tab_id -> Browser Fabric share URL
         self._tab_keys: dict = {}        # tab_id -> per-workspace BF API key
         self._egress_proxy = None        # EgressPolicyProxy (local mode only)
+        self._profiles: dict = {}        # tab_id -> saved browser id (local mode)
+        self._restore_lock = asyncio.Lock()
+        self._autosave_task = None
 
     @classmethod
     def get(cls) -> "BrowserManager":
@@ -329,8 +335,10 @@ class BrowserManager:
             # Local mode
             async with self._global_lock:
                 await self._ensure_local_browser()
-                page = await self._browser.new_page()
+                page = await self._new_local_page(bb_context_id)
                 self._pages[tab_id] = page
+                if browser_profiles.enabled() and browser_profiles.is_profile(bb_context_id):
+                    self._track_profile(tab_id, bb_context_id)
 
             warnings = []
             if url and url != "about:blank":
@@ -341,6 +349,63 @@ class BrowserManager:
 
             title = await page.title()
             return {"url": page.url, "title": title, "warnings": warnings}
+
+    # ------------------------------------------------------------------
+    # Saved browsers (local mode, see app/muzmesh/browser_profiles.py)
+    # ------------------------------------------------------------------
+
+    async def _new_local_page(self, profile_id: str = None):
+        if not (browser_profiles.enabled() and browser_profiles.is_profile(profile_id)):
+            return await self._browser.new_page()
+        state = browser_profiles.load(profile_id)
+        try:
+            context = await self._browser.new_context(storage_state=state)
+        except Exception as e:
+            logger.warning("Saved browser %s could not be loaded: %s", profile_id, type(e).__name__)
+            context = await self._browser.new_context()
+        return await context.new_page()
+
+    def _track_profile(self, tab_id: str, profile_id: str) -> None:
+        self._profiles[tab_id] = profile_id
+        if self._autosave_task is None or self._autosave_task.done():
+            self._autosave_task = asyncio.create_task(self._autosave())
+
+    async def _autosave(self):
+        while self._profiles:
+            await asyncio.sleep(PROFILE_SAVE_SECONDS)
+            for tab_id in list(self._profiles):
+                await self.save_profile(tab_id)
+
+    async def attach_profile(self, tab_id: str, profile_id: str) -> None:
+        """Start saving an already open tab's sign-ins."""
+        if tab_id in self._pages:
+            self._track_profile(tab_id, profile_id)
+            await self.save_profile(tab_id)
+
+    async def save_profile(self, tab_id: str) -> None:
+        profile_id = self._profiles.get(tab_id)
+        page = self._pages.get(tab_id)
+        if not profile_id or not page:
+            return
+        try:
+            state = await page.context.storage_state()
+            # Forgotten while we were reading it: do not write it back.
+            if self._profiles.get(tab_id) == profile_id:
+                browser_profiles.save(profile_id, state)
+        except Exception as e:
+            logger.warning("Saving browser %s failed: %s", profile_id, type(e).__name__)
+
+    def forget_profile(self, profile_id: str) -> None:
+        for tab_id, current in list(self._profiles.items()):
+            if current == profile_id:
+                del self._profiles[tab_id]
+        browser_profiles.delete(profile_id)
+
+    async def restore_local_tab(self, tab_id: str, url: str, profile_id: str) -> None:
+        """Reopen a saved browser's tab after a server restart."""
+        async with self._restore_lock:
+            if tab_id not in self._pages:
+                await self.open_tab(tab_id, url or BLANK_PAGE, bb_context_id=profile_id)
 
     async def navigate(self, tab_id: str, url: str) -> dict:
         """Navigate a tab to a URL. Returns {url, title}.
@@ -571,11 +636,13 @@ class BrowserManager:
                 return False, err
             return True, None
 
+        await self.save_profile(tab_id)
+        had_profile = self._profiles.pop(tab_id, None)
         page = self._pages.pop(tab_id, None)
         self._locks.pop(tab_id, None)
         if page:
             try:
-                await page.close()
+                await (page.context.close() if had_profile else page.close())
             except Exception:
                 pass
         return True, None
@@ -708,6 +775,9 @@ class BrowserManager:
         self._sessions.clear()
         self._live_urls.clear()
         self._tab_keys.clear()
+        if self._autosave_task:
+            self._autosave_task.cancel()
+            self._autosave_task = None
         for tab_id in list(self._pages.keys()):
             await self.close_tab(tab_id)
         if self._browser:

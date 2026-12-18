@@ -55,7 +55,7 @@ run_service() {
       load_env
       for _ in $(seq 1 60); do "$PGB/pg_isready" -q -h 127.0.0.1 -p $PG_PORT && break; sleep 1; done
       cd "$ST/current/backend" || die "no current release"
-      exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port $BACK_PORT --workers "${WEB_CONCURRENCY:-2}" --no-access-log ;;
+      exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port $BACK_PORT --workers "${WEB_CONCURRENCY:-1}" --no-access-log ;;
     frontend)
       load_env
       cd "$ST/current/frontend" || die "no current release"
@@ -155,7 +155,7 @@ FILE_STORAGE_PATH=$ST/data/files
 BACKGROUND_JOBS_ENABLED=true
 ANALYTICS_ENABLED=false
 CAMPAIGN_ENABLED=false
-WEB_CONCURRENCY=2
+WEB_CONCURRENCY=1
 DB_POOL_SIZE=10
 DB_MAX_OVERFLOW=5
 THREADPOOL_TOKENS=15

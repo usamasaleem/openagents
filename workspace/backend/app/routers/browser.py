@@ -37,6 +37,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import cache
 from app.browser import BLANK_PAGE, BROWSERFABRIC_API_KEY, BrowserManager, BrowserReactivationError
+from app.muzmesh import browser_profiles
 from app.browser_maintenance import BROWSER_TAB_IDLE_MINUTES
 from app.services.browser_frame import standard_browser_frame
 from app.browser_creds import (
@@ -621,6 +622,19 @@ def _release_db(db: Session) -> None:
     db.commit()
 
 
+async def _restore_local_tab(manager, tab: BrowserTab, db: Session) -> None:
+    """Reopen a saved local browser whose page was lost in a server restart."""
+    if not browser_profiles.enabled() or db is None or tab.session_id or not tab.context_id:
+        return
+    context = db.get(BrowserContext, tab.context_id)
+    if not context or context.status != "active" or not browser_profiles.is_profile(context.bb_context_id):
+        return
+    try:
+        await manager.restore_local_tab(tab.id, tab.url, context.bb_context_id)
+    except Exception as e:
+        logger.warning("Could not restore browser tab %s: %s", tab.id, type(e).__name__)
+
+
 async def _ensure_connected(tab: BrowserTab, db: Session = None, workspace: Workspace = None) -> None:
     """Adopt the authoritative session, without ever replacing an editor.
 
@@ -635,6 +649,7 @@ async def _ensure_connected(tab: BrowserTab, db: Session = None, workspace: Work
     key = resolve_tab_key(tab, workspace) if tab.session_id else None
     if tab.session_id:
         await manager.reconnect(tab.id, tab.session_id, api_key=key)
+    await _restore_local_tab(manager, tab, db)
     try:
         probe = await manager.probe_session(tab.id, api_key=key)
     except Exception:
@@ -742,21 +757,53 @@ async def open_tab(
     # Resolve persistent context if requested
     bb_context_id = None
     context_record = None
-    if body.context_id:
+    context_id = body.context_id
+    own_browser = None  # name for an agent's own saved browser, if to be made
+    in_use_warning = None
+    agent = browser_profiles.agent_of(body.source)
+    if agent and not context_id and browser_profiles.enabled() \
+            and not BrowserManager.get().is_cloud_for(_stored_bf_key(workspace)):
+        own_browser = f"{agent}'s browser"
+        owned = db.execute(
+            select(BrowserContext)
+            .where(BrowserContext.workspace_id == str(workspace.id))
+            .where(BrowserContext.created_by == body.source)
+            .where(BrowserContext.status == "active")
+            .order_by(BrowserContext.created_at)
+        ).scalars().all()
+        owned = next((c for c in owned if browser_profiles.is_profile(c.bb_context_id)), None)
+        if owned:
+            own_browser = None
+            busy = db.execute(
+                select(BrowserTab)
+                .where(BrowserTab.context_id == owned.id)
+                .where(BrowserTab.status == "active")
+            ).scalars().first()
+            if busy:
+                in_use_warning = (f"your saved browser is already open in tab {busy.id}; "
+                                  "use that tab to stay signed in")
+            else:
+                context_id = owned.id
+    if context_id:
         context_record = db.execute(
             select(BrowserContext)
-            .where(BrowserContext.id == body.context_id)
+            .where(BrowserContext.id == context_id)
             .where(BrowserContext.workspace_id == str(workspace.id))
             .where(BrowserContext.status == "active")
         ).scalar_one_or_none()
         if not context_record:
             return json_response(ResponseCode.NOT_FOUND, "Browser context not found")
+        if browser_profiles.is_profile(context_record.bb_context_id) \
+                and not browser_profiles.may_use(context_record, body.source):
+            return json_response(ResponseCode.BAD_REQUEST,
+                                 f"'{context_record.name}' belongs to another agent. "
+                                 "Open a tab without context_id to use your own browser.")
         bb_context_id = context_record.bb_context_id
 
         # Prevent duplicate tabs for the same persistent context
         existing_tab = db.execute(
             select(BrowserTab)
-            .where(BrowserTab.context_id == body.context_id)
+            .where(BrowserTab.context_id == context_id)
             .where(BrowserTab.workspace_id == str(workspace.id))
             .where(BrowserTab.status == "active")
         ).scalar_one_or_none()
@@ -771,7 +818,8 @@ async def open_tab(
 
     bf_key, bf_source = await _resolve_bf_key(workspace, db)
 
-    open_as_permanent = (manager.is_cloud_for(bf_key) or bool(body.persistent)) and not body.context_id
+    open_as_permanent = (manager.is_cloud_for(bf_key) or bool(body.persistent)
+                         or bool(own_browser and not in_use_warning)) and not context_id
 
     # No per-kind quota pre-check here: BrowserFabric enforces one limit on
     # concurrently AWAKE tabs, puts idle tabs to sleep itself to make room,
@@ -797,6 +845,8 @@ async def open_tab(
 
     session_id = result.get("session_id")
     warnings = result.get("warnings") or []
+    if in_use_warning:
+        warnings = [*warnings, in_use_warning]
     record = BrowserTab(
         id=tab_id,
         workspace_id=str(workspace.id),
@@ -804,7 +854,7 @@ async def open_tab(
         title=result.get("title"),
         created_by=body.source or "human:user",
         shared_with=[],
-        context_id=body.context_id,
+        context_id=context_id,
         session_id=session_id,
         live_url=result.get("live_url"),
         bf_key_source=bf_source if (bf_key and session_id) else None,
@@ -831,15 +881,19 @@ async def open_tab(
                 warnings.append("context_save_failed: retry saving this browser context")
         else:
             from urllib.parse import urlparse
+            profile_id = browser_profiles.new_id() if browser_profiles.enabled() else None
             new_context = BrowserContext(
                 workspace_id=str(workspace.id),
-                name=_unique_context_name(db, str(workspace.id), body.name or _default_context_name(record.url, record.title)),
+                bb_context_id=profile_id,
+                name=_unique_context_name(db, str(workspace.id), body.name or own_browser or _default_context_name(record.url, record.title)),
                 domain=urlparse(record.url or "").hostname,
                 created_by=body.source or "human:user", shared_with=[],
             )
             db.add(new_context)
             db.flush()
             record.context_id = new_context.id
+            if profile_id:
+                await manager.attach_profile(tab_id, profile_id)
         if warnings:
             record.last_error = "; ".join(warnings)
 
@@ -1026,6 +1080,7 @@ async def get_tab(
         # Polling must neither wake nor replace a saved browser. An inconclusive
         # provider response is not evidence that the user's session expired.
         manager = BrowserManager.get()
+        await _restore_local_tab(manager, tab, db)
         _release_db(db)
         try:
             key = resolve_tab_key(tab, workspace)
@@ -1919,6 +1974,9 @@ async def persist_tab(
         except Exception as e:
             logger.error("Failed to create persistent context: %s", e)
             return json_response(ResponseCode.INTERNAL_ERROR, "Failed to create persistent context")
+    elif browser_profiles.enabled():
+        bb_context_id = browser_profiles.new_id()
+        await manager.attach_profile(tab_id, bb_context_id)
 
     # Saving login state must not replace the live page. The context will be
     # restored on a future explicit reopen; unsaved editor state stays intact.
@@ -1990,7 +2048,9 @@ async def unpersist_tab(
 
     if ctx:
         # Delete BrowserBase context
-        if ctx.bb_context_id:
+        if browser_profiles.is_profile(ctx.bb_context_id):
+            BrowserManager.get().forget_profile(ctx.bb_context_id)
+        elif ctx.bb_context_id:
             manager = BrowserManager.get()
             manager.delete_bb_context(ctx.bb_context_id, api_key=_stored_bf_key(workspace))
         ctx.status = "deleted"
@@ -2064,7 +2124,9 @@ async def delete_context(
         return json_response(ResponseCode.UNAUTHORIZED, "Invalid workspace credentials")
 
     # Delete BrowserBase context
-    if ctx.bb_context_id:
+    if browser_profiles.is_profile(ctx.bb_context_id):
+        BrowserManager.get().forget_profile(ctx.bb_context_id)
+    elif ctx.bb_context_id:
         manager = BrowserManager.get()
         manager.delete_bb_context(ctx.bb_context_id, api_key=_stored_bf_key(workspace))
 
