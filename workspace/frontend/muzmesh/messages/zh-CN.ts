@@ -2,6 +2,14 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  teamwork: {
+    tasks: "任务",
+    here: "在线：{names}",
+    offline: "智能体离线",
+    expected: "预期结果：{text}",
+    mentionAgentsHint: "询问此会话中的所有智能体",
+    status: { open: "进行中", overdue: "已超时", done: "已完成", failed: "失败", cancelled: "已停止", blocked: "未启动" },
+  },
   development: {
     title: "开发",
     refresh: "刷新设备",

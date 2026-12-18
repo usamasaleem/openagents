@@ -1416,6 +1416,10 @@ async def _conversation_targets(event, channel, db, workspace, known_agents):
         return [lead] if lead and lead != sender else []
     if not (event.source or "").startswith("human:"):
         return None
+    from app.muzmesh.collab.team_wide import everyone  # Muzmesh: @agents
+    team = everyone(content, channel, known_agents)
+    if team is not None:
+        return team
     if lead:
         # Consecutive leading mentions address multiple agents in either mode.
         targets = []
@@ -2668,6 +2672,9 @@ async def _handle_message_posted(event: Event, ctx: PipelineContext) -> Optional
             targets = _fallback_targets(event, channel, mentions, online_names)
 
     targets = [name for name in targets if name not in protected]
+    if event.source.startswith("openagents:"):  # Muzmesh: agents can't wake each other without end.
+        from app.muzmesh.collab.guard import bound
+        targets = bound(db, workspace, channel, event, targets, _post_system_notice)
 
     # ALWAYS set target_agents, even when nobody should respond.
     #

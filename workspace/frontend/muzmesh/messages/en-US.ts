@@ -4,6 +4,14 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  teamwork: {
+    tasks: "Tasks",
+    here: "Online: {names}",
+    offline: "Agent offline",
+    expected: "Expected: {text}",
+    mentionAgentsHint: "Ask every agent in this thread",
+    status: { open: "In progress", overdue: "Overdue", done: "Done", failed: "Failed", cancelled: "Stopped", blocked: "Not started" },
+  },
   development: {
     title: "Development",
     refresh: "Refresh devices",

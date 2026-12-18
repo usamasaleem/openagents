@@ -53,6 +53,11 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/connect/node-agent-item.tsx` | action row `flex-wrap` and card `min-w-0` so a narrow card wraps instead of overflowing |
 | `frontend/components/agents/agent-usage-card.tsx` | quota block wrapped in `<ExtensionSlot name="agent-usage" fallback={...} />` |
 | `frontend/components/agents/service-directory.tsx` | `<ExtensionSlot name="agent-directory" />` |
+| `backend/app/mods/workspace_mod.py` (collaboration) | two hooks: `collab/guard.bound(...)` before `target_agents` is set on agent messages, and `collab/team_wide.everyone(...)` for `@agents` |
+| `frontend/components/chat/chat-view-header.tsx`, `agent-message-row.tsx` | `<ExtensionSlot name="thread-header" />` (online teammates, task tree) and `<ExtensionSlot name="handoff-status" />` |
+| `frontend/components/chat/handoff-card.tsx`, `frontend/lib/handoff.ts` | show the handoff's expected deliverable |
+| `frontend/components/chat/chat-input.tsx`, `use-composer-mentions.ts`, `composer-mention-menu.tsx` (collaboration) | `@agents` item in the picker |
+| connector `src/tools-v11/presence-handoff.js` | optional `expected_output` and `deadline_minutes` on `workspace_handoff` |
 | `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages; `<PaletteActions run={run} />` adds the Actions group (new thread, Home, theme) from `muzmesh/palette.tsx` |
 | `frontend/components/layout/use-desktop-workspace-state.ts` | saved `ext:` views restore on reload |
 | `frontend/components/layout/layout-context.tsx` (2nd hook) | `useEffect(() => setExtensionNavigator(openView))` so widgets can open views |

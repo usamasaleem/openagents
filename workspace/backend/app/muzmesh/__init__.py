@@ -24,6 +24,7 @@ ROUTERS: list[tuple[str, str]] = [
     ("execution", "app.muzmesh.execution.router:router"),
     ("team", "app.muzmesh.team.router:router"),
     ("business", "app.muzmesh.business.router:router"),
+    ("collab", "app.muzmesh.collab.router:router"),
 ]
 
 

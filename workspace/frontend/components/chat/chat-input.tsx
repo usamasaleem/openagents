@@ -150,6 +150,8 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const insertMentionItem = (item: MentionItem) => {
     if (item.type === 'all') {
       insertMention('all');
+    } else if (item.type === 'agents') {
+      insertMention('agents'); // Muzmesh
     } else if (item.type === 'agent') {
       const name = item.agent.agentName;
       if (mentions.addableAgents.has(name) && conversationId) {
@@ -237,6 +239,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
       {showMentions && mentionItems.length > 0 && (
         <ComposerMentionMenu
           offerAll={mentions.offerAll}
+          offerAgents={mentions.offerAgents}
           people={mentions.filteredPeople}
           agents={mentions.filteredAgents}
           addable={mentions.addableAgents}

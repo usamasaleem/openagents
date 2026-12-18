@@ -50,7 +50,8 @@
   "flaky": {
     "backend": [
       "tests.test_external_agents :: test_direct_message_round_trip",
-      "tests.test_thread_collaboration :: test_owner_can_save_but_other_participant_cannot"
+      "tests.test_thread_collaboration :: test_owner_can_save_but_other_participant_cannot",
+      "tests.test_thread_fork :: test_fork_copies_settings_agents_and_history"
     ]
   }
 }

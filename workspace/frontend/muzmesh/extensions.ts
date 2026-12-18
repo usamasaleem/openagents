@@ -7,6 +7,7 @@ import { aboutExtension } from './about/extension';
 import { reasoningEffortExtension } from './reasoning-effort/extension';
 import { usageExtension } from './usage/extension';
 import { executionExtension } from './execution/extension';
+import { collabExtension } from './collab/extension';
 
 /** Enabled Muzmesh extensions, in nav and settings order. */
 export const EXTENSIONS: MuzmeshExtension[] = [
@@ -18,4 +19,5 @@ export const EXTENSIONS: MuzmeshExtension[] = [
   businessExtension,
   developmentExtension,
   executionExtension,
+  collabExtension,
 ];

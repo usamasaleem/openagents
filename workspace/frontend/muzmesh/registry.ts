@@ -53,6 +53,10 @@ export interface SlotProps {
   'nav-rail-footer': { showLabels: boolean };
   /** Agent profile usage card; `fallback` is upstream's own content. */
   'agent-usage': { agent: string; fallback?: ReactNode };
+  /** Thread header actions (components/chat/chat-view-header.tsx). */
+  'thread-header': { channel: string; agents: number };
+  /** Under a handoff card (components/chat/agent-message-row.tsx). */
+  'handoff-status': { channel: string; messageId: string; to: string };
   /** Top of the agent directory (components/agents/service-directory.tsx). */
   'agent-directory': Record<string, never>;
 }

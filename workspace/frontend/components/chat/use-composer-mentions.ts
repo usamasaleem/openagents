@@ -15,6 +15,7 @@ import { bestFirst, isBestQuery, pickBest, useAgentHeadroom } from '@/muzmesh/us
 
 export type MentionItem =
   | { type: 'all' }
+  | { type: 'agents' } // Muzmesh: every agent in the thread
   | { type: 'agent'; agent: WorkspaceAgent }
   | { type: 'person'; person: MentionPerson }
   | { type: 'knowledge'; entry: KnowledgeEntry };
@@ -91,9 +92,11 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
   const filteredPeople = filterMentionPeople(threadPeople, mentionFilter, selfEmail);
 
   const offerAll = !!conversationId && !conversationId.startsWith('dm:') && 'all'.startsWith(filter);
+  const offerAgents = !!conversationId && !conversationId.startsWith('dm:') && participants.agents.length > 1 && 'agents'.startsWith(filter); // Muzmesh
 
   const mentionItems: MentionItem[] = [
     ...(offerAll ? [{ type: 'all' as const }] : []),
+    ...(offerAgents ? [{ type: 'agents' as const }] : []),
     ...filteredPeople.map((person): MentionItem => ({ type: 'person', person })),
     ...filteredAgents.map((agent): MentionItem => ({ type: 'agent', agent })),
     ...filteredKnowledge.map((entry): MentionItem => ({ type: 'knowledge', entry })),
@@ -107,6 +110,7 @@ export function useComposerMentions({ conversationId, agents, knowledge, mention
     sessions,
     availabilityOf,
     offerAll,
+    offerAgents,
     filteredPeople,
     filteredAgents,
     addableAgents,
