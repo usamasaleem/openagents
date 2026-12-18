@@ -181,6 +181,10 @@ export const muzmeshMessagesEnUS = {
   },
   usage: {
     title: "AI Usage",
+    showCard: "Show AI Usage",
+    collapseCard: "Collapse",
+    expandCard: "Expand",
+    hideCard: "Hide",
     subtitle: "Subscription quota, active models, context and recorded spend across every connected provider account.",
     refresh: "Refresh",
     refreshed: "Refreshed {server} server key(s); requested sync from {devices} device(s).",

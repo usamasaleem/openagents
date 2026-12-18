@@ -179,6 +179,10 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
   },
   usage: {
     title: "AI 用量",
+    showCard: "显示 AI 用量",
+    collapseCard: "收起",
+    expandCard: "展开",
+    hideCard: "隐藏",
     subtitle: "查看所有已连接服务商账号的订阅额度、当前模型、上下文与已记录花费。",
     refresh: "刷新",
     refreshed: "已刷新 {server} 个服务端密钥，并向 {devices} 台设备请求同步。",

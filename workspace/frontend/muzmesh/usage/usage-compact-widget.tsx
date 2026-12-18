@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, Cpu, Gauge } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Cpu, EyeOff, Gauge } from 'lucide-react';
 import { openExtensionView } from '../navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n';
 import { useWorkspace } from '@/lib/workspace-context';
 import { agentLabel } from '@/lib/helpers';
 import { useUsageWidget } from './store';
-import { shownPercent, useQuotaMode } from './mode';
+import { shownPercent, useCardState, useQuotaMode } from './mode';
 import { ArrowUpDown } from 'lucide-react';
 import type { UsageCompactAccount, UsageWidget } from './types';
 import { countdownTo, formatPercent, formatTokens, formatUsd, providerShort } from './format';
@@ -62,6 +62,7 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
   const { widget, loading } = useUsageWidget(agent || null);
   const [sheetAccount, setSheetAccount] = useState<string | null>(null);
   const [mode, toggleMode] = useQuotaMode();
+  const [card, setCard] = useCardState();
 
   const goDashboard = () => { openExtensionView('usage'); };
   const sheet = (
@@ -143,6 +144,17 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
         </div>
       );
     }
+    if (card === 'hidden') {
+      return (
+        <div className={className}>
+          <button type="button" onClick={() => setCard('open')} className="flex w-full items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Gauge className="size-3.5 shrink-0" /><span className="truncate">{t('usage.showCard')}</span>
+            {widget.attentionCount > 0 && <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />}
+          </button>
+        </div>
+      );
+    }
+    const collapsed = card === 'collapsed';
     return (
       <div className={className}>
         <div className="rounded-lg border bg-card p-2">
@@ -151,15 +163,18 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
               <Gauge className="size-3.5 shrink-0" /><span className="truncate">{t('usage.title')}</span>
             </button>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={toggleMode} className="inline-flex items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground" title={t('usage.toggleMode')}>
+              {!collapsed && <button type="button" onClick={toggleMode} className="inline-flex items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground" title={t('usage.toggleMode')}>
                 {mode === 'left' ? t('usage.modeLeft') : t('usage.modeUsed')}<ArrowUpDown className="size-2.5" />
+              </button>}
+              <button type="button" onClick={() => setCard(collapsed ? 'open' : 'collapsed')} className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-expanded={!collapsed} aria-label={collapsed ? t('usage.expandCard') : t('usage.collapseCard')} title={collapsed ? t('usage.expandCard') : t('usage.collapseCard')}>
+                {collapsed ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
               </button>
-              <button type="button" onClick={goDashboard} className="text-muted-foreground hover:text-foreground" aria-label={t('usage.openDashboard')} title={t('usage.openDashboard')}>
-                <ChevronRight className="size-3.5" />
+              <button type="button" onClick={() => setCard('hidden')} className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={t('usage.hideCard')} title={t('usage.hideCard')}>
+                <EyeOff className="size-3.5" />
               </button>
             </div>
           </div>
-          <div className="mt-1.5 space-y-1.5">
+          {!collapsed && <div className="mt-1.5 space-y-1.5">
             {accounts.slice(0, 3).map((account) => {
               const { five, week } = limitWindows(account);
               const rows = [{ label: t('usage.limit5hShort'), key: 'five_hour', win: five }, { label: t('usage.limitWeekShort'), key: 'seven_day', win: week }];
@@ -187,7 +202,7 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
               );
             })}
             {accounts.length === 0 && activity && <div className="truncate text-[10px] text-muted-foreground">{activity}</div>}
-          </div>
+          </div>}
           {widget.attentionCount > 0 && (
             <div className="mt-1.5 flex items-center gap-1 text-[10px] text-warning">
               <span>{t('usage.needsAttentionCount', { count: widget.attentionCount })}</span>

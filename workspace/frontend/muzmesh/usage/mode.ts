@@ -31,3 +31,31 @@ export function shownPercent(used: number, mode: QuotaMode): number {
   const u = Math.max(0, Math.min(100, used));
   return mode === 'left' ? 100 - u : u;
 }
+
+/** How much of the sidebar card to show, remembered in the browser. */
+export type CardState = 'open' | 'collapsed' | 'hidden';
+const CARD_KEY = 'muzmesh.usage.card';
+const cardListeners = new Set<() => void>();
+let card: CardState | null = null;
+
+function readCard(): CardState {
+  try {
+    const v = window.localStorage.getItem(CARD_KEY);
+    return v === 'collapsed' || v === 'hidden' ? v : 'open';
+  } catch { return 'open'; }
+}
+
+function setCardState(next: CardState) {
+  card = next;
+  try { window.localStorage.setItem(CARD_KEY, next); } catch { /* private mode */ }
+  cardListeners.forEach((l) => l());
+}
+
+export function useCardState(): [CardState, (next: CardState) => void] {
+  const state = useSyncExternalStore(
+    (l) => { cardListeners.add(l); return () => { cardListeners.delete(l); }; },
+    () => (card ??= readCard()),
+    () => 'open' as CardState,
+  );
+  return [state, setCardState];
+}
