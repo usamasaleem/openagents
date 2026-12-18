@@ -33,7 +33,7 @@ const { pendingImport } = require('../session-imports');
 const liveUsage = require('../muzmesh/usage/live');
 
 const IS_WINDOWS = process.platform === 'win32';
-const DAEMON_STOP_NOTICE = 'Task interrupted — daemon restarting. Send another message to continue.';
+const DAEMON_STOP_NOTICE = 'Paused for a restart — this task will continue automatically.';
 
 
 // A guest of a shared thread (OpenAgents Jam) may make this agent read its

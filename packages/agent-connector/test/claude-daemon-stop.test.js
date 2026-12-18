@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const ClaudeAdapter = require('../src/adapters/claude');
 const { pinnedFingerprint } = require('../src/adapters/decision-log');
 
-const INTERRUPTED = 'Task interrupted — daemon restarting. Send another message to continue.';
+const INTERRUPTED = 'Paused for a restart — this task will continue automatically.';
 
 function mkAdapter() {
   const adapter = new ClaudeAdapter({
