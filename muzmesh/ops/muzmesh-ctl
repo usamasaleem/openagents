@@ -493,6 +493,11 @@ cmd_update() {
     wait "$bpid" || { rm -rf "$rel"; die "backend dependencies failed"; }
     echo "$sha" > "$rel/.complete"
   fi
+  # `muzmesh ship` builds while its typecheck and tests run; nothing is swapped until they pass.
+  if [[ -n "${MUZMESH_GATE_PID:-}" ]]; then
+    say "[$((SECONDS - t0))s] == waiting for typecheck and tests"
+    wait "$MUZMESH_GATE_PID" || { grep -E "NEW FAILURE|error TS|FAILED" "$MUZMESH_GATE_LOG" | head -20; die "checks failed; nothing shipped (full output: $MUZMESH_GATE_LOG)"; }
+  fi
   # Code-only release (same migration files as the running one): the database is not touched, so no
   # pre-update backup or migration run is needed (daily backups continue). Otherwise back up first.
   local cur="$ST/releases/$(current)"
@@ -506,11 +511,25 @@ cmd_update() {
   local prev; prev="$(current)"
   ln -sfn "$rel" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
   sed -i '' '/^MUZMESH_BUILD=/d' "$ST/env"; echo "MUZMESH_BUILD=$sha" >> "$ST/env"
-  say "[$((SECONDS - t0))s] == restarting backend and frontend"
-  cmd_start "backend frontend proxy" >/dev/null; cmd_restart "backend frontend" >/dev/null
+  # Restart only the services whose code changed; an unchanged one keeps running from its release
+  # (recorded in run/release-<service> and kept when old releases are pruned).
+  local restart="" svc was
+  for svc in backend frontend; do
+    was="$(cat "$ST/run/release-$svc" 2>/dev/null || echo "$prev")"
+    if [[ -n "$was" && -d "$ST/releases/$was" ]] && git -C "$repo" diff --quiet "$was" "$sha" -- "workspace/$svc" 2>/dev/null; then continue; fi
+    restart="$restart $svc"
+  done
+  restart="${restart# }"
+  cmd_start "backend frontend proxy" >/dev/null
+  if [[ -n "$restart" ]]; then
+    say "[$((SECONDS - t0))s] == restarting $restart"
+    cmd_restart "$restart" >/dev/null
+    for svc in $restart; do echo "$sha" > "$ST/run/release-$svc"; done
+  else say "[$((SECONDS - t0))s] == no app code changed: nothing to restart"; fi
   if wait_healthy; then
     say "updated: $prev -> $sha in $((SECONDS - t0))s"
-    ls -1t "$ST/releases" | tail -n +4 | while read -r old; do [[ "$old" != "$sha" && "$old" != "$prev" ]] && rm -rf "$ST/releases/$old"; done
+    local keep; keep=" $sha $prev $(cat "$ST"/run/release-* 2>/dev/null | tr '\n' ' ')"
+    ls -1t "$ST/releases" | tail -n +4 | while read -r old; do [[ "$keep" == *" $old "* ]] || rm -rf "$ST/releases/$old"; done
     # Drop shared backend environments no remaining release points at.
     for v in "$ST"/venvs/*; do [[ -d "$v" ]] || continue; ls -l "$ST"/releases/*/backend/.venv 2>/dev/null | grep -q "$v" || rm -rf "$v"; done
   else
@@ -527,20 +546,22 @@ cmd_ship() {
   git fetch -q muzmesh || die "fetch failed"
   git rebase -q muzmesh/main || { git rebase --abort; die "your commits conflict with main; fix and retry"; }
   [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
-  if git diff --quiet muzmesh/main HEAD -- workspace/frontend; then say "[$((SECONDS - t0))s] == no frontend changes: no typecheck"
-  else say "[$((SECONDS - t0))s] == typecheck (incremental)"
-    ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || die "type errors; nothing shipped"; fi
-  say "[$((SECONDS - t0))s] == tests for what changed"
-  workspace/scripts/test-affected.sh muzmesh/main || die "a new test failure; nothing shipped"
-  git push -q muzmesh HEAD:refs/heads/main & local ppid=$!   # GitHub in parallel with the deploy
-  MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || { wait "$ppid"; die "deploy failed"; }
-  wait "$ppid" || say "WARNING: live, but the push to main failed; run: git push muzmesh HEAD:main"
+  local checks="$MM_HOME/run/ship-checks.log" fe=1
+  git diff --quiet muzmesh/main HEAD -- workspace/frontend && fe=
+  ( if [[ -n "$fe" ]]; then ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || { echo "FAILED: type errors"; exit 1; }; fi
+    workspace/scripts/test-affected.sh muzmesh/main || { echo "FAILED: new test failure"; exit 1; }
+  ) >"$checks" 2>&1 & local cpid=$!
+  say "[$((SECONDS - t0))s] == ${fe:+typecheck and }tests running alongside the build"
+  MUZMESH_GATE_PID=$cpid MUZMESH_GATE_LOG="$checks" MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
+  say "live in $((SECONDS - t0))s"
+  git push -q muzmesh HEAD:refs/heads/main || say "WARNING: live, but the push to main failed; run: git push muzmesh HEAD:main"
   say "shipped in $((SECONDS - t0))s"
 }
 cmd_rollback_to() {
   ln -sfn "$ST/releases/$1" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
   sed -i '' '/^MUZMESH_BUILD=/d' "$ST/env"; echo "MUZMESH_BUILD=$1" >> "$ST/env"
-  cmd_restart "backend frontend" >/dev/null; wait_healthy && say "rolled back to $1" || die "rollback target is unhealthy"
+  cmd_restart "backend frontend" >/dev/null; echo "$1" > "$ST/run/release-backend"; echo "$1" > "$ST/run/release-frontend"
+  wait_healthy && say "rolled back to $1" || die "rollback target is unhealthy"
 }
 cmd_rollback() {
   local cur; cur="$(current)"
