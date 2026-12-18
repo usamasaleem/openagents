@@ -602,7 +602,8 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
   },
   mzLessons: {
     title: '经验规则',
-    hint: '所有智能体都会遵守的简短规则。智能体和每日聊天回顾会提出建议，经你批准后才会生效。',
+    hint: '智能体学到的内容。它们会自动从聊天中学习，并与所有智能体共享。只有涉及密码、金钱、删除、发布或权限的内容需要你批准。',
+    fact: '项目信息',
     approve: '批准',
     reject: '拒绝',
     remove: '移除',

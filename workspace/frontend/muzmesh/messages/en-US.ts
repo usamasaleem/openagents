@@ -604,7 +604,8 @@ export const muzmeshMessagesEnUS = {
   },
   mzLessons: {
     title: 'Lessons',
-    hint: 'Short rules every agent follows. Agents and a daily review of your chats propose them; nothing applies until you approve it.',
+    hint: 'What your agents have learned. They learn from your chats on their own, and every agent gets it. Only items about passwords, money, deleting, publishing or permissions wait for you.',
+    fact: 'About your projects',
     approve: 'Approve',
     reject: 'Reject',
     remove: 'Remove',

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-Lessons: rules an agent or a person proposes and a person approves.
+Lessons: what agents learned (see store.py), and what a person adds or removes.
 
   GET    /v1/muzmesh/lessons?network=...                list (people: all; agents: approved only)
   POST   /v1/muzmesh/lessons?network=...                propose (becomes `pending`)
   POST   /v1/muzmesh/lessons/{id}/approve|reject        people only
   DELETE /v1/muzmesh/lessons/{id}?network=...           people only
 
-Agents authenticate with the workspace token and can only propose. Approving
-needs a signed-in person, so a lesson cannot be written into every agent's
-prompt without a human reading it.
+Agents authenticate with the workspace token and can only propose through this
+API. Approving here needs a signed-in person; a person's own lesson applies at
+once.
 """
 
 from typing import Optional
@@ -69,9 +69,10 @@ async def propose(body: ProposeRequest, network: str = Query(...), db: Session =
     workspace_id, error = _authorize(db, network, x_workspace_token, authorization)
     if error:
         return error
-    # Agents can say a lesson was learned from chats; only a person's lesson is "person".
-    source = "person" if not _people_only(authorization) else ("learned" if body.source == "learned" else "agent")
-    lesson, problem = store.propose(workspace_id, body.text, body.agent, source)
+    person = not _people_only(authorization)
+    lesson, problem = store.propose(workspace_id, body.text, body.agent, "person" if person else "agent")
+    if not problem and person and lesson["status"] != "approved":
+        lesson, problem = store.decide(workspace_id, lesson["id"], "approved")
     if problem:
         return json_response(ResponseCode.BAD_REQUEST, problem)
     return success_response({"lesson": lesson})

@@ -1,4 +1,4 @@
-"""Muzmesh lessons: agents propose, only people approve, agents see only approved."""
+"""Muzmesh lessons: agents' proposals wait, a person's apply at once, agents see only approved."""
 
 import pytest
 
@@ -37,6 +37,14 @@ def test_agent_proposals_wait_for_a_person(client, setup, monkeypatch):
     monkeypatch.setattr(lessons_router, "_verify_workspace_access", lambda *a, **k: True)
     assert client.post(_url(ws, f"/{lesson['id']}/approve"), headers=PERSON).json()["data"]["lesson"]["status"] == "approved"
     assert [i["text"] for i in client.get(_url(ws), headers=_agent(ws)).json()["data"]["lessons"]] == ["landbook means land-book.com"]
+
+
+def test_a_persons_own_lesson_applies_at_once(client, setup, monkeypatch):
+    ws, _, _ = setup
+    monkeypatch.setattr(lessons_router, "_verify_workspace_access", lambda *a, **k: True)
+    r = client.post(_url(ws), json={"text": "The studio site lives in web/"}, headers=PERSON)
+    lesson = r.json()["data"]["lesson"]
+    assert lesson["status"] == "approved" and lesson["source"] == "person"
 
 
 def test_scoped_deduped_and_refuses_secrets(client, setup):

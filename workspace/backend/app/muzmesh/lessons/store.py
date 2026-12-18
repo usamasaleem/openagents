@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Lessons: short rules a team approves for its agents ("landbook means
-land-book.com"). One JSON file per workspace in MUZMESH_LESSONS_DIR, so the
-connector on the same machine reads approved lessons without a database.
+Lessons: what a team's agents know ("landbook means land-book.com"). One JSON
+file per workspace in MUZMESH_LESSONS_DIR, shared with the connector on the same
+machine, so no database.
 
-A lesson is `pending` until a person approves it. Only `approved` lessons are
-ever shown to agents.
+Only `approved` lessons are shown to agents. The connector's chat review writes
+this file and approves safe items itself; risky ones, and anything proposed
+through the API by an agent, stay `pending` until a person decides.
 """
 
 import json
@@ -18,7 +19,7 @@ from typing import Optional
 
 MAX_TEXT = 400
 MAX_PENDING = 30
-MAX_APPROVED = 40
+MAX_APPROVED = 80  # the review keeps up to 55; the rest is for people
 STATUSES = ("pending", "approved", "rejected")
 _SECRET = re.compile(r"[A-Za-z0-9_\-]{28,}|\b(?:sk|pk|ghp|xox[a-z])[-_][A-Za-z0-9_\-]{10,}", re.I)
 _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")

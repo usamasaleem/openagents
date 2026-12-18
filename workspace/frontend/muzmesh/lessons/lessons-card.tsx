@@ -9,7 +9,7 @@ import { SettingsCard, SettingsRow } from '@/components/settings/settings-card';
 import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 
-type Lesson = { id: string; text: string; agent: string | null; status: 'pending' | 'approved' | 'rejected'; source: string };
+type Lesson = { id: string; text: string; agent: string | null; status: 'pending' | 'approved' | 'rejected'; source: string; kind?: 'rule' | 'fact' };
 
 const SOURCE = {
   agent: 'mzLessons.source.agent', learned: 'mzLessons.source.learned',
@@ -19,7 +19,7 @@ const SOURCE = {
 const path = (suffix = '') =>
   `/v1/muzmesh/lessons${suffix}?network=${encodeURIComponent(workspaceApi.currentWorkspaceId())}`;
 
-/** Muzmesh: rules the team approves for its agents. Agents and the daily review only propose. */
+/** Muzmesh: what the agents have learned. It applies on its own; only risky items wait here. */
 export function LessonsCard() {
   const { me } = useAdminSettings();
   const t = useT();
@@ -56,7 +56,7 @@ export function LessonsCard() {
   const approved = lessons.filter((l) => l.status === 'approved');
 
   const row = (lesson: Lesson, buttons: React.ReactNode) => (
-    <SettingsRow key={lesson.id} label={lesson.text} description={`${lesson.agent ?? t('mzLessons.everyone')} · ${t(SOURCE[lesson.source as keyof typeof SOURCE] ?? SOURCE.agent)}`}>
+    <SettingsRow key={lesson.id} label={lesson.text} description={`${lesson.kind === 'fact' ? `${t('mzLessons.fact')} · ` : ''}${lesson.agent ?? t('mzLessons.everyone')} · ${t(SOURCE[lesson.source as keyof typeof SOURCE] ?? SOURCE.agent)}`}>
       <div className="flex gap-2">{buttons}</div>
     </SettingsRow>
   );
@@ -68,7 +68,7 @@ export function LessonsCard() {
         <Button size="sm" variant="outline" onClick={() => act(`/${l.id}/reject`, { method: 'POST' })}>{t('mzLessons.reject')}</Button>
       </>))}
       {approved.map((l) => row(l,
-        <Button size="sm" variant="outline" onClick={() => act(`/${l.id}`, { method: 'DELETE' })}>{t('mzLessons.remove')}</Button>))}
+        <Button size="sm" variant="outline" onClick={() => act(`/${l.id}/reject`, { method: 'POST' })}>{t('mzLessons.remove')}</Button>))}
       <SettingsRow label={t('mzLessons.add')}>
         <form
           className="flex gap-2"
