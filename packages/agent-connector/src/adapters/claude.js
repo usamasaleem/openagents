@@ -1101,7 +1101,7 @@ class ClaudeAdapter extends BaseAdapter {
       // is local-only observational data (no prompts, no credentials) and is
       // uploaded asynchronously by the daemon's usage collector.
       try {
-        if (eventType === 'rate_limit_event') {
+        if (eventType === 'rate_limit_event' && !pp.fallbackAccount) {
           liveUsage.claudeRateLimitEvent(event);
         } else if (eventType === 'assistant') {
           liveUsage.claudeAssistantEvent(event, { channel: pp.msgChannel, agentName: this.agentName });
@@ -1994,5 +1994,7 @@ ClaudeAdapter.EMPTY_TURN = 'Claude ended this turn without a reply or an error m
 ClaudeAdapter.EMPTY_TURN_RESET = 'Claude again ended a turn without a reply or an error message, '
   + 'so this conversation\'s Claude session was reset. Please send the message again; '
   + 'the agent rebuilds context from the channel recap.';
+
+require('../muzmesh/account-fallback').installClaude(ClaudeAdapter);
 
 module.exports = ClaudeAdapter;

@@ -1833,4 +1833,6 @@ class CodexAdapter extends BaseAdapter {
 }
 
 CodexAdapter.guestModelArgs = guestModelArgs;
+require('../muzmesh/account-fallback').installCodex(CodexAdapter);
+
 module.exports = CodexAdapter;
