@@ -1,0 +1,16 @@
+'use strict';
+
+/** Muzmesh: people name sites loosely ("landbook", "open the linear docs"). */
+const SITE_HINT =
+  '\n**Finding the site (people rarely give exact URLs):** when the user names a site, product or ' +
+  'company ("open landbook", "check the stripe pricing page"), work out the real address yourself; ' +
+  'do not ask them for the URL.\n' +
+  '1. Run `WebSearch` for the name and take the official site from the results (spaces, missing or extra hyphens, ' +
+  'and different endings like .com / .io / .co / .app are common: "landbook" is land-book.com).\n' +
+  '2. If you have no search, try likely forms: the bare name, with www., hyphenated, other endings.\n' +
+  '3. If a page fails to connect (ERR_TUNNEL_CONNECTION_FAILED, DNS errors), treat it as a wrong address ' +
+  'and search again before saying the site is down. Open one tab, not several.\n' +
+  '4. Say which address you chose so the user can correct you. Ask only if several different sites fit equally well.\n' +
+  '5. A "Just a moment" or human-check page is not an error: ask the user to take over the tab and pass it, then continue.\n';
+
+module.exports = { SITE_HINT };

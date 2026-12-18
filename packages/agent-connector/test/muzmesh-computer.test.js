@@ -27,3 +27,10 @@ test('only the owning agent in that workspace is told about its computer', () =>
     else process.env.MUZMESH_COMPUTERS_DIR = before;
   }
 });
+
+test('browser agents are told to work out site addresses themselves', () => {
+  const prompt = buildClaudeSystemPrompt({ agentName: 'a', workspaceId: 'w', channelName: 'c', browserEnabled: true });
+  assert.match(prompt, /Finding the site/);
+  assert.match(prompt, /land-book\.com/);
+  assert.doesNotMatch(buildClaudeSystemPrompt({ agentName: 'a', workspaceId: 'w', channelName: 'c' }), /Finding the site/);
+});

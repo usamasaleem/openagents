@@ -14,6 +14,7 @@
 const crypto = require('crypto');
 const { renderPinnedDecisions } = require('./decision-log');
 const { computerNote } = require('../muzmesh/computer'); // Muzmesh
+const { SITE_HINT } = require('../muzmesh/browser-hints'); // Muzmesh
 
 /**
  * Strong directive forcing agents to use the workspace browser when the
@@ -71,7 +72,8 @@ function buildBrowserDirective(browserEnabled) {
     '"connect your browser", do NOT ask the user to connect anything — ' +
     'the local extension is irrelevant here. Immediately switch to the ' +
     'workspace browser tools above. The Browser Fabric session is already ' +
-    'running on the backend.\n'
+    'running on the backend.\n' +
+    SITE_HINT // Muzmesh
   );
 }
 
