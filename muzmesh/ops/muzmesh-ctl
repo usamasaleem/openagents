@@ -59,6 +59,7 @@ run_service() {
       load_env
       cd "$ST/current/frontend" || die "no current release"
       export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=$FRONT_PORT HOSTNAME=127.0.0.1
+      [[ -f server.js ]] && exec node server.js   # standalone release (PORT and HOSTNAME above)
       exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p $FRONT_PORT ;;
     proxy)
       exec /opt/homebrew/bin/caddy run --config "$MM_HOME/Caddyfile" --adapter caddyfile ;;
@@ -445,15 +446,25 @@ cmd_update() {
     rm -rf "$rel"; mkdir -p "$rel"
     git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
     ( cd "$rel/backend" && uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python -r requirements.txt ) || { rm -rf "$rel"; die "backend dependencies failed"; }
-    # Same lockfile as the running release: clone its node_modules and Next build cache (APFS copy-on-write,
-    # near-instant) instead of a clean install and a cold build.
-    local prevrel="$ST/releases/$(current)"
-    if [[ -n "$(current)" && -d "$prevrel/frontend/node_modules" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$rel/frontend/package-lock.json"; then
-      say "== reusing frontend packages and build cache from $(current)"
-      cp -cR "$prevrel/frontend/node_modules" "$rel/frontend/node_modules" || rm -rf "$rel/frontend/node_modules"
-      [[ -d "$prevrel/frontend/.next/cache" ]] && mkdir -p "$rel/frontend/.next" && cp -cR "$prevrel/frontend/.next/cache" "$rel/frontend/.next/cache"
+    # One persistent build folder: packages and the Next build cache stay put between releases, and
+    # packages are reinstalled only when the lockfile changes. The release keeps only Next's standalone
+    # server (about 75 MB instead of the 900 MB of node_modules).
+    local B="$ST/build/frontend"; mkdir -p "$B"
+    rsync -a --delete --exclude node_modules --exclude .next "$rel/frontend/" "$B/" || die "copy to build folder failed"
+    if ! cmp -s "$B/package-lock.json" "$B/.deps-lock"; then
+      local prevrel="$ST/releases/$(current)"
+      if [[ ! -d "$B/node_modules" && -d "$prevrel/frontend/node_modules/next" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$B/package-lock.json"; then
+        say "== seeding build packages from $(current)"; cp -cR "$prevrel/frontend/node_modules" "$B/node_modules"
+      else
+        say "== installing frontend packages (lockfile changed)"; ( cd "$B" && npm ci --no-audit --no-fund --silent ) || die "npm ci failed"
+      fi
+      cp "$B/package-lock.json" "$B/.deps-lock"
     fi
-    ( cd "$rel/frontend" && { [[ -d node_modules ]] || npm ci --no-audit --no-fund --silent; } && NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
+    ( cd "$B" && MUZMESH_BUILD_ROOT="$B" MUZMESH_TYPECHECKED="${MUZMESH_TYPECHECKED:-}" NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
+    [[ -f "$B/.next/standalone/server.js" ]] || { rm -rf "$rel"; die "standalone server missing from the build"; }
+    rm -rf "$rel/frontend" && mkdir -p "$rel/frontend/.next"
+    cp -cR "$B/.next/standalone/." "$rel/frontend/" && cp -cR "$B/.next/static" "$rel/frontend/.next/static" || { rm -rf "$rel"; die "packaging the release failed"; }
+    [[ -d "$B/public" ]] && cp -cR "$B/public" "$rel/frontend/public"
     echo "$sha" > "$rel/.complete"
   fi
   if [[ -n "$(current)" ]]; then say "== backup before migrating"; cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
@@ -481,10 +492,12 @@ cmd_ship() {
   git fetch -q muzmesh || die "fetch failed"
   git rebase -q muzmesh/main || { git rebase --abort; die "your commits conflict with main; fix and retry"; }
   [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
+  say "== typecheck (incremental)"
+  ( cd workspace/frontend && npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) || die "type errors; nothing shipped"
   say "== tests for what changed"
   workspace/scripts/test-affected.sh muzmesh/main || die "a new test failure; nothing shipped"
   git push -q muzmesh HEAD:refs/heads/main || die "push failed"
-  cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
+  MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
   say "shipped in $((SECONDS - t0))s"
 }
 cmd_rollback_to() {
