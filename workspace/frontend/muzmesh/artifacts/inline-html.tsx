@@ -10,7 +10,6 @@
  * over the running page, so the file card isn't repeated underneath.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Maximize2, MessageSquareReply, Minimize2, PanelRight, RotateCw, Sparkles } from 'lucide-react';
 import { buildRevisionPrompt } from '@/lib/brief';
 import { prefillComposer } from '@/components/chat/composer-prefill';
@@ -51,6 +50,7 @@ export function InlineHtml({ fileId, version, title, onOpen, revise, fallback = 
   const [height, setHeight] = useState(320);
   const [run, setRun] = useState(0);
   const [full, setFull] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,12 +77,19 @@ export function InlineHtml({ fileId, version, title, onOpen, revise, fallback = 
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
+  // Full screen uses the browser's Fullscreen API on the card itself. The card
+  // stays where it is in the page, so the iframe isn't reloaded (moving an
+  // iframe reloads it and loses what was typed), and the chat's own transforms
+  // and scroll clipping don't apply in the browser's top layer. Esc is native.
   useEffect(() => {
-    if (!full) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [full]);
+    const sync = () => setFull(document.fullscreenElement === cardRef.current && !!cardRef.current);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void cardRef.current?.requestFullscreen?.().catch(() => {});
+  };
 
   if (failed) return <>{fallback}</>;
 
@@ -98,7 +105,7 @@ export function InlineHtml({ fileId, version, title, onOpen, revise, fallback = 
       </span>
       {revise && <IconButton label={t('artifact.requestRevision')} onClick={() => prefillComposer(buildRevisionPrompt(revise.agentName ?? undefined, title))}><MessageSquareReply className="size-3.5" /></IconButton>}
       <IconButton label={t('inlineHtml.reload')} onClick={() => setRun(r => r + 1)}><RotateCw className="size-3.5" /></IconButton>
-      <IconButton label={full ? t('inlineHtml.close') : t('inlineHtml.expand')} onClick={() => setFull(f => !f)}>
+      <IconButton label={full ? t('inlineHtml.close') : t('inlineHtml.expand')} onClick={toggleFull}>
         {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
       </IconButton>
       <IconButton label={t('inlineHtml.open')} onClick={onOpen}><PanelRight className="size-3.5" /></IconButton>
@@ -111,25 +118,13 @@ export function InlineHtml({ fileId, version, title, onOpen, revise, fallback = 
         referrerPolicy="no-referrer" loading="lazy" style={full ? undefined : { height }}
         className={`block w-full rounded-[14px] bg-white shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04)] ${full ? 'h-full' : 'resize-y'}`} />;
 
-  const card = (
-    <div data-inline-html-card={fileId}
+  return (
+    <div ref={cardRef} data-inline-html-card={fileId}
       className={full
-        ? 'flex h-full w-full max-w-6xl flex-col rounded-[22px] border bg-muted/60 p-1.5 shadow-2xl'
+        ? 'flex h-full w-full flex-col bg-muted p-2'
         : 'w-full max-w-2xl rounded-[20px] border bg-muted/40 p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]'}>
       {header}
       <div className={full ? 'min-h-0 flex-1' : ''}>{body}</div>
     </div>
   );
-
-  if (full && typeof document !== 'undefined') {
-    return <>
-      <div className="h-12 w-full max-w-2xl" />
-      {createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm sm:p-8"
-          onClick={(e) => { if (e.target === e.currentTarget) setFull(false); }}>
-          {card}
-        </div>, document.body)}
-    </>;
-  }
-  return card;
 }
