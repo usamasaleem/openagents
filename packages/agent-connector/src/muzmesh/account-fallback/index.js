@@ -335,6 +335,21 @@ function recordAccount(adapter, account, provider = 'claude') {
   }
 }
 
+/** At start-up, before any reply: an agent with backups is on its own account until a limit moves it. */
+function announceAccount(adapter) {
+  const name = String(adapter.constructor && adapter.constructor.name || '').toLowerCase();
+  const provider = name.includes('claude') ? 'claude' : name.includes('codex') ? 'codex' : null;
+  if (!provider) return;
+  const accounts = accountsFor(provider, adapter.agentEnv || process.env);
+  if (!accounts.length) return;
+  const dir = process.env.MUZMESH_LESSONS_DIR || path.join(os.homedir(), 'MuzMesh', 'lessons');
+  try {
+    const known = JSON.parse(fs.readFileSync(path.join(dir, `accounts-${adapter.workspaceId}.json`), 'utf8')).agents || {};
+    if (known[adapter.agentName]) return;
+  } catch {}
+  recordAccount(adapter, accounts[0], provider);
+}
+
 /** The account a turn is running on, for the reply's badge. Empty unless fallback is set up. */
 function currentAccountLabel(adapter, channel) {
   const turn = adapter._accountTurns?.[channel]?.account;
@@ -344,5 +359,5 @@ function currentAccountLabel(adapter, channel) {
 }
 
 module.exports = {
-  currentAccountLabel, accountEmail,
+  currentAccountLabel, accountEmail, announceAccount,
   limitIsCovered, installClaude, installCodex, accountsFor, resetTime, _cooling: cooling };

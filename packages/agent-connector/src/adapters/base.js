@@ -566,6 +566,7 @@ class BaseAdapter {
       }
       // Slow path: only the message-poll loop waits for this.
       await this._skipExistingEvents();
+      try { require('../muzmesh/account-fallback').announceAccount(this); } catch {} // Muzmesh
       this._log('Starting poll loop...');
       await this._pollLoop();
     } finally {
