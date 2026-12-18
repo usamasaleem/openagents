@@ -58,6 +58,7 @@ export function ChatView() {
   const { agentProbes, dismissedProbes, dismissProbe, retesting, retestAgent } = useAgentProbes();
   const { openView, viewMode, openNewThread, selectedRoutineId, setSelectedRoutineId, isMobile } = useLayout();
   useRoutines();
+  const [browserDock, setBrowserDock] = useState(0); // Muzmesh: width taken by the docked browser
   const { openRoutineThread, editInThread } = useRoutineNavigation();
   const selectedRoutine = routines.find(r => r.id === selectedRoutineId && r.sourceChannelName === currentSessionId && r.status !== 'cancelled');
   const currentSessionIdRef = useSessionPrefetch(sessions, currentSessionId);
@@ -189,8 +190,8 @@ export function ChatView() {
       {needsConnection && !dmWithPerson && !hasYumi && <ConnectAgentNotice onConnect={() => openView('connect')} />}
 
       {/* Messages */}
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ThreadLiveBrowser key={`live-browser:${currentSessionId}`} messages={browserMessages} />
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden" style={{ paddingRight: browserDock || undefined }}>
+        <ThreadLiveBrowser key={`live-browser:${currentSessionId}`} messages={browserMessages} onDockWidth={setBrowserDock} />
         {showYumiGuide && <YumiGuide showSetup={!agents.some((agent) => !agent.builtin)} canStartThread={hasConnectedAgent}
           onSetupChoice={canCompose ? (method, label) => { void handleSend(label, [], [], [], { metadata: { yumi_setup: method } }); } : undefined} />}
         {loading ? (

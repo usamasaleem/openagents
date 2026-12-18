@@ -613,4 +613,9 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     failed: '操作失败，请重试。',
     source: { agent: '智能体提出', learned: '来自聊天回顾', person: '人工添加', audit: '来自审查' },
   },
+  mzBrowserWindow: {
+    dock: '停靠到侧边',
+    undock: '改为浮动窗口',
+    resize: '调整浏览器大小（方向键，双击复位）',
+  },
 };

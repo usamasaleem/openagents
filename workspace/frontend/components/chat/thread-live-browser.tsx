@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Globe, Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import { Globe, Maximize2, Minimize2, Minus, PanelRight, PanelRightClose, X } from 'lucide-react';
 import { BrowserThumbnail } from '@/components/artifacts/browser-thumbnail';
 import { BrowserArtifactPreview } from '@/components/artifacts/browser-artifact-preview';
 import { ForcedStreamQuality } from '@/lib/browser-stream-quality';
@@ -17,9 +17,10 @@ import type { WorkspaceMessage } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { WithTooltip } from '@/components/ui/with-tooltip';
 import { cn } from '@/lib/utils';
+import { useBrowserWindow } from '@/muzmesh/browser/use-browser-window'; // Muzmesh
 
 /** A browser stays over the conversation; opening it never narrows the thread. */
-export function ThreadLiveBrowser({ messages = [] }: { messages?: WorkspaceMessage[] }) {
+export function ThreadLiveBrowser({ messages = [], onDockWidth }: { messages?: WorkspaceMessage[]; onDockWidth?: (width: number) => void /* Muzmesh */ }) {
   const { browserTabs, currentSessionId, activeSessionIds, refreshBrowserTabs, workspace, currentUser } = useWorkspace();
   const { selectedBrowser, browserView, browserWatchOnly, setBrowserView } = useLayout();
   const t = useT();
@@ -96,15 +97,27 @@ export function ThreadLiveBrowser({ messages = [] }: { messages?: WorkspaceMessa
     return () => { document.removeEventListener('keydown', onKey); if (previous?.isConnected) previous.focus(); };
   }, [fullscreen]);
 
+  // Muzmesh: resize it, or dock it beside the conversation.
+  const frame = useBrowserWindow(panel, { shown: !!id && visible && !minimized && !fullscreen, onDockWidth });
+
   if (!id || !visible) return null;
+  const docked = frame.docked && !fullscreen && !minimized;
+  const full = interactive || (frame.sized && !minimized);
+  const resizable = !fullscreen && !minimized;
   const label = tab && !interactive && tabHasFreshAgentActivity(tab)
     ? t('threadResources.browsing', { agent: (tab.activity?.actor || '').replace(/^openagents:/, '') })
     : t(interactive ? 'threadLiveBrowser.shared' : 'threadLiveBrowser.title');
   const live = tab?.liveUrl && frameFailed !== tab.liveUrl ? `${tab.liveUrl}${tab.liveUrl.includes('?') ? '&' : '?'}embed=1` : null;
   const close = () => { dismissBrowserPreview(preferenceKey); setDismissal({ key: preferenceKey, dismissed: true }); setBrowserView('closed'); };
   return <aside ref={panel} tabIndex={-1} role={fullscreen ? 'dialog' : undefined} aria-modal={fullscreen || undefined} aria-label={label}
-    data-browser-overlay={fullscreen ? 'fullscreen' : 'compact'}
-    className={fullscreen ? 'fixed inset-0 z-70 flex flex-col overflow-hidden bg-background outline-none' : cn('absolute top-3 right-3 z-30 flex max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl bg-background shadow-xl ring-1 ring-foreground/10 outline-none', interactive ? 'w-100' : 'w-60')}>
+    data-browser-overlay={fullscreen ? 'fullscreen' : docked ? 'docked' : 'compact'}
+    style={resizable ? frame.style : undefined}
+    className={fullscreen ? 'fixed inset-0 z-70 flex flex-col overflow-hidden bg-background outline-none' : docked ? 'absolute inset-y-0 right-0 z-30 flex flex-col overflow-hidden border-l bg-background outline-none' : cn('absolute top-3 right-3 z-30 flex max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl bg-background shadow-xl ring-1 ring-foreground/10 outline-none', full ? 'w-100' : 'w-60')}>
+    {resizable && <div role="separator" aria-orientation="vertical" tabIndex={0} aria-label={t('mzBrowserWindow.resize')} onKeyDown={frame.onKeyDown} onDoubleClick={frame.reset} {...frame.handle({ x: true })} className="absolute inset-y-0 left-0 z-20 w-1.5 cursor-ew-resize touch-none hover:bg-primary/40 focus-visible:bg-primary/60" />}
+    {resizable && !docked && <>
+      <div aria-hidden {...frame.handle({ y: true })} className="absolute inset-x-0 bottom-0 z-20 h-1.5 cursor-ns-resize touch-none hover:bg-primary/40" />
+      <div aria-hidden {...frame.handle({ x: true, y: true })} className="absolute bottom-0 left-0 z-20 size-4 cursor-nesw-resize touch-none rounded-bl-xl hover:bg-primary/60" />
+    </>}
     <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1">
       <WithTooltip label={t(minimized ? 'threadLiveBrowser.restore' : 'threadLiveBrowser.minimize')}>
         <Button variant="ghost" size="xs" onClick={() => setMinimized(!minimized)} aria-expanded={!minimized} className="min-w-0 flex-1 shrink justify-start">
@@ -113,20 +126,21 @@ export function ThreadLiveBrowser({ messages = [] }: { messages?: WorkspaceMessa
         </Button>
       </WithTooltip>
       <Button variant="ghost" size="icon-xs" onClick={() => { setFullscreen(!fullscreen); }} aria-label={t(fullscreen ? 'threadLiveBrowser.collapse' : 'threadLiveBrowser.expand')} className="text-muted-foreground">{fullscreen ? <Minimize2 /> : <Maximize2 />}</Button>
+      {resizable && frame.canDock && <WithTooltip label={t(docked ? 'mzBrowserWindow.undock' : 'mzBrowserWindow.dock')}><Button variant="ghost" size="icon-xs" onClick={frame.toggleDock} aria-label={t(docked ? 'mzBrowserWindow.undock' : 'mzBrowserWindow.dock')} aria-pressed={docked} className="text-muted-foreground">{docked ? <PanelRightClose /> : <PanelRight />}</Button></WithTooltip>}
       {!minimized && !fullscreen && <Button variant="ghost" size="icon-xs" onClick={() => setMinimized(true)} aria-label={t('threadLiveBrowser.minimize')} className="text-muted-foreground"><Minus /></Button>}
       <Button variant="ghost" size="icon-xs" onClick={close} aria-label={t('common.close')} className="text-muted-foreground"><X /></Button>
     </div>
     {/* The interactive and fullscreen views embed the browser with its own
         address bar; only the small thumbnail view needs the address here. */}
-    {tab?.url && !minimized && !interactive && !fullscreen && <p className="truncate border-b px-3 py-1 text-xs text-muted-foreground" title={tab.url}>{tab.url}</p>}
-    <div className={cn('relative min-h-0 overflow-auto bg-muted/40', minimized && !fullscreen && 'hidden', fullscreen ? 'flex-1' : interactive ? 'h-80 max-h-[65vh]' : 'h-34')}>
+    {tab?.url && !minimized && !full && !fullscreen && <p className="truncate border-b px-3 py-1 text-xs text-muted-foreground" title={tab.url}>{tab.url}</p>}
+    <div className={cn('relative min-h-0 overflow-auto bg-muted/40', minimized && !fullscreen && 'hidden', fullscreen || docked || (full && frame.tall && !minimized) ? 'flex-1' : full ? 'h-80 max-h-[65vh]' : 'h-34', frame.dragging && 'pointer-events-none select-none')}>
       {/* The compact overlay is too small for the sharp stream; full screen uses the person's choice. */}
-      {fullscreen ? <BrowserArtifactPreview tabId={id} revision={0} /> : interactive ? <ForcedStreamQuality.Provider value="low"><BrowserArtifactPreview tabId={id} revision={0} /></ForcedStreamQuality.Provider> : <>
+      {fullscreen ? <BrowserArtifactPreview tabId={id} revision={0} /> : full ? <ForcedStreamQuality.Provider value={frame.sized ? null : 'low'}><BrowserArtifactPreview tabId={id} revision={0} /></ForcedStreamQuality.Provider> : <>
         <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-xs text-muted-foreground">{t('threadLiveBrowser.waiting')}</span>
         {live ? <iframe key={live} src={live} title={t('browser.liveBrowser', { url: tab!.url })} inert tabIndex={-1} onError={() => setFrameFailed(tab!.liveUrl)} className="pointer-events-none absolute top-0 left-0 h-144 w-256 origin-top-left scale-[0.234375] border-0" />
           : <BrowserThumbnail tabId={id} pageUrl={tab!.url} title={tab!.title || tab!.url} enabled refreshMs={2000} className="absolute inset-0 h-full border-0" />}
       </>}
     </div>
-    {!interactive && tab && !minimized && !fullscreen && <WithTooltip label={tab.url}><Button variant="ghost" size="xs" onClick={() => openArtifactPreview({ kind: 'browser', id })} className="w-full justify-start rounded-none font-normal text-muted-foreground"><span className="truncate">{tab.title || tab.url}</span></Button></WithTooltip>}
+    {!full && tab && !minimized && !fullscreen && <WithTooltip label={tab.url}><Button variant="ghost" size="xs" onClick={() => openArtifactPreview({ kind: 'browser', id })} className="w-full justify-start rounded-none font-normal text-muted-foreground"><span className="truncate">{tab.title || tab.url}</span></Button></WithTooltip>}
   </aside>;
 }

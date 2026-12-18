@@ -615,4 +615,9 @@ export const muzmeshMessagesEnUS = {
     failed: 'That did not work. Try again.',
     source: { agent: 'proposed by an agent', learned: 'from reviewing chats', person: 'added by a person', audit: 'from an audit' },
   },
+  mzBrowserWindow: {
+    dock: 'Dock to the side',
+    undock: 'Float the browser',
+    resize: 'Resize the browser (arrow keys, double-click to reset)',
+  },
 };
