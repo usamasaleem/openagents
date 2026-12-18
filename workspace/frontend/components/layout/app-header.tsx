@@ -124,7 +124,7 @@ export const VIEW_TITLE_KEYS: Record<ViewMode, MessageKey> = {
   workflows: "views.workflows",
   routines: "views.routines",
   inbox: "views.inbox",
-  connect: "views.connect",
+  connect: "nav.manageAgents", // Muzmesh: match the button that opens it
   skills: "views.skills",
   agents: "collab.directoryTitle", // v1.1 M2: agent directory
 }

@@ -58,6 +58,9 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/routines/routine-list.tsx` | `<ExtensionSlot name="routines-header" />` beside Create routine (wrapped in a flex group) |
 | `backend/app/main.py` (lifespan) | with the other background jobs: `background_tasks.append(asyncio.create_task(_mz_retention()))` (message retention sweep, `app/muzmesh/ops`) |
 | `frontend/components/layout/wrapper.tsx` | `<ExtensionSlot name="app-background" />` after both `<ImportSessionsHost />` (desktop and phone), for invisible extension work: error reporter, presence heartbeat |
+| `frontend/lib/web-projects.ts` (`projectDisplayName`) | drops the agent `YYYYMMDD_HHMMSS_` prefix from the shown file name, so chat cards, artifact strip, artifact panel and Files all show the same name |
+| `frontend/components/layout/wrapper.tsx` | the app title bar also shows on Manage Agents (`viewMode !== 'connect'` removed) |
+| `frontend/components/layout/app-header.tsx` | `VIEW_TITLE_KEYS.connect` = `nav.manageAgents`, matching the button |
 | `backend/app/main.py` | `register_muzmesh(app)` just before `install_static_route_index(app)` |
 | `frontend/lib/openagents-auth-context.tsx` | import of `muzmesh/access/cloudflare-login`; `isDomain` also true for `isAccessHost`; one early block that signs in through Cloudflare Access (only in a `NEXT_PUBLIC_CF_ACCESS=1` build, never on loopback) |
 | `frontend/lib/api-base.ts` | `getProjectPreviewUrl`: `NEXT_PUBLIC_DIRECT_API_BASE=same-origin` keeps preview frames on the page's origin (unset = upstream behaviour) |

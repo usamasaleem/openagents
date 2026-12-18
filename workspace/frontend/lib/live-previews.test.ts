@@ -37,3 +37,12 @@ describe('open a web page', () => {
     for (const bad of ['', 'hello', 'not a url', 'http://example.com', 'javascript:alert(1)', 'ftp://x.test/']) expect(typedPageUrl(bad)).toBeNull();
   });
 });
+
+import { describe as d2, expect as e2, it as i2 } from 'vitest';
+d2('display names', () => {
+  i2('drops the agent timestamp prefix from the file name only', () => {
+    e2(projectDisplayName('20261218_173616_launch.html', 'text/html')).toBe('launch.html');
+    e2(projectDisplayName('reports/20261218_173616_q4.md')).toBe('reports/q4.md');
+    e2(projectDisplayName('20261218_notes.md')).toBe('20261218_notes.md');
+  });
+});

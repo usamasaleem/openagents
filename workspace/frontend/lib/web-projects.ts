@@ -8,7 +8,8 @@ export function projectDisplayName(filename: string, contentType?: string) {
   if (isWebProject(contentType, filename)) return filename.split('/').at(-1)!.replace(/\.webproject\.zip$/, '');
   // Live previews are stored the same way: a file whose name carries a type suffix.
   if (isLivePreview(contentType, filename)) return filename.split('/').at(-1)!.replace(/\.livepreview\.json$/, '');
-  return filename;
+  // Muzmesh: agents save files as YYYYMMDD_HHMMSS_name; people should see the name.
+  return filename.replace(/(^|\/)\d{8}_\d{6}_(?=[^/]+$)/, '$1');
 }
 export type ProjectPreview = { id: string; revision: string; entrypoint: string; files: string[]; can_update: boolean; preview_path: string; expires_in: number };
 export type ProjectUpload = { title: string; entrypoint: string; files: { path: string; content_base64: string }[]; channel_name?: string; visibility: 'private' | 'inherit'; expected_revision?: string };

@@ -250,7 +250,7 @@ export function Wrapper() {
           !sidebarOpen && 'rounded-s-xl border-s',
         )}
       >
-        {!showOnboarding && viewMode !== 'connect' && <AppHeader />}
+        {!showOnboarding && <AppHeader />}{/* Muzmesh: Manage Agents gets the same title bar as every view */}
         <div className="relative flex min-h-0 grow overflow-hidden">
           {showOnboarding ? (
             /* Guided first-agent setup owns the full Connect Agent surface. */

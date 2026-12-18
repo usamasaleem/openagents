@@ -4,7 +4,7 @@
 
 - Done: regression (0 new failures), end-to-end release test, security review, load test (3 people + 6 agents, 0 errors, p95 under 85 ms), backup restore and migration rollback on a copy of production, feature switches verified, admin/user/troubleshooting docs. See `muzmesh/PHASE15-RELEASE.md`.
 - Finished the phase: request ids and JSON access logs, self-hosted error reports (server and browser), daily activity metrics and admin-set message retention, in Settings > Operations (migration 118).
-- Left to the Studio Floor track: UI unification.
+- UI unification pass: one file name across chat, artifact strip, panel and Files; Manage Agents title bar; phone layout checked on iPhone and Android profiles.
 - Next: Phase 16 (desktop app), after owner approval.
 
 ## 2026-12-18: Phase 14 built

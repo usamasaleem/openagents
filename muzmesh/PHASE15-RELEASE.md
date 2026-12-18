@@ -34,7 +34,14 @@ Extension `ops` (`backend/app/muzmesh/ops/*`, migration `118_muzmesh_ops`, `fron
 - **Retention controls.** Off by default (messages kept forever). A signed-in admin can choose 30, 90, 180 or 365 days; the page shows how many messages that would delete and asks to confirm. A sweep every 6 hours deletes only chat messages (`workspace.message.posted` and `.recalled`) older than that; files, artifacts, threads and routine history stay. Minimum 30 days, enforced by the server.
 - **Clients.** Checked in a desktop browser and a phone-sized browser (see below). The installed desktop app is Phase 16.
 
+## UI unification
+
+Audited the sidebar, agent pages, Manage Agents, shared chat, the artifact panel and the activity tabs side by side, then fixed what didn't match. Shortcuts and workflows are unchanged.
+- One file name everywhere: the stored `YYYYMMDD_HHMMSS_` prefix no longer shows in the artifact strip, artifact panel header, Files or share dialogs (it already didn't in chat cards).
+- Manage Agents now has the same title bar as every other view, titled like its button.
+- Phones: real iPhone and Android profiles get the single-pane phone layout with no sideways scroll; background extension work (error reporter, presence) now runs there too through the new `app-background` slot.
+The Studio Floor rail is an experiment and stays out of main.
+
 ## Not done in this phase
 
-- UI unification: owned by the Studio Floor redesign track, to avoid two sessions rewriting the same screens.
 - Load test with real agent CLIs. The test posts as agents through the API; model latency isn't included.
