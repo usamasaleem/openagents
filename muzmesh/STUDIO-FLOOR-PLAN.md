@@ -19,6 +19,25 @@ Replace the 16 flat sidebar items with one workspace organised around three verb
 
 Rail footer: usage-limit ring and computer-status dot.
 
+## Direction update 2026-12-18 (approved by the user; supersedes the target layout above)
+
+The workspace runs MuzMesh only: its sales, marketing, design and development. Clients get their own workspaces if needed, so there are no per-client brand rooms. The interface must not feel technical: business language on the surface, technical detail one level down. Show the right knowledge at the right time.
+
+Concept (clickable): `muzmesh/design/ops-workspace-concept.html`.
+
+- Sidebar: **Brief the team** (primary), **Today** (everything waiting on a yes, all departments), **Departments** (Sales, Marketing, Design, Development, each with a needs-you count and its people and agents), **Company**: Team, Playbook.
+- Department page: a feed of work items. Each item: what it is in plain words, who is on it (round avatars for people, square for agents), one action (Approve, Review, See it, Pick). Below: an ask box scoped to the department with suggested requests and @ to add someone.
+- Knowledge column on the right: only what the selected item needs, pulled from the Playbook (offer and guarantees and capacity for a proposal; brand voice, banned words, brand-check result and rubric score for a post; lead facts for a call; a plain-words summary with folded technical details for a website change).
+- Renames: Threads → Conversations, Issues → Tasks, PRs/previews → "Website change ready · See it · Publish", Routines → Every day / every week, Workflows → Playbooks, Skills/Knowledge → Playbook, agent models/effort/usage → on the agent's card only.
+- Floor, Spaces and Library leave the sidebar; the live agent wall moves into Team; technical pages stay reachable one level down and from ⌘K.
+- Carry over what is built on `muzmesh/studio-floor-rail`: New task → Brief the team, Needs you → Today, agent department sections → Departments.
+
+Build order:
+1. Sidebar and renames (frontend only), on the existing branch.
+2. Today with Approve actions.
+3. Department feeds and the knowledge column, Sales and Marketing first.
+4. Departments stored on the server (database change: needs the user's explicit approval and a backup first).
+
 ## Principles
 
 - No feature is removed; rarely used ones move one level down.
