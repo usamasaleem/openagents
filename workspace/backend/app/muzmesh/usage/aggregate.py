@@ -551,6 +551,69 @@ def build_widget(db: Session, workspace: Workspace, ctx: dict, *, agent: Optiona
     }
 
 
+HEADROOM_WINDOWS = ("five_hour", "seven_day")
+
+
+def account_headroom(card: dict) -> dict:
+    """Remaining subscription room for one account card, from provider-reported windows only.
+
+    headroom = 100 - the most-used of the 5-hour and weekly windows. Anything we cannot read
+    (disconnected, no windows reported) is ``basis: "unknown"`` with ``headroom: None``; it is
+    never guessed.
+    """
+    windows = {w.get("key"): w for w in card.get("windows") or [] if w.get("key") in HEADROOM_WINDOWS}
+    used = {}
+    for key in HEADROOM_WINDOWS:
+        value = (windows.get(key) or {}).get("usedPercent")
+        if value is None:
+            continue
+        try:
+            used[key] = max(0.0, min(100.0, float(value)))
+        except (TypeError, ValueError):
+            continue
+    connected = (card.get("health") or {}).get("status") == "connected"
+    known = connected and bool(used)
+    tightest = max(used, key=used.get) if used else None
+    return {
+        "accountId": card["id"],
+        "provider": card["provider"],
+        "label": card.get("label"),
+        "accountEmail": card.get("accountEmail"),
+        "isOwn": card.get("isOwn"),
+        "health": (card.get("health") or {}).get("status"),
+        "fiveHourUsedPercent": used.get("five_hour"),
+        "weeklyUsedPercent": used.get("seven_day"),
+        "headroom": round(100.0 - used[tightest], 1) if known else None,
+        "basis": "provider" if known else "unknown",
+        "limitedBy": tightest if known else None,
+        "resetsAt": (windows.get(tightest) or {}).get("resetsAt") if known else None,
+        "observedAt": card.get("observedAt"),
+    }
+
+
+def build_headroom(db: Session, workspace: Workspace, ctx: dict) -> dict:
+    """Which subscription each agent runs on and how much room it has left.
+
+    The link is the same as the agent widget: the account the agent most recently recorded
+    activity against (last 30 days), else an account whose live session names the agent. Only
+    accounts the viewer may see are used, so a private account never leaks through an agent.
+    """
+    now = now_utc()
+    cards = {a["id"]: a for a in serialize_accounts_for_workspace(db, workspace, ctx)}
+    latest: dict[str, str] = {}
+    for ev in load_visible_events(db, workspace, ctx, since=now - timedelta(days=30)):
+        if ev.agent_name and ev.account_id in cards:
+            latest[ev.agent_name] = ev.account_id  # events are oldest first; newest wins
+    for card in cards.values():
+        name = (card.get("latestActivity") or {}).get("agentName")
+        if name and name not in latest:
+            latest[name] = card["id"]
+    return {
+        "generatedAt": iso(now),
+        "agents": {name: account_headroom(cards[acct]) for name, acct in sorted(latest.items())},
+    }
+
+
 def build_account_detail(
     db: Session,
     workspace: Workspace,
