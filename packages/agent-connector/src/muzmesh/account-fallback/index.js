@@ -155,6 +155,7 @@ async function runWithFallback(adapter, msg, { provider, handle, sessions, share
     for (let tries = 0; tries < accounts.length; tries++) {
       const turn = { account, accounts, retry: null };
       adapter._accountTurns[channel] = turn;
+      recordAccount(adapter, account);
       await withOwnSession(adapter, channel, account, sessions(), shares, () => handle(current));
       if (!turn.retry) return undefined;
       if (adapter._stopGenerationFor(channel) !== generation || adapter.wasStopRequested()) return undefined;
@@ -290,6 +291,26 @@ function limitIsCovered(type, env) {
   const provider = type === 'claude' ? 'claude' : type === 'codex' ? 'codex' : null;
   if (!provider || !env) return false;
   try { return accountsFor(provider, env).length > 1; } catch { return false; }
+}
+
+/** Note which account an agent is answering on, for its settings panel (same folder as the lessons). */
+function recordAccount(adapter, account) {
+  try {
+    const dir = process.env.MUZMESH_LESSONS_DIR || path.join(os.homedir(), 'MuzMesh', 'lessons');
+    const file = path.join(dir, `accounts-${adapter.workspaceId}.json`);
+    let agents = {};
+    try { agents = JSON.parse(fs.readFileSync(file, 'utf8')).agents || {}; } catch {}
+    const short = account.label.replace(/^its /, '').replace(/ account/, '');
+    const before = agents[adapter.agentName];
+    const now = new Date().toISOString();
+    agents[adapter.agentName] = { account: short, primary: !!account.primary, since: before && before.account === short ? before.since : now, at: now };
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const temp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify({ agents }), { mode: 0o600 });
+    fs.renameSync(temp, file);
+  } catch {
+    // The panel is a convenience; never fail a turn over it.
+  }
 }
 
 /** The account a turn is running on, for the reply's badge. Empty unless fallback is set up. */

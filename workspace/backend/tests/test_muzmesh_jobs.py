@@ -33,3 +33,16 @@ def test_give_and_take_back_a_job(client, setup):
 def test_needs_workspace_access(client, setup):
     ws, _, _ = setup
     assert client.put(f"/v1/muzmesh/jobs/claude-2?network={ws['id']}", json={"job": None}).status_code == 401
+
+
+def test_accounts_reader_hides_junk(tmp_path, monkeypatch):
+    import json
+    from app.muzmesh.accounts import router as accounts
+    monkeypatch.setenv("MUZMESH_LESSONS_DIR", str(tmp_path))
+    ws = "cb1b23ea-5c64-4cf4-bc94-b9f46a4e01ca"
+    (tmp_path / f"accounts-{ws}.json").write_text(json.dumps({"agents": {
+        "claude-4": {"account": "backup 1", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x", "secret": "no"},
+        "bad": "text"}}))
+    rows = accounts._read(ws)
+    assert rows == {"claude-4": {"account": "backup 1", "primary": False, "since": "2026-12-19T00:00:00Z", "at": "x"}}
+    assert accounts._read("../etc") == {}

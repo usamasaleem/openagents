@@ -622,6 +622,12 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     undock: '改为浮动窗口',
     resize: '调整浏览器大小（方向键，双击复位）',
   },
+  mzAccount: {
+    title: '账号',
+    main: '正在使用主账号回复',
+    backup: '正在使用{name}回复，因为主账号已达上限',
+    since: '自 {when}',
+  },
   mzQueue: {
     title: '等待中的消息',
     next: '等待智能体处理（{position}）',

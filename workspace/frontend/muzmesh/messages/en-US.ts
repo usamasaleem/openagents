@@ -624,6 +624,12 @@ export const muzmeshMessagesEnUS = {
     undock: 'Float the browser',
     resize: 'Resize the browser (arrow keys, double-click to reset)',
   },
+  mzAccount: {
+    title: 'Account',
+    main: 'Answering on its main account',
+    backup: 'Answering on its {name}, because the main account hit its limit',
+    since: 'since {when}',
+  },
   mzQueue: {
     title: 'Waiting messages',
     next: 'Waiting for the agent ({position})',
