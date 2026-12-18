@@ -153,4 +153,4 @@ function install(AdapterClass) {
   AdapterClass.prototype._handleMessage = wrapped;
 }
 
-module.exports = { lessonsNote, approved, transcriptOf, parseLessons, maybeLearn, install, PROMPT };
+module.exports = { runClaude, lessonsNote, approved, transcriptOf, parseLessons, maybeLearn, install, PROMPT };
