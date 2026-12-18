@@ -2,6 +2,26 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  ops: {
+    title: '运维',
+    adminsOnly: '只有工作区管理员可以查看运维信息。',
+    activity: '活动',
+    activityHint: '最近 14 天每天的消息和后台运行次数，按工作区实际数据统计。',
+    people: '成员', agents: '智能体', runs: '后台运行', skips: '跳过的运行', errors: '错误',
+    noActivity: '最近 14 天没有活动。',
+    errorReports: '错误报告',
+    errorsHint: '本工作区浏览器中的错误；所有者还能看到服务器错误。重复的错误只计数。',
+    noErrors: '没有错误报告。',
+    server: '服务器', browser: '浏览器', lastSeen: '最近一次', requestId: '请求',
+    retention: '消息保留',
+    retentionHint: '删除超过指定天数的聊天消息。文件、产物和对话会保留。关闭表示永久保留。',
+    forever: '永久保留', days: '{days} 天',
+    wouldDelete: '有 {count} 条消息超过 {days} 天，将被删除。',
+    retentionConfirmTitle: '删除旧消息？',
+    retentionConfirm: '超过 {days} 天的消息（目前 {count} 条）将在几小时内删除，之后每天执行。此操作无法撤销。',
+    lastSweep: '上次运行 {when}：删除 {count} 条',
+    save: '保存', saved: '已保存保留设置', saveFailed: '无法保存保留设置',
+  },
   localFile: {
     notShared: '保存在智能体的电脑上，未共享到工作区',
     ask: '请求共享',

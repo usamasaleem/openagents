@@ -28,6 +28,7 @@ ROUTERS: list[tuple[str, str]] = [
     ("artifacts", "app.muzmesh.artifacts.router:router"),
     ("computer", "app.muzmesh.computer.router:router"),
     ("employees", "app.muzmesh.employees.router:router"),
+    ("ops", "app.muzmesh.ops.router:router"),
 ]
 
 
@@ -47,3 +48,7 @@ def register(app: FastAPI) -> None:
             raise RuntimeError(f"duplicate Muzmesh extension id: {name}")
         seen.add(name)
         app.include_router(_load(target))
+    # Request ids, JSON access lines and error capture (app/muzmesh/ops).
+    from app.muzmesh.ops.service import OpsMiddleware, install_log_filter
+    app.add_middleware(OpsMiddleware)
+    install_log_filter()
