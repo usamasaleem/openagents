@@ -622,6 +622,13 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     undock: '改为浮动窗口',
     resize: '调整浏览器大小（方向键，双击复位）',
   },
+  mzQueue: {
+    title: '等待中的消息',
+    next: '等待智能体处理（{position}）',
+    sending: '发送中...',
+    edit: '取回并编辑',
+    cancel: '取消这条消息',
+  },
   mzJobs: {
     title: '岗位',
     hint: '为该智能体指定一个现成的岗位说明。它会先起草并征求同意，并遵守该岗位的“禁止”清单。',

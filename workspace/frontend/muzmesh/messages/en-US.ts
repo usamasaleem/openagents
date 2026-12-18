@@ -624,6 +624,13 @@ export const muzmeshMessagesEnUS = {
     undock: 'Float the browser',
     resize: 'Resize the browser (arrow keys, double-click to reset)',
   },
+  mzQueue: {
+    title: 'Waiting messages',
+    next: 'Waiting for the agent ({position})',
+    sending: 'Sending...',
+    edit: 'Take back to edit',
+    cancel: 'Cancel this message',
+  },
   mzJobs: {
     title: 'Job',
     hint: 'Give this agent a ready job description. It drafts and asks before acting, following the job\'s own "never" list.',

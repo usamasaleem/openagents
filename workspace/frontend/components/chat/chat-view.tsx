@@ -34,6 +34,7 @@ import { useSessionPrefetch } from './use-session-prefetch';
 import { useAgentProbes } from './use-agent-probes';
 import { useThreadOptimistic } from './use-thread-optimistic';
 import { usePendingQueue } from './use-pending-queue';
+import { QueuedStrip } from '@/muzmesh/queue/queued-strip'; // Muzmesh
 import { useThreadActivity } from './use-thread-activity';
 import { useThreadDm } from './use-thread-dm';
 import { useChatSend, type ReplyTargets } from './use-chat-send';
@@ -244,6 +245,7 @@ export function ChatView() {
             cramped on a 27" 4K, where the pane itself is 2000px+ wide. */}
         {canCompose && (
           <div className="mx-auto w-full max-w-3xl px-3 pt-1 pb-2 lg:px-5 lg:pb-3 xl:max-w-4xl 2xl:max-w-6xl">
+            <QueuedStrip channel={currentSessionId} messages={displayMessages} pending={sessionPendingQueue} agents={agents} draft={currentDraft} />{/* Muzmesh */}
             <ThreadRunStrip channel={currentSessionId} isDM={isDM} agents={agents} messages={displayMessages}
               participants={isDM ? (dmCounterpart?.startsWith('openagents:') ? [normalizeAgentAddress(dmCounterpart)] : []) : participants} />
             <ThreadStatusBar channelName={currentSessionId} />
