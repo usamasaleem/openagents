@@ -39,6 +39,7 @@ vi.mock('@/muzmesh/rail/grouped-nav', () => ({
     rail.items = items;
     return React.createElement('div', null, items.map((i) => React.createElement('button', { key: i.mode, 'data-active': i.mode === activeMode, onClick: () => onOpen(i) }, i.label)));
   },
+  CompanyNav: () => null,
 }));
 vi.mock('@/muzmesh/rail/agent-sections', () => ({ AgentSections: () => React.createElement('div', null, 'agent-sections') }));
 vi.stubGlobal('React', React);

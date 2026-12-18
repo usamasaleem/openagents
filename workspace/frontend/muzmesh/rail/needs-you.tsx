@@ -1,5 +1,5 @@
 'use client';
-import { Hand } from 'lucide-react';
+import { Sun } from 'lucide-react';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { UnreadBadge } from '@/components/ui/unread-badge';
 import { useLayout } from '@/components/layout/layout-context';
@@ -14,19 +14,19 @@ export function useNeedsYouCount() {
 }
 
 /**
- * One place for everything waiting on you (Moonstone's "Needs you", Grok's
+ * Today: everything waiting on a yes, all departments (Moonstone's "Needs you", Grok's
  * "Needs a yes"). Opens the inbox until Today's approval queue lands (step 2).
  */
 export function NeedsYouRow({ showLabels }: { showLabels: boolean }) {
   const { openView, railViewMode } = useLayout();
   const t = useT();
   const count = useNeedsYouCount();
-  const label = t('rail.needsYou');
+  const label = t('rail.today');
   return (
     <SidebarMenuItem>
       <SidebarMenuButton isActive={railViewMode === 'inbox'} aria-label={label} tooltip={showLabels ? undefined : label}
         className={showLabels ? undefined : 'relative justify-center!'} onClick={() => openView('inbox')}>
-        <Hand />{showLabels && <span className="truncate">{label}</span>}
+        <Sun />{showLabels && <span className="truncate">{label}</span>}
         {count > 0 && <UnreadBadge count={count} size={showLabels ? 'default' : 'corner'} className={showLabels ? 'ml-auto' : 'absolute right-0 top-0'}
           aria-label={t('nav.unreadCount', { count })} />}
       </SidebarMenuButton>

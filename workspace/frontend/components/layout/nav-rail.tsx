@@ -39,7 +39,7 @@ import { RailEdge } from './rail-edge';
 import { RailAgents } from './rail-agents';
 import { useExtensionNavItems } from '@/muzmesh/hooks';
 import { ExtensionSlot } from '@/muzmesh/hooks';
-import { GroupedRailNav } from '@/muzmesh/rail/grouped-nav'; // Muzmesh
+import { CompanyNav, GroupedRailNav } from '@/muzmesh/rail/grouped-nav'; // Muzmesh
 import { AgentSections } from '@/muzmesh/rail/agent-sections'; // Muzmesh
 
 interface RailItem {
@@ -132,6 +132,7 @@ export function NavRail() {
   // regular rail item.
   const navItems = showLabels ? items.filter((item) => item.mode !== 'inbox') : items;
   const inboxActive = !onboarding && railViewMode === 'inbox';
+  const railNavItems = items.filter((item) => item.mode !== 'agents' || workspace?.settings?.services_enabled === true); // Muzmesh
 
   return (
     /* No trailing border: the list and detail panes beside the rail form an
@@ -255,7 +256,7 @@ export function NavRail() {
               )}
               {/* Muzmesh: four destinations (muzmesh/rail, Studio Floor step 1) */}
               <GroupedRailNav
-                items={navItems.filter((item) => item.mode !== 'agents' || workspace?.settings?.services_enabled === true)}
+                items={railNavItems}
                 showLabels={showLabels}
                 activeMode={onboarding ? '' : railViewMode}
                 onOpen={openItem}
@@ -264,7 +265,7 @@ export function NavRail() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {showLabels ? <AgentSections /> : <RailAgents showLabels={showLabels} />}{/* Muzmesh: department sections */}
+        {showLabels ? <><AgentSections /><CompanyNav items={railNavItems} activeMode={onboarding ? '' : railViewMode} onOpen={openItem} /></> : <RailAgents showLabels={showLabels} />}{/* Muzmesh: Departments, Company */}
         <SidebarMembers showLabels={showLabels} />
       </SidebarContent>
 

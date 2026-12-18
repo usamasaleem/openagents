@@ -11,6 +11,7 @@ import {
 import { SidebarGroup, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { WithTooltip } from '@/components/ui/with-tooltip';
 import { DmUnreadBadge } from '@/components/layout/dm-unread-badge';
+import { UnreadBadge } from '@/components/ui/unread-badge';
 import { useLayout } from '@/components/layout/layout-context';
 import { dmSessionId, myAddress } from '@/lib/dm';
 import { agentLabel } from '@/lib/helpers';
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/lib/workspace-context';
 import type { WorkspaceAgent } from '@/lib/types';
 import {
-  addSection, arrange, loadSections, moveAgent, saveSections, toggleSection, UNSORTED, type SectionState,
+  addSection, arrange, isDepartment, loadSections, moveAgent, saveSections, toggleSection, UNSORTED, type Section, type SectionState,
 } from './sections';
 
 function useSections(workspaceId: string) {
@@ -31,9 +32,11 @@ function useSections(workspaceId: string) {
 }
 
 /**
- * The labelled rail's agents, sorted into department sections (Grok's Bots
- * sections). Empty sections stay out of the way; "Move to" on any agent
- * lists them all. Collapsed, the rail keeps the upstream avatar column.
+ * Departments: Sales, Marketing, Design, Development (plus any the user
+ * adds), each with a needs-you count, expanding to its agents. Kept in this
+ * browser until departments are stored on the server (step 4), which is also
+ * when people join departments. "Move to" on an agent sorts it.
+ * Collapsed, the rail keeps the upstream avatar column.
  */
 export function AgentSections() {
   const { openView, openAddAgent, setSelectedAgentName, setThreadFilter, openMobileDetail } = useLayout();
@@ -46,9 +49,8 @@ export function AgentSections() {
   const [unsortedOpen, setUnsortedOpen] = React.useState(true);
 
   const roster = sidebarAgents(agents, currentUser.id);
-  if (roster.length === 0) return null;
   const { sections, unsorted } = arrange(state, roster);
-  const online = roster.filter((a) => a.status === 'online').length;
+  const nameOf = (section: Section) => isDepartment(section.id) ? t(`rail.dept.${section.id}`) : section.name;
   const dm = (agent: WorkspaceAgent) => dmSessionId(myAddress(currentUser), `openagents:${agent.agentName}`);
 
   const rank = (agent: WorkspaceAgent) => ({ waiting: 0, busy: 1 } as Record<string, number>)[availabilityOf(agent)] ?? 2;
@@ -77,26 +79,28 @@ export function AgentSections() {
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t('rail.moveTo')}</DropdownMenuLabel>
           {state.sections.map((s) => (
-            <DropdownMenuItem key={s.id} disabled={state.assign[agent.agentName] === s.id} onSelect={() => update(moveAgent(state, agent.agentName, s.id))}>{s.name}</DropdownMenuItem>
+            <DropdownMenuItem key={s.id} disabled={state.assign[agent.agentName] === s.id} onSelect={() => update(moveAgent(state, agent.agentName, s.id))}>{nameOf(s)}</DropdownMenuItem>
           ))}
-          <DropdownMenuItem onSelect={() => update(moveAgent(state, agent.agentName, UNSORTED))}>{t('rail.unsorted')}</DropdownMenuItem>
+          <DropdownMenuItem disabled={!state.assign[agent.agentName]} onSelect={() => update(moveAgent(state, agent.agentName, UNSORTED))}>{t('rail.unsorted')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
   );
 
-  const header = (label: string, list: WorkspaceAgent[], collapsed: boolean, onToggle: () => void) => (
-    <li role="presentation">
-      <button type="button" onClick={onToggle} aria-expanded={!collapsed}
-        className="flex w-full items-center gap-1 rounded-md px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground hover:text-foreground">
-        <ChevronDown className={cn('size-3 transition-transform', collapsed && '-rotate-90')} />
+  // A department row: name, how many agents are working, and a count of
+  // those waiting on you. The row expands to its agents.
+  const header = (label: string, list: WorkspaceAgent[], collapsed: boolean, onToggle: () => void, muted = false) => (
+    <SidebarMenuItem>
+      <SidebarMenuButton onClick={onToggle} aria-expanded={!collapsed} aria-label={label}
+        className={cn(muted && 'text-xs text-muted-foreground')}>
+        <ChevronDown className={cn('size-3.5! text-muted-foreground transition-transform', collapsed && '-rotate-90')} />
         <span className="truncate">{label}</span>
-        {waiting(list) > 0 && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-destructive" aria-label={t('rail.needsYou')} />}
-        <span className={cn('tabular-nums font-normal', waiting(list) === 0 && 'ml-auto')}>
-          {working(list) > 0 ? t('rail.sectionSummary', { working: working(list) }) + ' · ' : ''}{list.length}
-        </span>
-      </button>
-    </li>
+        {working(list) > 0 && <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-primary" />{working(list)}</span>}
+        {waiting(list) > 0
+          ? <UnreadBadge count={waiting(list)} className="ml-auto" aria-label={t('rail.needsYouCount', { count: waiting(list) })} />
+          : <span className="ml-auto text-xs tabular-nums text-muted-foreground">{list.length || ''}</span>}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 
   const realSections = sections;
@@ -104,7 +108,7 @@ export function AgentSections() {
   return (
     <SidebarGroup className="px-1.5">
       <div className="flex items-center px-2 pb-1">
-        <span className="flex-1 text-xs font-medium text-muted-foreground">{t('rail.agents', { online, total: roster.length })}</span>
+        <span className="flex-1 text-xs font-medium text-muted-foreground">{t('rail.departments')}</span>
         <WithTooltip label={t('rail.newSection')}>
           <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('rail.newSection')} onClick={() => setAdding(true)}><FolderPlus /></Button>
         </WithTooltip>
@@ -120,16 +124,18 @@ export function AgentSections() {
         </form>
       )}
       <SidebarMenu className="gap-0.5">
-        {realSections.filter((s) => s.agents.length > 0).map(({ section, agents: list }) => (
+        {realSections.filter(({ section, agents: list }) => isDepartment(section.id) || list.length > 0).map(({ section, agents: list }) => (
           <React.Fragment key={section.id}>
-            {header(section.name, list, !!section.collapsed, () => update(toggleSection(state, section.id)))}
-            {!section.collapsed && byState(list).map(row)}
+            {header(nameOf(section), list, !!section.collapsed, () => update(toggleSection(state, section.id)))}
+            {!section.collapsed && (list.length > 0
+              ? <li className="ml-3 border-l pl-1"><SidebarMenu className="gap-0.5">{byState(list).map(row)}</SidebarMenu></li>
+              : <li className="ml-3 border-l py-1 pl-3 text-xs text-muted-foreground">{t('rail.deptEmpty')}</li>)}
           </React.Fragment>
         ))}
         {unsorted.length > 0 && (
           <>
-            {realSections.some((s) => s.agents.length > 0) && header(t('rail.unsorted'), unsorted, !unsortedOpen, () => setUnsortedOpen((o) => !o))}
-            {unsortedOpen && byState(unsorted).map(row)}
+            {header(t('rail.unsorted'), unsorted, !unsortedOpen, () => setUnsortedOpen((o) => !o), true)}
+            {unsortedOpen && <li className="ml-3 border-l pl-1"><SidebarMenu className="gap-0.5">{byState(unsorted).map(row)}</SidebarMenu></li>}
           </>
         )}
       </SidebarMenu>

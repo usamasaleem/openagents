@@ -55,7 +55,7 @@ export const muzmeshMessagesEnUS = {
     large: "Choose a readable patch under 500 KB.",
     close: "Clear",
   },
-  rail: { needsYou: 'Needs you', working: 'Working', waiting: 'Needs you', sectionSummary: '{working} working',  today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'New task', more: 'More in {group}', agents: 'Agents {online}/{total}', newSection: 'New section', sectionName: 'Section name, e.g. Sales', moveTo: 'Move to', unsorted: 'Unsorted', agentSettings: 'Agent settings', agentMenu: 'Options for {name}' },
+  rail: { needsYou: 'Needs you', working: 'Working', waiting: 'Needs you', sectionSummary: '{working} working',  today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'Brief the team', more: 'More', agents: 'Agents {online}/{total}', newSection: 'New department', sectionName: 'Department name, e.g. Operations', moveTo: 'Move to', unsorted: 'Not in a department', agentSettings: 'Agent settings', agentMenu: 'Options for {name}', moreIn: 'More in {group}', company: 'Company', team: 'Team', playbook: 'Playbook', departments: 'Departments', deptEmpty: 'No agents yet. Use Move to on an agent.', needsYouCount: '{count} need you', dept: { sales: 'Sales', marketing: 'Marketing', design: 'Design', dev: 'Development' } },
   palette: { actions: "Actions", newThread: "New thread", home: "Open Home" },
   bestAvailable: {
     best: "Best",

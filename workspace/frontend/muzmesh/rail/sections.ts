@@ -8,13 +8,25 @@ export interface SectionState { sections: Section[]; assign: Record<string, stri
 
 export const UNSORTED = 'unsorted';
 
+/** The four MuzMesh departments, always listed first. Their names come from i18n (`rail.dept.<id>`). */
+export const DEPARTMENTS = ['sales', 'marketing', 'design', 'dev'] as const;
+export type DepartmentId = (typeof DEPARTMENTS)[number];
+export const isDepartment = (id: string): id is DepartmentId => (DEPARTMENTS as readonly string[]).includes(id);
+
 export const DEFAULT_SECTIONS: SectionState = {
   sections: [
-    { id: 'studio', name: 'Studio' }, { id: 'sales', name: 'Sales' }, { id: 'design', name: 'Design' },
-    { id: 'marketing', name: 'Marketing' }, { id: 'dev', name: 'Dev' },
+    { id: 'sales', name: 'Sales', collapsed: true }, { id: 'marketing', name: 'Marketing', collapsed: true },
+    { id: 'design', name: 'Design', collapsed: true }, { id: 'dev', name: 'Development', collapsed: true },
   ],
   assign: {},
 };
+
+/** Puts the four departments first (keeping saved collapse state); other saved sections follow. */
+export function withDepartments(state: SectionState): SectionState {
+  const core = DEFAULT_SECTIONS.sections.map((d) => state.sections.find((s) => s.id === d.id) ?? d);
+  const extra = state.sections.filter((s) => !isDepartment(s.id));
+  return { ...state, sections: [...core, ...extra] };
+}
 
 const key = (workspaceId: string) => `muzmesh.rail.sections.${workspaceId}`;
 
@@ -24,7 +36,7 @@ export function loadSections(workspaceId: string, storage: Pick<Storage, 'getIte
     if (!raw) return DEFAULT_SECTIONS;
     const parsed = JSON.parse(raw) as SectionState;
     if (!Array.isArray(parsed.sections) || typeof parsed.assign !== 'object' || !parsed.assign) return DEFAULT_SECTIONS;
-    return parsed;
+    return withDepartments(parsed);
   } catch { return DEFAULT_SECTIONS; }
 }
 

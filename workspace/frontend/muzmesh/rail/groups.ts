@@ -1,38 +1,45 @@
 /**
- * Studio Floor rail grouping (muzmesh/STUDIO-FLOOR-PLAN.md, step 1).
- * The flat list of views becomes four destinations. Nothing is removed:
- * a view not listed here lands in Library, and views listed under `hidden`
- * stay reachable from the footer card and the ⌘K palette.
+ * The sidebar's map of views (STUDIO-FLOOR-PLAN.md, "Direction update
+ * 2026-12-18"). On the surface: Brief the team, Today, Departments and
+ * Company (Team, Playbook). Every other view sits one level down, in a
+ * Company row's menu or in More, and stays in the ⌘K palette.
  */
-export type RailGroupId = 'today' | 'floor' | 'spaces' | 'library';
+export type CompanyId = 'team' | 'playbook';
 
-export const RAIL_GROUPS: { id: RailGroupId; modes: string[] }[] = [
-  { id: 'today', modes: ['ext:home', 'inbox'] },
-  { id: 'floor', modes: ['ext:floor', 'agents', 'browser'] },
-  { id: 'spaces', modes: ['threads', 'issues', 'ext:business', 'ext:team', 'ext:development'] },
-  { id: 'library', modes: ['files', 'knowledge', 'skills', 'workflows', 'routines'] },
+export const COMPANY: { id: CompanyId; modes: string[] }[] = [
+  // The live agent wall (Floor) and the agents directory live under Team.
+  { id: 'team', modes: ['ext:team', 'agents', 'ext:floor'] },
+  { id: 'playbook', modes: ['knowledge', 'skills', 'workflows', 'routines', 'files'] },
 ];
 
-/** Reached from the usage card in the rail footer and from ⌘K. */
-const HIDDEN = new Set(['ext:usage']);
+/** Opened by the Today row. */
+export const TODAY_MODE = 'inbox';
 
-export interface Grouped<T> { id: RailGroupId; items: T[] }
+/** Order of the More menu; views not listed follow in their rail order. */
+const MORE_ORDER = ['threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'inbox', 'ext:usage'];
 
-export function groupRailItems<T extends { mode: string }>(items: T[]): Grouped<T>[] {
-  const groups = RAIL_GROUPS.map((g) => ({ id: g.id, items: [] as T[] }));
-  for (const item of items) {
-    if (HIDDEN.has(item.mode)) continue;
-    const at = RAIL_GROUPS.findIndex((g) => g.modes.includes(item.mode));
-    groups[at < 0 ? groups.length - 1 : at].items.push(item);
-  }
-  for (const [i, g] of groups.entries()) {
-    const order = RAIL_GROUPS[i].modes;
-    const rank = (m: string) => { const r = order.indexOf(m); return r < 0 ? order.length : r; };
-    g.items.sort((a, b) => rank(a.mode) - rank(b.mode));
-  }
-  return groups.filter((g) => g.items.length > 0);
+export interface Grouped<T> { id: CompanyId; items: T[] }
+
+const rankIn = (order: string[]) => (m: string) => { const r = order.indexOf(m); return r < 0 ? order.length : r; };
+
+/** Company rows with the views each one holds, main view first. Empty rows are dropped. */
+export function companyGroups<T extends { mode: string }>(items: T[]): Grouped<T>[] {
+  return COMPANY.map((g) => {
+    const rank = rankIn(g.modes);
+    return { id: g.id, items: items.filter((i) => g.modes.includes(i.mode)).sort((a, b) => rank(a.mode) - rank(b.mode)) };
+  }).filter((g) => g.items.length > 0);
 }
 
-export function groupOfMode(mode: string): RailGroupId | undefined {
-  return RAIL_GROUPS.find((g) => g.modes.includes(mode))?.id;
+/** Everything not under a Company row, for the More menu. Today's view is listed too. */
+export function moreItems<T extends { mode: string }>(items: T[]): T[] {
+  const company = new Set(COMPANY.flatMap((g) => g.modes));
+  const rank = rankIn(MORE_ORDER);
+  return items.filter((i) => !company.has(i.mode))
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => rank(a.item.mode) - rank(b.item.mode) || a.index - b.index)
+    .map((x) => x.item);
+}
+
+export function companyOfMode(mode: string): CompanyId | undefined {
+  return COMPANY.find((g) => g.modes.includes(mode))?.id;
 }
