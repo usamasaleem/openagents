@@ -12,8 +12,8 @@ export const COMPANY: { id: CompanyId; modes: string[] }[] = [
   { id: 'playbook', modes: ['knowledge', 'skills', 'workflows', 'routines', 'files'] },
 ];
 
-/** Opened by the Today row. */
-export const TODAY_MODE = 'inbox';
+/** Opened by the Today row; not repeated in More. */
+export const TODAY_MODE = 'ext:today';
 
 /** Order of the More menu; views not listed follow in their rail order. */
 const MORE_ORDER = ['threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'inbox', 'ext:usage'];
@@ -34,7 +34,7 @@ export function companyGroups<T extends { mode: string }>(items: T[]): Grouped<T
 export function moreItems<T extends { mode: string }>(items: T[]): T[] {
   const company = new Set(COMPANY.flatMap((g) => g.modes));
   const rank = rankIn(MORE_ORDER);
-  return items.filter((i) => !company.has(i.mode))
+  return items.filter((i) => !company.has(i.mode) && i.mode !== TODAY_MODE)
     .map((item, index) => ({ item, index }))
     .sort((a, b) => rank(a.item.mode) - rank(b.item.mode) || a.index - b.index)
     .map((x) => x.item);

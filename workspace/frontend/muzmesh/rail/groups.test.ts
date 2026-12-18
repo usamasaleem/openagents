@@ -3,7 +3,7 @@ import { companyGroups, companyOfMode, moreItems } from './groups';
 
 const m = (...modes: string[]) => modes.map((mode) => ({ mode }));
 const ALL = m('threads', 'issues', 'files', 'browser', 'routines', 'knowledge', 'inbox', 'skills', 'workflows', 'agents',
-  'ext:home', 'ext:usage', 'ext:team', 'ext:business', 'ext:development', 'ext:floor', 'ext:new-thing');
+  'ext:home', 'ext:usage', 'ext:team', 'ext:business', 'ext:development', 'ext:floor', 'ext:new-thing', 'ext:today');
 
 describe('sidebar map', () => {
   it('puts Team and Playbook views under Company, main view first', () => {
@@ -16,7 +16,8 @@ describe('sidebar map', () => {
     const more = moreItems(ALL).map((i) => i.mode);
     expect(more).toEqual(['threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'inbox', 'ext:usage', 'ext:new-thing']);
     const reachable = new Set([...more, ...companyGroups(ALL).flatMap((g) => g.items.map((i) => i.mode))]);
-    expect(ALL.every((i) => reachable.has(i.mode))).toBe(true);
+    expect(ALL.every((i) => i.mode === 'ext:today' || reachable.has(i.mode))).toBe(true);
+    expect(more).not.toContain('ext:today');
   });
   it('drops empty Company rows and finds a mode\'s row', () => {
     expect(companyGroups(m('threads'))).toEqual([]);
