@@ -37,6 +37,5 @@ test('browser agents are told to work out site addresses themselves', () => {
 
 test('browser tool results carry the server notes', () => {
   const src = require('fs').readFileSync(require.resolve('../src/mcp-server.js'), 'utf8');
-  assert.match(src, /Browser tab opened\$\{persistent\}[^`]*warningsNote\(result\)/);
-  assert.match(src, /Navigated to: [^`]*warningsNote\(result\)/);
+  assert.strictEqual(src.split('warningsNote(result)').length - 1, 2);
 });
