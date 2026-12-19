@@ -37,6 +37,7 @@ ROUTERS: list[tuple[str, str]] = [
     ("agui", "app.muzmesh.agui.router:router"),
     ("ops", "app.muzmesh.ops.router:router"),
     ("org", "app.muzmesh.chain.router:router"),
+    ("connect", "app.muzmesh.connect.router:router"),
 ]
 
 

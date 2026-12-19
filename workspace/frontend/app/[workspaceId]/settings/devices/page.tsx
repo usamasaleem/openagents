@@ -17,6 +17,7 @@ import { workspaceApi } from '@/lib/api';
 import type { PairingCode, WorkspaceNode } from '@/lib/types';
 import { useT } from '@/lib/i18n';
 import { desktopHost } from '@/lib/desktop-host';
+import { ConnectPcCard } from '@/muzmesh/devices/connect-pc-card';
 
 export default function DevicesSettingsPage() {
   const { me, workspace } = useAdminSettings();
@@ -106,6 +107,8 @@ export default function DevicesSettingsPage() {
           )}
         />
       )}
+
+      <ConnectPcCard />
 
       {editable && (
         <SettingsCard
