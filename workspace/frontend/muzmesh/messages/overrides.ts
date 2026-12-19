@@ -19,7 +19,19 @@ export const muzmeshOverridesEnUS: MessageOverrides = {
     skills: 'Skills',
   },
   search: { groupThreads: 'Chats' },
-  workflows: { newWorkflow: 'New playbook' }, // matches the Playbooks name (alignment step 7)
+  // "Workflows" are called Playbooks everywhere a person sees them (alignment steps 7 and 10).
+  workflows: {
+    newWorkflow: 'New playbook', experimentalBody: 'Playbooks are still evolving. Review the results of each run.',
+    emptyTitle: 'No playbooks yet', createTitle: 'Create playbook', editTitle: 'Edit playbook', namePlaceholder: 'Playbook name',
+    descriptionPlaceholder: 'What is this playbook for? (optional)', maxIterationsHint: 'How many times the playbook may loop before pausing for review.',
+    deleteWorkflow: 'Delete playbook', blank: 'Blank playbook',
+  },
+  featureTours: { workflowsTitle: 'Playbooks', workflowsBanner: 'Meet Playbooks: chain bots into multi-step pipelines that hand work to each other.' },
+  orchestration: {
+    workflow: 'Playbook', workflowHint: 'Drive the thread with a saved playbook, step by step.', pickWorkflow: 'Choose a playbook',
+    noWorkflows: 'No playbooks yet. Create one under Playbook.', editPlan: 'Edit playbook plan…',
+  },
+  tasks: { runWithWorkflow: 'Playbook', pickWorkflow: 'Pick a playbook', noWorkflows: 'No playbooks yet' },
   palette: { newThread: 'Brief the team' },
   // Chat groups are personal folders; "Projects" means the shared launch work.
   threads: { title: 'Chats', newThread: 'New chat', sort: 'Sort chats' },
@@ -42,7 +54,18 @@ export const muzmeshOverridesZhCN: MessageOverrides = {
     skills: '技能',
   },
   search: { groupThreads: '对话' },
-  workflows: { newWorkflow: '新建工作手册' },
+  workflows: {
+    newWorkflow: '新建工作手册', experimentalBody: '工作手册仍在完善中，请检查每次运行的结果。',
+    emptyTitle: '还没有工作手册', createTitle: '创建工作手册', editTitle: '编辑工作手册', namePlaceholder: '工作手册名称',
+    descriptionPlaceholder: '这个工作手册用来做什么？（可选）', maxIterationsHint: '工作手册在暂停待人工检查前最多可以循环多少次。',
+    deleteWorkflow: '删除工作手册', blank: '空白工作手册',
+  },
+  featureTours: { workflowsTitle: '工作手册', workflowsBanner: '认识工作手册：将多个机器人串成多步流水线，自动交接工作。' },
+  orchestration: {
+    workflow: '工作手册', workflowHint: '用已保存的工作手册按步骤驱动这个会话。', pickWorkflow: '选择一个工作手册',
+    noWorkflows: '还没有工作手册，请在“工作手册”下创建。', editPlan: '编辑工作手册计划…',
+  },
+  tasks: { runWithWorkflow: '工作手册', pickWorkflow: '选择一个工作手册', noWorkflows: '还没有工作手册' },
   palette: { newThread: '给团队布置任务' },
   threads: { title: '对话', newThread: '新对话', sort: '对话排序' },
   threadProjects: {
