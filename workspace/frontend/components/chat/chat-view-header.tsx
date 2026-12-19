@@ -13,6 +13,8 @@ import { useWorkspace } from '@/lib/workspace-context';
 import { agentLabel } from '@/lib/helpers';
 import { useT } from '@/lib/i18n';
 import type { RoutineItem, WorkspaceSession } from '@/lib/types';
+import { ChatStone } from '@/muzmesh/chats/studio-chat'; // Muzmesh
+import studio from '@/muzmesh/chats/studio-chat.module.css'; // Muzmesh
 import { DmAvatars } from './dm-avatars';
 import { ForkTag } from './fork-thread';
 import { ThreadPrivacyControl, threadPrivacyApplies } from './thread-privacy-control';
@@ -77,6 +79,7 @@ export function ChatViewHeader({ sessionId, session, dm, onOpenProfile, canShare
         {sessionAgents.length > 1 && <Badge variant="secondary">{t('chat.groupBadge')}</Badge>}
       </>}
     >
+      <span aria-hidden className={studio.headerMarker} />
       {modelAgent?.model && (
         <WithTooltip label={t('chat.modelBadgeTitle', { agent: agentLabel(modelAgent) })}><Badge variant="secondary" className="hidden max-w-44 sm:inline-flex">
           <Cpu />
@@ -153,9 +156,11 @@ function DmTitle({ dm, onOpenProfile }: { dm: ChatViewDm; onOpenProfile: (email:
   const t = useT();
   const { setSelectedAgentName } = useLayout();
   const { counterpart } = dm;
+  const { agents } = useWorkspace();
+  const agent = agents.find(a => !a.builtin && counterpart === `openagents:${a.agentName}`);
   return (
     <h2 className="flex items-center gap-1.5 truncate text-sm font-semibold">
-      <DmAvatars addresses={counterpart ? [counterpart] : dm.pairAddrs} />
+      {agent ? <ChatStone agent={agent} /> : <DmAvatars addresses={counterpart ? [counterpart] : dm.pairAddrs} />}
       <Button variant="ghost" size="sm" className="-mx-1 min-w-0 shrink px-1 text-sm font-semibold disabled:opacity-100" disabled={!counterpart} onClick={() => {
         if (counterpart?.startsWith('openagents:')) setSelectedAgentName(counterpart.slice('openagents:'.length));
         else if (counterpart?.startsWith('human:')) onOpenProfile(counterpart.slice('human:'.length));

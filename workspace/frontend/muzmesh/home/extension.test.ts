@@ -4,18 +4,20 @@ import { createRoot } from 'react-dom/client';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { arrange, Agents, CARDS, Home } from './extension';
 
-vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({ agents: [
-  { agentName: 'claude-2', displayName: null, status: 'online', model: 'opus', reasoningEffort: 'high' },
-  { agentName: 'codex-2', displayName: 'Codex', status: 'offline', model: null },
-  { agentName: 'yumi', status: 'online', builtin: true },
+vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({ currentUser: { id: 'me' }, agents: [
+  { canStartThread: true, agentName: 'claude-2', displayName: null, status: 'online', model: 'opus', reasoningEffort: 'high' },
+  { canStartThread: true, agentName: 'codex-2', displayName: 'Codex', status: 'offline', model: null },
+  { canStartThread: true, agentName: 'yumi', status: 'online', builtin: true },
 ] }) }));
 vi.mock('@/components/layout/layout-context', () => ({ useLayout: () => ({ openView: vi.fn() }) }));
-vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('@/lib/i18n', () => ({ useI18n: () => ({ locale: 'en-US', t: (key: string) => key }), useT: () => (key: string) => key }));
 vi.mock('../usage/usage-compact-widget', () => ({ UsageCompactWidget: () => null }));
 vi.mock('../usage/store', () => ({ useUsageWidget: () => ({ widget: null, loading: false }) }));
 vi.mock('../execution/composer-chip', () => ({ ExecutionComposerChip: () => null }));
 vi.mock('../business/api', () => ({ bizRequest: vi.fn(() => new Promise(() => {})) }));
 vi.mock('../team/api', () => ({ teamRequest: vi.fn(() => new Promise(() => {})) }));
+vi.mock('@/hooks/use-me', () => ({ useMe: () => null }));
+vi.mock('@/muzmesh/promises/tasks', () => ({ useTasks: () => ({ issues: [], error: '', reload: () => {} }), keepPromise: vi.fn() }));
 vi.stubGlobal('React', React);
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -29,7 +31,7 @@ async function mount(el: React.ReactElement) {
   await act(async () => createRoot(host).render(el));
   return host;
 }
-const titles = (host: HTMLElement) => [...host.querySelectorAll('h2')].map(h => h.textContent);
+const titles = (host: HTMLElement) => [...host.querySelectorAll('[data-card] h2')].map(h => h.textContent);
 const click = (host: HTMLElement, label: string, nth = 0) =>
   act(async () => (host.querySelectorAll(`[aria-label="${label}"]`)[nth] as HTMLButtonElement).click());
 

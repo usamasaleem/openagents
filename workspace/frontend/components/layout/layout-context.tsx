@@ -118,7 +118,7 @@ function writeRailPref(expanded: boolean) {
  * the Manage Agents button and the inbox envelope still fit side by side.
  */
 export const RAIL_WIDTH_COLLAPSED = 52;
-export const RAIL_WIDTH_EXPANDED = 208;
+export const RAIL_WIDTH_EXPANDED = 232;
 
 /** On mobile, which pane is showing: the list or the detail */
 export type MobilePane = 'list' | 'detail';

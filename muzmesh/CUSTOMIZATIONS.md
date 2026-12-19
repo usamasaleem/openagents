@@ -7,6 +7,7 @@ Every Muzmesh change relative to upstream `develop`. Keep it current, because UP
 | Per-agent reasoning effort | UI: `frontend/muzmesh/reasoning-effort/*` (extension, own en-US/zh-CN strings). Upstream: migration `109_member_reasoning_effort`, `models.py`, `routers/workspaces.py`, `routers/network.py`, `lib/api.ts`, `lib/types.ts`, connector adapters | In `muzmesh/workspace` (from `feat/agent-reasoning-effort`, 46864de1c; UI moved onto the extension in Phase 2 M3) |
 | Private resume audience guard | `workspace/backend/app/mods/workspace_mod.py` checks resolved visibility and implicit owner, `workspace/backend/tests/test_presence_profile.py` covers both public aliases and outside ownership | Phase 5 M1 |
 | Phase 5 M2 team defaults and dispatch | backend/app/services/service_requests.py, backend/app/muzmesh/team/dispatch.py, backend/tests/test_muzmesh_team.py, frontend/components/threads/new-thread-dialog.tsx and new-thread-dialog.test.ts | muzmesh/workspace |
+| Department launch workflow | frontend/muzmesh/{project-work,project-demo,team,bots,rail,home}, backend/app/muzmesh/team/{workflow,router}.py, tests/test_muzmesh_workflow.py | Local on muzmesh/studio-floor-rail |
 | Phase 5 M3 shared projects | backend/app/muzmesh/team, app/muzmesh/{models,__init__}.py, alembic/versions/112_muzmesh_team_projects.py, tests/test_muzmesh_team.py, frontend/muzmesh/team, extensions.ts and messages. No upstream edits. | muzmesh/workspace |
 | Phase 5 M4 explicit bulk sharing | backend/app/muzmesh/team/router.py, tests/test_muzmesh_team.py, frontend/muzmesh/team and messages. No upstream edits. | muzmesh/workspace |
 | Phase 6 M1 local development companion | packages/agent-connector/{package.json,package-lock.json,bin/mm-dev.js,src/muzmesh/development/index.js,test/muzmesh-development.test.js} | muzmesh/workspace |
@@ -67,6 +68,8 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/layout/layout-context.tsx` | `ViewMode` union gains `ExtensionViewMode` (`ext:<id>`) |
 | `frontend/components/layout/nav-main.tsx` | `useExtensionNavItems({ hasAgents })` appended to `items` |
 | `frontend/components/layout/nav-rail.tsx` | `useExtensionNavItems({ hasAgents: true })` appended to `items`; `<ExtensionSlot name="nav-rail-footer" />` in the footer above Search, capped at 40vh |
+| `frontend/components/layout/nav-rail.tsx` (2026-12-19) | `studio` no longer needs `showLabels`: `StudioRail` renders open and collapsed (`compact={!showLabels}`); `style={{'--sidebar':'#000'}}` on the Sidebar when `studio` (workspace brand black) |
+| `frontend/components/layout/mobile-header.tsx` (2026-12-19) | Drawer body is `<StudioDrawer fallback={upstream NavSecondary + NavMain + NavAgents} />` (`muzmesh/rail/studio-drawer.tsx`) so phones get the same sidebar; Manage Agents moved into the fallback, as the desktop studio rail has no such button |
 | `frontend/components/layout/wrapper.tsx` | `<ExtensionViews viewMode visited />` after the core views |
 | `frontend/components/layout/mobile-shell.tsx` | `isExtensionViewMode(viewMode) ? <ExtensionView />` branch |
 | `frontend/components/layout/app-header.tsx` | `extensionTitle ?? t(VIEW_TITLE_KEYS[viewMode])` |
@@ -85,7 +88,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/chat/handoff-card.tsx`, `frontend/lib/handoff.ts` | show the handoff's expected deliverable |
 | `frontend/components/chat/chat-input.tsx`, `use-composer-mentions.ts`, `composer-mention-menu.tsx` (collaboration) | `@agents` item in the picker |
 | connector `src/tools-v11/presence-handoff.js` | optional `expected_output` and `deadline_minutes` on `workspace_handoff` |
-| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages; `<PaletteActions run={run} />` adds the Actions group (new thread, Home, theme) from `muzmesh/palette.tsx` |
+| `frontend/components/layout/search-menu.tsx` | `...extensionPages` in the search palette's pages; `<PaletteActions run={run} />` adds the Actions group (new thread, Home; the theme actions were removed 2026-12-19, the app is dark only) from `muzmesh/palette.tsx` |
 | `frontend/components/layout/use-desktop-workspace-state.ts` | saved `ext:` views restore on reload |
 | `frontend/components/layout/layout-context.tsx` (2nd hook) | `useEffect(() => setExtensionNavigator(openView))` so widgets can open views |
 | `frontend/lib/api.ts` | public `extensionRequest()` so extensions don't add methods to the API class |
@@ -95,6 +98,22 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `backend/app/services/push.py` | four `usage_*` alert reasons map to the `usageAlerts` preference |
 | connector `src/daemon.js`, `src/workspace-client.js`, `adapters/claude.js`, `adapters/codex.js` | usage sync and live usage reporting (from the WIP, unchanged except the `src/muzmesh/usage` path) |
 | `frontend/desktop/app.tsx` | `settingsRoute('/:workspaceId/settings/:section', ...)` after every core section |
+| `frontend/styles/globals.css` (2026-12-19) | `@import '../muzmesh/theme/app.css'` after the shadcn import: workspace brand mapped onto the shadcn variables. It must be imported here: the cascade-layers polyfill in `postcss.config.js` boosts unlayered rules per file, so a separately imported sheet loses to `.dark` and to Tailwind utilities. The desktop build gets it through its globals import |
+| `frontend/app/layout.tsx` (2026-12-19) | `ThemeProvider forcedTheme="dark" enableSystem={false}`: the app is dark only |
+| `frontend/desktop/app.tsx` (2026-12-19) | same `forcedTheme="dark"` on the desktop ThemeProvider |
+| `frontend/components/ui/sonner.tsx` (2026-12-19) | toaster uses `forcedTheme ?? theme` so toasts follow the forced dark theme |
+| `frontend/components/layout/user-menu.tsx` (2026-12-19) | theme submenu hidden behind `DARK_ONLY` (`muzmesh/theme/dark-only.ts`) |
+| `frontend/components/layout/layout-context.tsx` (3rd hook) | `RAIL_WIDTH_EXPANDED` 208 → 232 for the studio rail |
+| `frontend/components/chat/chat-view.tsx` | `id="mm-chat"` and `studio.thread` class on the conversation; an empty DM with an agent shows `<BotWelcome>` (`muzmesh/chats/studio-chat.tsx`), which can draft the first message |
+| `frontend/components/chat/chat-view-header.tsx` (2nd hook) | studio header marker; a DM with an agent shows `<ChatStone>` instead of `DmAvatars` |
+| `frontend/components/chat/chat-view-empty.tsx` | when the user can start a thread, `<TeamStarter>` (`muzmesh/bots/team-starter`) replaces the empty state |
+| `frontend/components/chat/human-message-row.tsx` | `data-own-message` on the user's own messages (styled by `muzmesh/chats/studio-chat.module.css`) |
+| `frontend/components/threads/thread-list.tsx` | the plain "all" list groups chats by need (`muzmesh/chats/by-need.ts`, `use-need.ts`); number shortcuts are off in that view |
+| `frontend/components/layout/search-menu.tsx` (2nd hook, 2026-12-19) | `trigger` prop (default true); `trigger={false}` mounts the ⌘K palette without its sidebar button |
+| `frontend/components/layout/nav-rail.tsx` (2026-12-19, step 2) | `<SearchMenu trigger={!studio} />`: the palette stays mounted in studio mode (⌘K was dead there); the studio rail has its own search button |
+| `frontend/components/layout/app-header.tsx` (2nd hook) | `useWorkTabs(viewMode)` (`muzmesh/rail/work.tsx`): on Tasks, Projects and What we owe the Work tabs replace the title, and the title slot is hidden so a view's portalled title can't cover them; on Playbooks, Skills, Knowledge and Schedules the Playbook tabs show and the slot stays (its headings visually hidden) so the views' portalled actions such as New playbook remain |
+| `frontend/components/layout/app-header.tsx` (3rd hook) | `isOnboarding` also requires no non-builtin agents: with bots, even offline ones, an empty Chats shows the team starter, so it is titled Chats, not Onboarding |
+| `frontend/components/layout/mobile-header.tsx` (step 2) | `<SearchMenu trigger={false} />` (⌘K on phones, opened by the drawer's search button); `useStudioTabs()` replaces the bottom tabs with Today, Chats, Work, Team once the team has bots; `useWorkTabs(viewMode, true)` takes the logo and name's place on Work views |
 
 ## Work in progress, preserved but not merged
 

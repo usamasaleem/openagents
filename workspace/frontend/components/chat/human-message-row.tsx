@@ -63,7 +63,7 @@ export function HumanMessageRow({ message, agents, agentNames, agentLabels, huma
     && (message.metadata.routing_choice as { status?: string } | undefined)?.status !== 'assigned';
 
   return (
-    <Message className="gap-3 py-1.5">
+    <Message data-own-message={isCurrentUser || undefined} className="gap-3 py-1.5">
       <MessageAvatar className="self-start">
         <HumanAvatar email={senderEmail || (isCurrentUser ? currentUser.id : seed)} className="size-8" />
       </MessageAvatar>

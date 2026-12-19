@@ -20,10 +20,13 @@ import { NavMain } from './nav-main';
 import { NavAgents } from './nav-agents';
 import { NavSecondary } from './nav-secondary';
 import { NotificationsMenu } from './notifications-menu';
+import { SearchMenu } from './search-menu'; // Muzmesh: ⌘K on phones (the drawer's search button opens it)
 import { UserMenu } from './user-menu';
 import { useLayout, type ViewMode } from './layout-context';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useT } from '@/lib/i18n';
+import { StudioDrawer } from '@/muzmesh/rail/studio-drawer'; // Muzmesh
+import { useStudioTabs, useWorkTabs } from '@/muzmesh/rail/work'; // Muzmesh: Option A phone tabs and Work tabs
 
 export function MobileHeader() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -53,7 +56,9 @@ export function MobileHeader() {
     openMobileList();
   };
 
-  const tabs: { mode: ViewMode; icon: typeof MessageSquare; label: string }[] = [
+  const studioTabs = useStudioTabs(); // Muzmesh: Today, Chats, Work, Team once the team has bots
+  const workTabs = useWorkTabs(viewMode, true); // Muzmesh
+  const tabs: { mode: ViewMode; icon: typeof MessageSquare; label: string; current?: boolean; open?: () => void }[] = studioTabs ?? [
     ...(onboarding ? [{ mode: 'connect' as const, icon: PlusSquare, label: t('nav.connectAgent') }] : []),
     { mode: 'threads', icon: MessageSquare, label: t('views.threads') },
     { mode: 'files', icon: FileText, label: t('views.files') },
@@ -62,6 +67,7 @@ export function MobileHeader() {
 
   return (
     <>
+      <SearchMenu trigger={false} />{/* Muzmesh */}
       <header className="fixed top-0 start-0 end-0 z-50 flex items-center shrink-0 bg-background/95 backdrop-blur-sm border-b h-[var(--header-height-mobile)]">
         <div className="grow flex items-center justify-between gap-2 px-3">
           {/* Left: menu + logo + workspace name */}
@@ -87,13 +93,9 @@ export function MobileHeader() {
                       <div className="shrink-0 px-1 pt-1 pb-1">
                         <Brand />
                       </div>
-                      {/* Manage Agents right under the brand, as on the desktop rail. */}
-                      <div className="shrink-0 px-1">
-                        <NavSecondary onNavigate={closeSheet} />
-                      </div>
                       <ScrollArea className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
-                        <NavMain onNavigate={closeSheet} />
-                        <NavAgents onNavigate={closeSheet} />
+                        {/* Muzmesh: the workspace sidebar, else upstream's */}
+                        <StudioDrawer onNavigate={closeSheet} fallback={<>{/* Manage Agents right under the brand, as on the desktop rail (Muzmesh: upstream drawer only; the studio rail has no such button) */}<div className="px-1"><NavSecondary onNavigate={closeSheet} /></div><NavMain onNavigate={closeSheet} /><NavAgents onNavigate={closeSheet} /></>} />
                       </ScrollArea>
                     </div>
                   </SidebarProvider>
@@ -101,14 +103,14 @@ export function MobileHeader() {
               </SheetContent>
             </Sheet>
 
-            <div className="size-7 shrink-0 overflow-hidden">
+            {!workTabs && <div className="size-7 shrink-0 overflow-hidden">{/* Muzmesh: room for the Work tabs */}
               <Image src="/logo-black.png" alt="" width={28} height={28} className="size-full object-contain dark:hidden" />
               <Image src="/logo-white.png" alt="" width={28} height={28} className="size-full object-contain hidden dark:block" />
-            </div>
+            </div>}
 
-            <span className="text-sm font-medium truncate">
+            {workTabs ?? <span className="text-sm font-medium truncate">
               {workspace?.name || t('nav.workspaceFallback')}
-            </span>
+            </span>}
           </div>
 
           {/* Right: notifications and account. Starting a thread lives in the
@@ -124,12 +126,12 @@ export function MobileHeader() {
       {/* Bottom navigation tabs */}
       <nav className="fixed bottom-0 start-0 end-0 z-50 bg-background/95 backdrop-blur-sm border-t safe-bottom">
         <div className="flex items-center justify-around h-12">
-          {tabs.map(({ mode, icon: Icon, label }) => (
+          {tabs.map(({ mode, icon: Icon, label, current, open }) => (
             <Button
               key={mode}
               variant="ghost"
-              aria-current={(onboarding ? 'connect' : viewMode) === mode ? 'page' : undefined}
-              onClick={() => handleViewSwitch(mode)}
+              aria-current={(current ?? (onboarding ? 'connect' : viewMode) === mode) ? 'page' : undefined}
+              onClick={() => (open ? open() : handleViewSwitch(mode))}
               className="h-full flex-1 flex-col gap-0.5 rounded-none text-muted-foreground hover:bg-transparent aria-[current=page]:text-foreground"
             >
               <Icon className="size-5" />

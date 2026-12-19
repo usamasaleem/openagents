@@ -63,3 +63,5 @@ def apply_instructions(event, context):
         add_format_hint(event, targets)
         from app.muzmesh.employees.hint import add_duty_hint  # Muzmesh: AI employee duties
         add_duty_hint(event, targets, context)
+        from app.muzmesh.chain.roles import add_roles  # Muzmesh: manager bots
+        add_roles(event, targets, context.extra.get('db'), context.extra.get('workspace'))

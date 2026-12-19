@@ -29,6 +29,8 @@ import { useThreadSearch, useThreadShortcuts } from './use-thread-list-input';
 import { TABS, dmDedupKey, dmDisplayTitle, dmRowId, highlightMatch, type FilterTab, type SortOrder } from './thread-list-utils';
 import { threadPrivacyApplies } from '@/components/chat/thread-privacy-control';
 import { prefetchChannelParticipants } from '@/lib/channel-participants-store';
+import { byNeed } from '@/muzmesh/chats/by-need'; // Muzmesh: chats by need
+import { useWaitingBots } from '@/muzmesh/chats/use-need'; // Muzmesh
 
 export function ThreadList() {
   const {
@@ -119,7 +121,7 @@ export function ThreadList() {
   const allRows = mergeConversationRows(visibleSessions, matchingDMs, sortOrder, dmTitle);
   const sortedDMRows = mergeConversationRows([], matchingDMs, sortOrder, dmTitle);
   const starredRows = mergeConversationRows(visibleSessions, matchingDMs.filter(dm => dm.starred), sortOrder, dmTitle);
-  const shortcutIds = isSearching || grouped ? [] : filter === 'all' ? allRows.map(r => r.id)
+  const shortcutIds = isSearching || grouped ? [] : filter === 'all' ? [] /* Muzmesh: grouped by need */
     : filter === 'dms' ? sortedDMRows.map(r => r.id) : filter === 'starred' ? starredRows.map(r => r.id) : visibleSessions.map(s => s.sessionId);
 
   const inProject = (s: WorkspaceSession) => projectModel.selected === 'all' || projectOf(s.sessionId) === projectModel.selected;
@@ -217,7 +219,14 @@ export function ThreadList() {
       </div>
     ));
 
+  const waitingBots = useWaitingBots(); // Muzmesh
   const renderConversations = (rows: ConversationRow[], muted = false) => {
+    // Muzmesh: the plain list groups by what each chat needs (muzmesh/chats/by-need.ts).
+    if (!grouped && !isSearching && filter === 'all') return byNeed(rows, {
+      unread: id => unreadSessionIds.has(id) || unreadDmSessionIds.has(id), mentions: id => unreadSignals[id]?.mentions ?? 0,
+      running: id => activeSessionIds.has(id), waiting: waitingBots, now: Date.now(),
+    }).map(g => <section key={g.need} aria-label={t(`byNeed.${g.need}`)}><h3 className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">{t(`byNeed.${g.need}`)}</h3>
+      {g.rows.map(row => row.kind === 'thread' ? renderSessionRows([row.thread], muted, 99) : renderDMRows([row.dm], 99))}</section>);
     if (!grouped) return rows.map((row, index) => row.kind === 'thread' ? renderSessionRows([row.thread], muted, index) : renderDMRows([row.dm], index));
     const groups = [...projectModel.projects, { id: 'unorganized', name: t('threadProjects.unorganized'), color: 4 }].filter(p => projectModel.selected === 'all' || p.id === projectModel.selected);
     return <>

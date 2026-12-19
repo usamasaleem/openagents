@@ -5,5 +5,5 @@ import { lazyView } from '../lazy';
 /** Nav entry only; the view's code loads when the page is first opened. */
 export const homeExtension: MuzmeshExtension = {
   id: 'home',
-  views: [{ id: 'home', label: { 'en-US': 'Home', 'zh-CN': '主页' }, icon: LayoutDashboard, component: lazyView(() => import('./extension').then(m => m.HomeView)) }],
+  views: [{ id: 'home', label: { 'en-US': 'Today', 'zh-CN': '今天' }, icon: LayoutDashboard, component: lazyView(() => import('./extension').then(m => m.HomeView)) }],
 };

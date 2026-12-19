@@ -11,6 +11,7 @@ import { useLayout, type ViewMode } from "./layout-context"
 import { ListToggleButton } from "./list-collapse-button"
 import { ThreadTitle } from './thread-title'
 import { useExtensionViewTitle } from '@/muzmesh/hooks'
+import { isWorkMode, useWorkTabs } from "@/muzmesh/rail/work" // Muzmesh: Work tabs (Tasks, Projects, What we owe)
 
 const ACTIONS_SLOT_ID = "app-header-actions"
 const TITLE_SLOT_ID = "app-header-title"
@@ -142,6 +143,7 @@ export function AppHeader() {
   const { viewMode, isSidebarOpen, hasListPanel } = useLayout()
   const t = useT()
   const extensionTitle = useExtensionViewTitle(viewMode) // Muzmesh
+  const workTabs = useWorkTabs(viewMode) // Muzmesh
   const {
     files,
     selectedFileId,
@@ -155,7 +157,8 @@ export function AppHeader() {
   // A fresh workspace (no real agent, no threads) is in guided onboarding — the
   // threads view renders the onboarding flow, so title it "Onboarding".
   const isOnboarding =
-    !agents.some((a) => isRecentAgent(a) && !a.builtin) && sessions.length === 0
+    !agents.some((a) => isRecentAgent(a) && !a.builtin) && sessions.length === 0 &&
+    !agents.some((a) => !a.builtin) // Muzmesh: with bots (even offline) an empty Chats shows the team starter, not onboarding
 
   // Title: the selected item for list-backed views, the view name otherwise.
   let title: React.ReactNode
@@ -203,9 +206,11 @@ export function AppHeader() {
 
       {/* Title slot. The derived title is a fallback: once a view portals its
           own title in, the fallback is no longer the only child and hides. */}
+      {/* Muzmesh: on Work views the tabs replace the title, including one a view portals in */}
+      {workTabs && <div className="flex w-0 flex-1 items-center">{workTabs}</div>}
       <div
         id={TITLE_SLOT_ID}
-        className="flex w-0 flex-1 items-center gap-2 [&>[data-header-title-fallback]:not(:only-child)]:hidden"
+        className={cn("flex w-0 flex-1 items-center gap-2 [&>[data-header-title-fallback]:not(:only-child)]:hidden", workTabs && (isWorkMode(viewMode) ? "hidden" : "w-auto flex-none [&_h1]:sr-only [&_h2]:sr-only"))} // Muzmesh: Playbook keeps its portalled actions
       >
         <div data-header-title-fallback className="contents">
           {title}

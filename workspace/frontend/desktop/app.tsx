@@ -253,7 +253,7 @@ export default function App(): React.JSX.Element {
   }, []);
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>{/* Muzmesh: dark only */}
       <I18nProvider initialLocale={initialLocale} hasStoredLocale={!!host}>
         <AppearanceSync />
         <OpenAgentsAuthProvider>
