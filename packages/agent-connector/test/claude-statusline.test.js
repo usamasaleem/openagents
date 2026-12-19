@@ -37,7 +37,9 @@ describe('claude statusline hook', () => {
     const w = sl.readWindows({ env });
     assert.deepEqual(w.map((x) => [x.key, x.usedPercent]), [['five_hour', 12], ['seven_day', 34]]);
     assert.ok(w[0].observedAt);
-    assert.equal(fs.statSync(path.join(home, 'live', sl.SNAPSHOT)).mode & 0o077, 0);
+    if (process.platform !== 'win32') {                         // Windows has no POSIX permission bits
+      assert.equal(fs.statSync(path.join(home, 'live', sl.SNAPSHOT)).mode & 0o077, 0);
+    }
   });
   it('a document without limits does not erase the last good numbers', () => {
     spawnSync(process.execPath, [SCRIPT], { input: JSON.stringify(doc(12, 34)), env });
