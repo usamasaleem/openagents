@@ -17,7 +17,7 @@ export const COMPANY: { id: CompanyId; modes: string[] }[] = [
 export const TODAY_MODE = 'ext:home';
 
 /** Order of the More menu; views not listed follow in their rail order. */
-const MORE_ORDER = ['files', 'inbox', 'ext:business', 'ext:websites', 'ext:development', 'browser', 'ext:usage'];
+const MORE_ORDER = ['files', 'inbox', 'ext:company', 'ext:business', 'ext:websites', 'ext:development', 'browser', 'ext:usage'];
 
 export interface Grouped<T> { id: CompanyId; items: T[] }
 

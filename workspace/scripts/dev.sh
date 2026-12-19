@@ -68,7 +68,7 @@ start_frontend() {
   (
     cd "$FE"
     export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-http://127.0.0.1:$BACKEND_PORT}"
-    exec node_modules/.bin/next dev -p "$FRONTEND_PORT"
+    exec node_modules/.bin/next dev -H 127.0.0.1 -p "$FRONTEND_PORT"
   ) &
   PIDS+=("$!")
 }

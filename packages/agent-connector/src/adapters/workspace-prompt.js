@@ -17,6 +17,7 @@ const { computerNote } = require('../muzmesh/computer'); // Muzmesh
 const { workRulesNote } = require('../muzmesh/work-rules'); // Muzmesh
 const { lessonsNote } = require('../muzmesh/lessons'); // Muzmesh
 const { jobNote } = require('../muzmesh/jobs'); // Muzmesh
+const { brainNote } = require('../muzmesh/brain'); // Muzmesh
 const { SITE_HINT } = require('../muzmesh/browser-hints'); // Muzmesh
 
 /**
@@ -156,7 +157,7 @@ function buildWorkspaceIdentity(agentName, workspaceId, channelName, mode = 'exe
       `- Workspace ID: ${workspaceId}\n` +
       '- Channel: the one named in your instructions for this conversation\n\n' +
       buildSharedChannelNote() +
-      computerNote(agentName, workspaceId) + workRulesNote() + jobNote(agentName, workspaceId) + lessonsNote(agentName, workspaceId) // Muzmesh
+      computerNote(agentName, workspaceId) + workRulesNote() + jobNote(agentName, workspaceId) + brainNote(agentName, workspaceId) + lessonsNote(agentName, workspaceId) // Muzmesh
     );
   }
   const priorContext = toolMode === 'skills'
@@ -192,7 +193,7 @@ function buildWorkspaceIdentity(agentName, workspaceId, channelName, mode = 'exe
     modelLine +
     '\n' +
     priorContext +
-    computerNote(agentName, workspaceId) + workRulesNote() + jobNote(agentName, workspaceId) + lessonsNote(agentName, workspaceId) // Muzmesh
+    computerNote(agentName, workspaceId) + workRulesNote() + jobNote(agentName, workspaceId) + brainNote(agentName, workspaceId) + lessonsNote(agentName, workspaceId) // Muzmesh
   );
 }
 
