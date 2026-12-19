@@ -22,3 +22,15 @@ test('settings json wires one Bash hook', () => {
   assert.equal(s.hooks.PreToolUse[0].matcher, 'Bash');
   assert.match(s.hooks.PreToolUse[0].hooks[0].command, /hook\.js/);
 });
+
+test('shims refuse, and every agent env gets them first on PATH', () => {
+  const { guardedEnv } = require('../src/muzmesh/guard');
+  const { spawnSync } = require('node:child_process');
+  const env = guardedEnv({ PATH: '/usr/bin:/bin' });
+  assert.match(env.PATH, /guard[\\/]shims/);
+  const r = spawnSync('sh', ['-c', 'open -a Slack'], { env, encoding: 'utf8' });
+  assert.equal(r.status, 126);
+  assert.match(r.stderr, /blocked/);
+  const ok = spawnSync('sh', ['-c', 'echo fine'], { env, encoding: 'utf8' });
+  assert.equal(ok.stdout.trim(), 'fine');
+});

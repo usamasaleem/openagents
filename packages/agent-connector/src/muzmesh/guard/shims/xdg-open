@@ -1,0 +1,13 @@
+#!/bin/sh
+# Muzmesh: agents never open apps or pages on the host Mac's own screen.
+if [ "${MUZMESH_ALLOW_GUI:-}" = "1" ]; then
+  me=$(cd "$(dirname "$0")" && pwd)
+  oldifs=$IFS; IFS=:
+  for d in $PATH; do
+    [ "$d" = "$me" ] && continue
+    [ -x "$d/xdg-open" ] && { IFS=$oldifs; exec "$d/xdg-open" "$@"; }
+  done
+  IFS=$oldifs
+fi
+echo "Muzmesh: blocked. This would open something on the host Mac's own screen, which is not the person's computer. Tell the person you cannot open apps on their computer, give them the link to open themselves, or use the shared workspace browser only if they accept that everyone sees it." >&2
+exit 126

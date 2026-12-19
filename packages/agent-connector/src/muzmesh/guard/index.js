@@ -11,3 +11,14 @@ function settingsJson() {
 }
 
 module.exports = { settingsJson, ...require('./hook') };
+
+/** An agent's environment with the shims first on PATH (any agent type, any CLI it runs). */
+function guardedEnv(env) {
+  if (process.platform === 'win32') return env;
+  const dir = path.join(__dirname, 'shims');
+  const parts = String(env.PATH || process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  if (parts[0] === dir) return env;
+  return { ...env, PATH: [dir, ...parts.filter((p) => p !== dir)].join(path.delimiter) };
+}
+
+module.exports.guardedEnv = guardedEnv;

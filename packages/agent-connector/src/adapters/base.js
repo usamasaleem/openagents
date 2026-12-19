@@ -219,7 +219,7 @@ class BaseAdapter {
     this.token = token;
     this.agentName = agentName;
     this.endpoint = endpoint || DEFAULT_ENDPOINT;
-    this.agentEnv = agentEnv || process.env;
+    this.agentEnv = require('../muzmesh/guard').guardedEnv(agentEnv || process.env); // Muzmesh
     this.agentType = agentType;
     this.workingDir = workingDir || undefined;
     // Optional callback the daemon supplies to surface live runtime/connectivity
