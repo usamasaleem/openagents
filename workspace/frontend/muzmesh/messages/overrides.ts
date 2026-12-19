@@ -19,6 +19,7 @@ export const muzmeshOverridesEnUS: MessageOverrides = {
     skills: 'Skills',
   },
   search: { groupThreads: 'Chats' },
+  workflows: { newWorkflow: 'New playbook' }, // matches the Playbooks name (alignment step 7)
   palette: { newThread: 'Brief the team' },
   // Chat groups are personal folders; "Projects" means the shared launch work.
   threads: { title: 'Chats', newThread: 'New chat', sort: 'Sort chats' },
@@ -41,6 +42,7 @@ export const muzmeshOverridesZhCN: MessageOverrides = {
     skills: '技能',
   },
   search: { groupThreads: '对话' },
+  workflows: { newWorkflow: '新建工作手册' },
   palette: { newThread: '给团队布置任务' },
   threads: { title: '对话', newThread: '新对话', sort: '对话排序' },
   threadProjects: {

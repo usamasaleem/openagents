@@ -86,7 +86,7 @@ export const muzmeshMessagesEnUS = {
     },
     kit: {
       open: 'See what {name} works with', see: 'See its kit', reach: 'Can reach', use: 'Can use', knows: 'Knows how to', works: 'Works from',
-      apps: 'Apps and accounts', appsUnknown: 'Not reported yet. Gmail, LinkedIn and others live in the bot\'s own tools on its machine.',
+      apps: 'Apps and accounts', appsUnknown: 'Set up in the bot\'s own tools on its machine (Gmail, LinkedIn and others). The workspace does not see them.',
       browser: 'Browser', computer: 'Its computer', files: 'Files', yes: 'Yes', off: 'Turned off',
       computerYes: 'Can run things on the machine it works from', computerNo: 'None, it works in the cloud',
       noSkills: 'No extra skills installed yet.', onComputer: 'On a computer', inCloud: 'In the cloud', thinks: 'Thinks with', defaultModel: 'its default model',
@@ -581,7 +581,7 @@ export const muzmeshMessagesEnUS = {
     signIn: "Projects are shared with your team, so they need your account. Sign in to see and make projects.", signInBtn: "Sign in",
   },
   needsYou: {
-    title: "Needs you", empty: "Nothing needs you. The team is on it.",
+    title: "Needs you", empty: "Nothing needs you. The team is on it.", tasksFailed: "Could not check tasks and promises, so this list may be missing some. Trying again every 20 seconds.",
     othersWaiting: { one: "{count} approval is waiting on someone else.", other: "{count} approvals are waiting on someone else." },
     moreApprovals: { one: "+{count} more in the inbox", other: "+{count} more in the inbox" },
     asking: "{name} is waiting on your answer", aBot: "A bot", answer: "Answer",

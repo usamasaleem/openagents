@@ -12,8 +12,8 @@ import { useWorkspace } from '@/lib/workspace-context';
 import { agentLabel } from '@/lib/helpers';
 import { useT } from '@/lib/i18n';
 import type { RoutineItem, WorkspaceSession } from '@/lib/types';
-import { ChatStone } from './studio-chat';
-import studio from './studio-chat.module.css';
+import { ChatStone } from '@/muzmesh/chats/studio-chat'; // Muzmesh
+import studio from '@/muzmesh/chats/studio-chat.module.css'; // Muzmesh
 import { DmAvatars } from './dm-avatars';
 import { ForkTag } from './fork-thread';
 import { ThreadPrivacyControl, threadPrivacyApplies } from './thread-privacy-control';

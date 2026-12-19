@@ -27,21 +27,30 @@ export function lastWorkMode(): string {
   return 'issues';
 }
 
-/** The three tabs, or null outside Work. Remembers the tab in use. */
+/**
+ * Playbook (alignment step 7) is one area the same way: Playbooks, Skills,
+ * Knowledge and Schedules as header tabs. Its views are upstream's, unchanged.
+ */
+export const PLAYBOOK_MODES = ['workflows', 'skills', 'knowledge', 'routines'] as const;
+const isPlaybookMode = (mode: string) => (PLAYBOOK_MODES as readonly string[]).includes(mode);
+
+/** The tabs of the area a view belongs to (Work or Playbook), or null. Work remembers the tab in use. */
 export function WorkTabs({ phone = false }: { phone?: boolean }) {
   const t = useT();
   const { viewMode, openView, openMobileList } = useLayout();
   const ext = new Set<string>(useExtensionNavItems({ hasAgents: true }).map((i) => i.mode));
-  const active = isWorkMode(viewMode);
+  const work = isWorkMode(viewMode);
   React.useEffect(() => {
-    if (!active) return;
+    if (!work) return;
     try { localStorage.setItem(KEY, viewMode); } catch { /* storage unavailable */ }
-  }, [active, viewMode]);
-  if (!active) return null;
-  const tabs = WORK_MODES.filter((m) => m === 'issues' || ext.has(m));
-  const label = (m: string) => t(m === 'issues' ? 'work.tasks' : m === 'ext:projects' ? 'work.projects' : 'work.promises');
+  }, [work, viewMode]);
+  if (!work && !isPlaybookMode(viewMode)) return null;
+  const tabs: readonly string[] = work ? WORK_MODES.filter((m) => m === 'issues' || ext.has(m)) : PLAYBOOK_MODES;
+  const label = (m: string) => work
+    ? t(m === 'issues' ? 'work.tasks' : m === 'ext:projects' ? 'work.projects' : 'work.promises')
+    : t(`views.${m}` as 'views.workflows');
   return (
-    <nav id="mm-work" className={s.tabs} data-phone={phone || undefined} aria-label={t('work.title')}>
+    <nav id="mm-work" className={s.tabs} data-phone={phone || undefined} aria-label={t(work ? 'work.title' : 'rail.playbook')}>
       {tabs.map((m) => (
         <button key={m} type="button" className={s.tab} aria-current={viewMode === m ? 'page' : undefined}
           onClick={() => { openView(m as Parameters<typeof openView>[0]); if (phone) openMobileList(); }}>
@@ -52,9 +61,9 @@ export function WorkTabs({ phone = false }: { phone?: boolean }) {
   );
 }
 
-/** Header hook: the Work tabs in place of the title on a Work view. */
+/** Header hook: an area's tabs in place of the title on a Work or Playbook view. */
 export function useWorkTabs(viewMode: string, phone = false): React.ReactNode | null {
-  return isWorkMode(viewMode) ? <WorkTabs phone={phone} /> : null;
+  return isWorkMode(viewMode) || isPlaybookMode(viewMode) ? <WorkTabs phone={phone} /> : null;
 }
 
 /**

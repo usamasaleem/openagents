@@ -41,7 +41,7 @@ html.dark body {
 }
 
 /* Pill actions everywhere, except buttons joined in a segmented group. */
-html.dark [data-slot="button"]:not([data-slot="button-group"] *) {
+html.dark :is([data-slot="button"], [data-slot$="-trigger"][data-variant]):not([data-slot="button-group"] *) {
   border-radius: var(--ws-r-pill);
 }
 
@@ -65,10 +65,11 @@ html.dark [data-slot="button"]:not([data-slot="button-group"] *) {
 
 /* Upstream default buttons ("New chat", "New issue") read as secondary: the rail's
    "Brief the team" is the screen's one primary. A dialog is its own screen, so its
-   confirm button stays white. */
-html.dark [data-slot="button"][data-variant="default"]:not([role="dialog"] *):not([role="alertdialog"] *) {
+   confirm button stays white. A Button used as a menu trigger carries the
+   trigger's data-slot, hence the :is. */
+html.dark :is([data-slot="button"], [data-slot$="-trigger"][data-variant])[data-variant="default"]:not([role="dialog"] *):not([role="alertdialog"] *) {
   background: var(--ws-raised); color: var(--ws-text); border-color: var(--ws-line-2);
 }
-html.dark [data-slot="button"][data-variant="default"]:not([role="dialog"] *):not([role="alertdialog"] *):hover {
+html.dark :is([data-slot="button"], [data-slot$="-trigger"][data-variant])[data-variant="default"]:not([role="dialog"] *):not([role="alertdialog"] *):hover {
   background: var(--ws-hover);
 }

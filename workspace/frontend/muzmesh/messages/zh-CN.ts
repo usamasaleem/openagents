@@ -84,7 +84,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     },
     kit: {
       open: '查看 {name} 的工具', see: '查看工具箱', reach: '能联系', use: '能使用', knows: '会做', works: '工作环境',
-      apps: '应用与账号', appsUnknown: '尚未上报。Gmail、LinkedIn 等在机器人自己机器上的工具里。',
+      apps: '应用与账号', appsUnknown: '在机器人自己机器上的工具里设置（Gmail、LinkedIn 等）。工作区看不到它们。',
       browser: '浏览器', computer: '它的电脑', files: '文件', yes: '可以', off: '已关闭',
       computerYes: '可以在所在的机器上运行操作', computerNo: '无，它在云端工作',
       noSkills: '还没有安装额外技能。', onComputer: '在电脑上', inCloud: '在云端', thinks: '使用模型', defaultModel: '默认模型',
@@ -579,7 +579,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     signIn: "项目会与团队共享，所以需要你的账号。登录后即可查看和创建项目。", signInBtn: "登录",
   },
   needsYou: {
-    title: "待你处理", empty: "没有需要你处理的事。团队在跟进。",
+    title: "待你处理", empty: "没有需要你处理的事。团队在跟进。", tasksFailed: "无法检查任务和承诺，这里可能缺少一些事项。每 20 秒重试一次。",
     othersWaiting: { one: "{count} 个审批在等其他人处理。", other: "{count} 个审批在等其他人处理。" },
     moreApprovals: { one: "收件箱里还有 {count} 个", other: "收件箱里还有 {count} 个" },
     asking: "{name} 在等你的回答", aBot: "一个机器人", answer: "回答",

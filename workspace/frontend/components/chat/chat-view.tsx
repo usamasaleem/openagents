@@ -38,8 +38,8 @@ import { useThreadActivity } from './use-thread-activity';
 import { useThreadDm } from './use-thread-dm';
 import { useChatSend, type ReplyTargets } from './use-chat-send';
 import { AcentaStarterCards } from './acenta-starter-cards';
-import { BotWelcome } from './studio-chat';
-import studio from './studio-chat.module.css';
+import { BotWelcome } from '@/muzmesh/chats/studio-chat'; // Muzmesh
+import studio from '@/muzmesh/chats/studio-chat.module.css'; // Muzmesh
 import { ChatViewHeader } from './chat-view-header';
 import { ConnectAgentNotice, OfflineAgentsBanner, ProbeFailureBanner, type FailingProbe } from './chat-view-banners';
 import { NoThreadSelected, ThreadEmpty } from './chat-view-empty';

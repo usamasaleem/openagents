@@ -33,9 +33,9 @@ export function useNeedsYouBasics() {
 
 /** Late and due-today promises, most urgent first (shared task feed). */
 export function useUrgentPromises() {
-  const { issues, reload } = useTasks();
+  const { issues, error, reload } = useTasks();
   const promises = (issues ?? []).filter((i) => !isIdea(i)).map((i) => toPromise(i)).filter(urgent).sort(byUrgency);
-  return { promises, reload };
+  return { promises, reload, failed: !!error && !issues };
 }
 
 /**
@@ -49,7 +49,7 @@ export function NeedsYou() {
   const { openView, openMobileDetail } = useLayout();
   const { workspace, currentUser, setCurrentSessionId } = useWorkspace();
   const { approvals, othersWaiting, asking, unread } = useNeedsYouBasics();
-  const { promises, reload } = useUrgentPromises();
+  const { promises, reload, failed } = useUrgentPromises();
   const [busy, setBusy] = React.useState<string | null>(null);
   const wsPath = workspace?.slug || workspace?.workspaceId || '';
   const total = approvals.length + asking.length + promises.length + unread; // same number as the rail's Today
@@ -67,7 +67,8 @@ export function NeedsYou() {
       <h2 id="mm-needs-title" className={s.title}>
         {t('needsYou.title')}{total > 0 && <span className={s.count}>{total}</span>}
       </h2>
-      {total === 0 && <p className={s.empty}>{t('needsYou.empty')}{othersWaiting > 0 && <> {t('needsYou.othersWaiting', { count: othersWaiting })}</>}</p>}
+      {failed && <p className={s.empty} role="status">{t('needsYou.tasksFailed')}</p>}
+      {total === 0 && !failed && <p className={s.empty}>{t('needsYou.empty')}{othersWaiting > 0 && <> {t('needsYou.othersWaiting', { count: othersWaiting })}</>}</p>}
 
       {approvals.length > 0 && <div className={s.approvals}>
         {approvals.slice(0, SHOWN).map((a) => <ApprovalCard key={a.id} approval={a} />)}
