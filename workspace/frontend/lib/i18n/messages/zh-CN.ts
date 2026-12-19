@@ -3367,6 +3367,8 @@ export const messages: Messages = {
     claimAgent: '认领为我的',
     ownerSaved: '所有者已更新',
     visibilitySaved: '可见范围已更新',
+    shareAllWithTeam: '全部共享给团队',
+    sharedAllWithTeam: '所有智能体已共享给整个团队',
     saveFailed: '保存失败',
     saveForbidden: '只有智能体所有者可以修改',
     personalNeedsOwner: '请先设置所有者，再把智能体设为个人',

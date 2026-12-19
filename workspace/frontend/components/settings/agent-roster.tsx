@@ -58,6 +58,7 @@ export function AgentRoster({ me, members }: { me: WorkspaceMe; members: TeamMem
   const health = useAgentHealth();
   const [agents, setAgents] = useState<WorkspaceAgent[] | null>(null);
   const [busyAgent, setBusyAgent] = useState<string | null>(null);
+  const [sharingAll, setSharingAll] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -106,8 +107,29 @@ export function AgentRoster({ me, members }: { me: WorkspaceMe; members: TeamMem
     }
   };
 
+  const sharable = (agents ?? []).filter((a) => a.visibility === 'personal' && canManageAgent(me, a.ownerEmail));
+  const shareAll = async () => {
+    setSharingAll(true);
+    const results = await Promise.allSettled(
+      sharable.map((a) => workspaceApi.updateAgentProfile(a.agentName, { visibility: 'team' })),
+    );
+    setSharingAll(false);
+    if (results.some((r) => r.status === 'rejected')) toast.error(t('collab.saveFailed'));
+    else toast.success(t('collab.sharedAllWithTeam'));
+    await load();
+  };
+
   return (
-    <SettingsCard title={t('collab.agentsSection')} description={t('collab.agentsSectionDescription')}>
+    <SettingsCard
+      title={t('collab.agentsSection')}
+      description={t('collab.agentsSectionDescription')}
+      action={sharable.length > 0 ? (
+        <Button size="sm" variant="outline" disabled={sharingAll} onClick={shareAll}>
+          {sharingAll && <Spinner className="size-3.5" />}
+          {t('collab.shareAllWithTeam')} ({sharable.length})
+        </Button>
+      ) : undefined}
+    >
       {agents === null ? (
         <ListLoading />
       ) : agents.length === 0 ? (

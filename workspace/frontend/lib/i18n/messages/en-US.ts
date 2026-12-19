@@ -3412,6 +3412,8 @@ export const messages = {
     claimAgent: 'Claim as mine',
     ownerSaved: 'Owner updated',
     visibilitySaved: 'Visibility updated',
+    shareAllWithTeam: 'Share all with team',
+    sharedAllWithTeam: 'Agents shared with the whole team',
     saveFailed: 'Could not save that change',
     saveForbidden: 'Only the agent owner can change this',
     personalNeedsOwner: 'Set an owner before making an agent personal',
