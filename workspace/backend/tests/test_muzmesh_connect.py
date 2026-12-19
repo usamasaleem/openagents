@@ -22,7 +22,10 @@ def test_script_carries_code_and_token(client, workspace, db, monkeypatch):
     assert "https://ai.example.com" in r.text and "id123.access" in r.text
     assert "attachment" in r.headers["content-disposition"]
     m = client.get("/v1/muzmesh/connect/script", params={"code": "ABCD2345", "os": "mac"})
-    assert m.text.startswith("#!/bin/bash") and "muzmesh-connect.command" in m.headers["content-disposition"]
+    import io, zipfile
+    z = zipfile.ZipFile(io.BytesIO(m.content))
+    assert z.read("muzmesh-connect.command").startswith(b"#!/bin/bash")
+    assert (z.getinfo("muzmesh-connect.command").external_attr >> 16) & 0o111
 
 
 def test_dead_codes_get_nothing(client, workspace, db):

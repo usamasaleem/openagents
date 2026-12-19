@@ -30,7 +30,7 @@ export function ConnectPcCard() {
       a.remove();
       toast.success(kind === 'windows'
         ? 'Downloaded. Right-click the file, then Run with PowerShell.'
-        : 'Downloaded. Open the file from Downloads (right-click, Open).');
+        : 'Downloaded. Open the zip, then double-click muzmesh-connect (if Mac blocks it: right-click, Open).');
     } catch {
       toast.error('Could not start. Try again.');
     } finally {

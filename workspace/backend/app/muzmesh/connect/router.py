@@ -115,6 +115,17 @@ def connect_script(code: str, os: str = "windows", db: Session = Depends(get_db)
         cf_id=_q(__import__("os").environ.get("MUZMESH_CF_ACCESS_CLIENT_ID", "")),
         cf_secret=_q(__import__("os").environ.get("MUZMESH_CF_ACCESS_CLIENT_SECRET", "")),
     )
+    if filename.endswith(".command"):
+        # A plain download has no "run" permission on macOS, so ship it zipped
+        # with the permission set: unzip, double-click, done.
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            info = zipfile.ZipInfo(filename)
+            info.external_attr = (0o100755 << 16)
+            z.writestr(info, body)
+        return Response(buf.getvalue(), media_type="application/zip",
+                        headers={"Content-Disposition": 'attachment; filename="muzmesh-connect-mac.zip"', "Cache-Control": "no-store"})
     return Response(body, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
