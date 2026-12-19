@@ -20,6 +20,7 @@ import { sortBots } from '../bots/jobs';
 import s from './today.module.css';
 import { DotDigits } from '../theme/dot-digits';
 import { NeedsYou } from './needs-you';
+import { BriefingPanel } from '../briefing/panel';
 
 const card = s.panel;
 const heading = s.heading;
@@ -83,6 +84,7 @@ export function Home({ storageKey }: { storageKey: string }) {
         </div>
       </header>
       <NeedsYou />
+      <BriefingPanel />
       <Pulse />
       <ProjectQueue />
       {shown.length === 0 && <p className="text-muted-foreground">{t('home.allHidden')}</p>}
