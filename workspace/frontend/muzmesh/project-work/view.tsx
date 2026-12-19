@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleCheck,
   History,
+  ListChecks,
   LockKeyhole,
   MessageCircle,
   Plus,
@@ -34,11 +35,15 @@ import {
 import { consumeRoute, useProjects, type Route } from './data';
 import { Assistant } from './assistant';
 import { ProjectChats } from './chats';
+import { ProjectActivity, ProjectTasks, ShareOlderThreads } from './team-details';
+import { useT } from '@/lib/i18n';
+import { useOpenAgentsAuth } from '@/lib/openagents-auth-context';
+import type { Project } from '../team/api';
 import s from '../project-demo/room.module.css';
 import c from './projects.module.css';
 
 type Store = ReturnType<typeof useProjects>;
-type Panel = 'work' | 'people' | 'history' | 'discussion';
+type Panel = 'work' | 'people' | 'history' | 'discussion' | 'tasks';
 const tint = (id: Stage) => ({ '--glowColor': JOB_COLORS[spec[id].icon][1] }) as CSSProperties;
 const when = (at: string) => new Date(at).toLocaleString();
 const short = (email: string) => email.split('@')[0];
@@ -52,8 +57,10 @@ export function ProjectView() {
 
 function Browser() {
   const store = useProjects();
-  const { data, local, busy, write, error, refresh, clearError } = store;
-  const { openView, viewMode } = useLayout();
+  const { data, signIn, busy, write, error, refresh, clearError } = store;
+  const { viewMode } = useLayout();
+  const t = useT();
+  const auth = useOpenAgentsAuth();
   const [route, go] = useState<Route>({});
   useEffect(() => {
     if (viewMode !== 'ext:projects') return;
@@ -91,7 +98,6 @@ function Browser() {
               Projects
             </button>
           ) : <span />}
-          {local && route.id && <span>Local project</span>}
           <button
             className={s.quiet}
             disabled={busy}
@@ -109,7 +115,16 @@ function Browser() {
             {error}
           </p>
         )}
-        {!data && !error && <p>Loading projects…</p>}
+        {signIn && (
+          <div className={s.intro}>
+            <div>
+              <h1>Projects</h1>
+              <p>{t('projectTeam.signIn')}</p>
+            </div>
+            <button className={s.quiet} onClick={() => void auth.signIn()}>{t('projectTeam.signInBtn')}</button>
+          </div>
+        )}
+        {!data && !error && !signIn && <p>Loading projects…</p>}
         {current && active(current) ? (
           <Room key={current.id} route={route} project={current} store={store} />
         ) : (
@@ -119,9 +134,7 @@ function Browser() {
                 <div>
                   <h1>{existing ? current.name : 'Projects'}</h1>
                   <p>
-                    {local
-                      ? 'One shared brief, each department reviews its part. Saved in this browser only.'
-                      : 'One shared brief. Each department reviews its part.'}
+                    One shared brief. Each department reviews its part.
                   </p>
                 </div>
                 {data.editable && !existing && !creating && data.projects.length > 0 && (
@@ -185,9 +198,7 @@ function Browser() {
                       <p>
                         {existing
                           ? 'All existing project members can see this brief.'
-                          : local
-                            ? 'The work is saved locally.'
-                            : 'Only you have access until you add people.'}{' '}
+                          : 'Only you have access until you add people.'}{' '}
                         Bots run only when asked.
                       </p>
                       <button
@@ -230,14 +241,16 @@ function Browser() {
                   ))}
                 </div>
               )}
-              {existing && current.role !== 'owner' && (
-                <p>
-                  The project owner can start a workflow.{' '}
-                  <button className={s.quiet} onClick={() => openView('ext:team')}>
-                    Team board <ArrowRight size={15} />
-                  </button>
-                </p>
+              {existing && current.role !== 'owner' && <p>The project owner can start a workflow.</p>}
+              {existing && (
+                <div className={c.fields}>
+                  <ProjectChats project={current} data={data} write={write} refresh={refresh} />
+                  <ProjectTasks project={current} data={data} write={write} busy={busy} />
+                  <Members project={current} store={store} />
+                  <ProjectActivity project={current} />
+                </div>
               )}
+              {!existing && !creating && data.editable && <ShareOlderThreads reload={refresh} />}
             </>
           )
         )}
@@ -247,7 +260,8 @@ function Browser() {
 }
 
 function Room({ project: p, store, route }: { project: Active; store: Store; route: Route }) {
-  const { local, data, busy, write } = store;
+  const { data, busy, write, refresh } = store;
+  const t = useT();
   const me = data!.email;
   const { steps, entries, brief } = p.work;
   const [stage, select] = useState<Stage>(route.stage || next(p, me));
@@ -299,12 +313,10 @@ function Room({ project: p, store, route }: { project: Active; store: Store; rou
           <h1>{p.name}</h1>
           <p className={c.output}>{brief}</p>
         </div>
-        {!local && (
-          <button className={s.person} onClick={() => setPanel(panel === 'people' ? 'work' : 'people')}>
-            <Users size={16} />
-            {Object.keys(p.roles).length} · Project access
-          </button>
-        )}
+        <button className={s.person} onClick={() => setPanel(panel === 'people' ? 'work' : 'people')}>
+          <Users size={16} />
+          {Object.keys(p.roles).length} · Project access
+        </button>
       </div>
       <div className={s.layout}>
         <aside className={s.map}>
@@ -353,7 +365,11 @@ function Room({ project: p, store, route }: { project: Active; store: Store; rou
             <History size={15} />
             Decision history
           </button>
-          <ProjectChats projectId={p.id} />
+          <button className={s.historyBtn} onClick={() => setPanel('tasks')}>
+            <ListChecks size={15} />
+            {t('projectTeam.tasksTab')} {p.tasks.length}
+          </button>
+          <ProjectChats project={p} data={data!} write={write} refresh={refresh} />
           {!!inbox.length && (
             <button className={s.inbox} onClick={() => go(inbox[0].stage, 'discussion')}>
               {inbox.length} to answer <ArrowRight size={14} />
@@ -382,6 +398,11 @@ function Room({ project: p, store, route }: { project: Active; store: Store; rou
           </div>
           {panel === 'people' ? (
             <Members project={p} store={store} />
+          ) : panel === 'tasks' ? (
+            <>
+              <ProjectTasks project={p} data={data!} write={write} busy={busy} />
+              <ProjectActivity project={p} />
+            </>
           ) : panel === 'discussion' || panel === 'history' ? (
             <Discussion
               key={stage + panel}
@@ -637,7 +658,7 @@ function Output({ value, linksOnly = false }: { value: string; linksOnly?: boole
 }
 
 type Props = { project: Active; store: Store };
-function Members({ project: p, store: { busy, write } }: Props) {
+function Members({ project: p, store: { busy, write } }: { project: Project; store: Store }) {
   const [member, setMember] = useState('');
   const [role, setRole] = useState('member');
   return (
@@ -700,7 +721,7 @@ function Members({ project: p, store: { busy, write } }: Props) {
   );
 }
 
-function Assignment({ project, stage, store: { local, busy, write } }: Props & { stage: Stage }) {
+function Assignment({ project, stage, store: { busy, write } }: Props & { stage: Stage }) {
   const { roster, stateOf } = useDirectory();
   const step = project.work.steps[stage];
   const [email, assign] = useState(step.owner);
@@ -709,23 +730,21 @@ function Assignment({ project, stage, store: { local, busy, write } }: Props & {
     <details className={c.box}>
       <summary>
         <Users size={15} />
-        {local ? 'Choose a bot' : 'Assign reviewer and bot'}
+        Assign reviewer and bot
       </summary>
       <div className={c.fields}>
-        {!local && (
-          <select
-            aria-label="Reviewer"
-            disabled={stage === 'launch'}
-            value={email}
-            onChange={(e) => assign(e.target.value)}
-          >
-            {Object.entries(project.roles)
-              .filter(([, r]) => r !== 'viewer')
-              .map(([k]) => (
-                <option key={k}>{k}</option>
-              ))}
-          </select>
-        )}
+                <select
+          aria-label="Reviewer"
+          disabled={stage === 'launch'}
+          value={email}
+          onChange={(e) => assign(e.target.value)}
+        >
+          {Object.entries(project.roles)
+            .filter(([, r]) => r !== 'viewer')
+            .map(([k]) => (
+              <option key={k}>{k}</option>
+            ))}
+        </select>
         <select aria-label="Suggested bot" value={bot} onChange={(e) => setBot(e.target.value)}>
           <option value="">No preferred bot</option>
           {step.bot && !roster.some((a) => a.agentName === step.bot) && (
@@ -752,7 +771,7 @@ function Assignment({ project, stage, store: { local, busy, write } }: Props & {
 
 function Discussion({
   project: p,
-  store: { busy, write, data, local },
+  store: { busy, write, data },
   stage,
   history,
 }: Props & { stage: Stage; history: boolean }) {
@@ -826,18 +845,16 @@ function Discussion({
             }
           }}
         >
-          {!local && (
-            <select aria-label="Ask someone" value={to} onChange={(e) => ask(e.target.value)}>
-              <option value="">Comment</option>
-              {Object.entries(p.roles)
-                .filter(([k, r]) => k !== data?.email && r !== 'viewer')
-                .map(([k]) => (
-                  <option value={k} key={k}>
-                    Ask {k}
-                  </option>
-                ))}
-            </select>
-          )}
+                    <select aria-label="Ask someone" value={to} onChange={(e) => ask(e.target.value)}>
+            <option value="">Comment</option>
+            {Object.entries(p.roles)
+              .filter(([k, r]) => k !== data?.email && r !== 'viewer')
+              .map(([k]) => (
+                <option value={k} key={k}>
+                  Ask {k}
+                </option>
+              ))}
+          </select>
           <textarea
             value={message}
             maxLength={2000}

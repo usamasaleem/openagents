@@ -11,7 +11,7 @@ a brief goes to the department thread with its manager bot by default, a private
 one white primary per screen (the rail's "Brief the team");
 house rules worded as advisory until enforcement exists (built);
 machine and agent credentials may not write the chain of command (`PUT /v1/muzmesh/org` returns 403; built);
-browser-only projects removed, guests are told to sign in;
+browser-only projects removed, guests are told to sign in (built; the Team board merged into Projects, project chat links on the server);
 Business and Dev tools stay under More. The app is dark only.
 
 **Why.** The audit found about 24 sidebar entries, decisions spread over Inbox, What we owe and chats, a palette that did nothing in studio mode, and an org sync that could replace the server's chain of command with one browser's copy.

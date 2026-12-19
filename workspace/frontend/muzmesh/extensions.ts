@@ -1,7 +1,6 @@
 import { projectsExtension } from './project-work/meta';
 import { projectDemo } from './project-demo/meta';
 import { developmentExtension } from './development/meta';
-import { teamExtension } from './team/meta';
 import { businessExtension } from './business/meta';
 import { homeExtension } from './home/meta';
 import { floorExtension } from './floor/meta';
@@ -25,7 +24,6 @@ export const EXTENSIONS: MuzmeshExtension[] = [
   aboutExtension,
   reasoningEffortExtension,
   usageExtension,
-  teamExtension,
   businessExtension,
   developmentExtension,
   executionExtension,

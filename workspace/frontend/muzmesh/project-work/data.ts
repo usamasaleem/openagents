@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useWorkspace } from '@/lib/workspace-context';
 import { teamRequest, type Overview } from '../team/api';
-import { guest, localChange, localProject, type Change, type Active, type Stage } from './model';
+import type { Change, Stage } from './model';
 
 export type Route = { id?: string; stage?: Stage; discuss?: boolean; brief?: string };
 let destination: Route | undefined;
@@ -15,21 +15,18 @@ export function consumeRoute() {
   return r;
 }
 
-function localData(key: string): Overview {
-  return {
-    email: guest,
-    editable: true,
-    channels: {},
-    projects: JSON.parse(localStorage.getItem(key) || '[]'),
-  };
-}
+/** A change to a project's tasks, notes or linked chats (the old Team board's actions). */
+export type TeamAction = { action: 'task' | 'advance' | 'notes' | 'link' | 'unlink'; value: string; email?: string };
 
+/**
+ * Projects live on the server and are shared with the people added to them.
+ * Guests (not signed in) are asked to sign in: browser-only projects were
+ * removed (alignment D7) because nobody else could see them.
+ */
 export function useProjects() {
   const { workspace, currentUser } = useWorkspace();
-  const local = !currentUser.isAuthenticated;
-  const key = local
-    ? 'mm.projects.guest.' + workspace?.workspaceId
-    : JSON.stringify([workspace?.workspaceId, currentUser.id]);
+  const signIn = !currentUser.isAuthenticated;
+  const key = JSON.stringify([workspace?.workspaceId, currentUser.id]);
   const [value, setValue] = useState<{ key: string; data: Overview }>();
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -37,10 +34,10 @@ export function useProjects() {
   const generation = useRef(0);
   const data = value?.key === key ? value.data : undefined;
   const refresh = useCallback(async () => {
-    if (!workspace?.workspaceId) return;
+    if (!workspace?.workspaceId || signIn) return;
     const current = ++generation.current;
     try {
-      const fresh = local ? localData(key) : await teamRequest<Overview>();
+      const fresh = await teamRequest<Overview>();
       if (current === generation.current) {
         setValue({ key, data: fresh });
         setLoadError('');
@@ -51,15 +48,13 @@ export function useProjects() {
         const denied = status === 401 || status === 403 || status === 404;
         if (denied) setValue(undefined);
         setLoadError(
-          local
-            ? 'Could not read browser storage.'
-            : denied
-              ? 'Check your workspace membership and sign in again.'
-              : 'Could not refresh projects. Check your connection and retry.',
+          denied
+            ? 'Check your workspace membership and sign in again.'
+            : 'Could not refresh projects. Check your connection and retry.',
         );
       }
     }
-  }, [workspace?.workspaceId, local, key]);
+  }, [workspace?.workspaceId, signIn, key]);
 
   useEffect(() => {
     if (busy) return;
@@ -67,20 +62,18 @@ export function useProjects() {
     const run = () => {
       if (!document.hidden) void refresh();
     };
-    const timer = local ? undefined : window.setInterval(run, 10000);
+    const timer = signIn ? undefined : window.setInterval(run, 10000);
     window.addEventListener('focus', run);
-    window.addEventListener('storage', run);
     return () => {
       ++generation.current;
       clearInterval(timer);
       window.removeEventListener('focus', run);
-      window.removeEventListener('storage', run);
     };
   }, [refresh, busy]);
 
   async function write(
     p: Overview['projects'][number] | undefined,
-    args: { name: string; brief: string } | { work: Change } | { member: string; role: string },
+    args: { name: string; brief: string } | { work: Change } | { member: string; role: string } | TeamAction,
   ) {
     if (busy || !data?.editable) return;
     setBusy(true);
@@ -88,27 +81,16 @@ export function useProjects() {
     ++generation.current;
     try {
       let id = p?.id;
-      if (local) {
-        const fresh = localData(key);
-        if ('name' in args) {
-          const item = localProject(args.name, args.brief);
-          fresh.projects.unshift(item);
-          id = item.id;
-        } else if (p && 'work' in args) {
-          const index = fresh.projects.findIndex((x) => x.id === p.id);
-          if (fresh.projects[index]?.revision !== p.revision) throw { status: 409 };
-          fresh.projects[index] = localChange(p as Active, args.work);
-        } else throw Error('Unsupported local operation');
-        localStorage.setItem(key, JSON.stringify(fresh.projects));
-        setValue({ key, data: fresh });
-      } else if ('name' in args) {
+      if ('name' in args) {
         id = (await teamRequest<{ id: string }>('', 'POST', args)).id;
       } else if (p) {
         await teamRequest('/' + p.id, 'PATCH', {
           revision: p.revision,
           ...('work' in args
             ? { action: 'work', work: args.work }
-            : { action: 'access', email: args.member, value: args.role }),
+            : 'action' in args
+              ? args
+              : { action: 'access', email: args.member, value: args.role }),
         });
       }
       return id;
@@ -121,13 +103,11 @@ export function useProjects() {
             ? 'You do not have permission for this action.'
             : status === 422
               ? 'Check the assignment, inputs and required approvals.'
-              : local
-                ? 'Could not save. Check available browser storage.'
-                : 'Save failed. Check your connection and retry.',
+              : 'Save failed. Check your connection and retry.',
       );
     } finally {
       setBusy(false);
     }
   }
-  return { data, local, error: error || loadError, busy, write, refresh, clearError: () => setError('') };
+  return { data, signIn, error: error || loadError, busy, write, refresh, clearError: () => setError('') };
 }

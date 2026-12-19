@@ -3,13 +3,13 @@ import { companyGroups, companyOfMode, moreItems } from './groups';
 
 const m = (...modes: string[]) => modes.map((mode) => ({ mode }));
 const ALL = m('threads', 'issues', 'files', 'browser', 'routines', 'knowledge', 'inbox', 'skills', 'workflows', 'agents',
-  'ext:home', 'ext:usage', 'ext:team', 'ext:business', 'ext:development', 'ext:floor', 'ext:new-thing');
+  'ext:home', 'ext:usage', 'ext:departments', 'ext:business', 'ext:development', 'ext:floor', 'ext:new-thing');
 
 describe('sidebar map', () => {
   it('puts Team and Playbook views under Company, main view first', () => {
     const g = companyGroups(ALL);
     expect(g.map((x) => x.id)).toEqual(['team', 'playbook']);
-    expect(g[0].items.map((i) => i.mode)).toEqual(['ext:team', 'agents', 'ext:floor']);
+    expect(g[0].items.map((i) => i.mode)).toEqual(['ext:departments', 'agents', 'ext:floor']);
     expect(g[1].items.map((i) => i.mode)).toEqual(['workflows', 'skills', 'knowledge', 'routines']);
   });
   it('lists every other view in More, so nothing is lost', () => {

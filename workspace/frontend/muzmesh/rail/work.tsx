@@ -75,7 +75,7 @@ export function useStudioTabs() {
     { mode: 'threads', icon: MessageSquare, label: t('studio.chats'), current: viewMode === 'threads',
       open: () => { setThreadFilter('all'); go('threads')(); } },
     { mode: 'issues', icon: ListChecks, label: t('work.title'), current: isWorkMode(viewMode), open: () => go(lastWorkMode())() },
-    { mode: 'ext:team', icon: Users, label: t('rail.team'), current: companyOfMode(viewMode) === 'team', open: go('ext:team') },
+    { mode: 'ext:departments', icon: Users, label: t('rail.team'), current: companyOfMode(viewMode) === 'team', open: go('ext:departments') },
   ];
   return tabs.filter((tab) => !tab.mode.startsWith('ext:') || ext.has(tab.mode)) as { mode: Mode; icon: typeof Sun; label: string; current: boolean; open: () => void }[];
 }

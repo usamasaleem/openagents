@@ -576,6 +576,10 @@ export const muzmeshMessagesEnUS = {
     enable: "Let agents use the browser",
   },
   work: { title: "Work", tasks: "Tasks", projects: "Projects", promises: "What we owe" },
+  projectTeam: {
+    noTasks: "No tasks yet.", newTask: "New task", tasksTab: "Tasks and activity",
+    signIn: "Projects are shared with your team, so they need your account. Sign in to see and make projects.", signInBtn: "Sign in",
+  },
   needsYou: {
     title: "Needs you", empty: "Nothing needs you. The team is on it.",
     othersWaiting: { one: "{count} approval is waiting on someone else.", other: "{count} approvals are waiting on someone else." },
