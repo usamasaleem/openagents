@@ -71,6 +71,12 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     experiment: '实验 · 方案 A：承诺 · 基于现有任务，不存储新数据',
   },
   bots: {
+    brief: {
+      toDept: '交给一个部门', suggested: '推荐', lead: '由 {manager} 负责',
+      hint: '打开该部门的共享对话，并把你的任务放在草稿里。部门里的每个机器人都能接手自己的部分。',
+      orPrivate: '或者私下交给一个机器人', failed: '无法打开部门对话。请重试，或私下交给一个机器人。',
+      noDepts: '还没有部门有机器人。把机器人分到部门后，就能把任务交给整个团队。',
+    },
     home: {
       views: '视图', tab: { team: '团队', org: '组织', rules: '规则' },
       team: '团队', needs: '需要你', recent: '最近', nothing: '没有需要你处理的事。团队在跟进。',

@@ -17,3 +17,12 @@
 }
 :global(#mm-bots#mm-bots) .brief textarea:focus { outline: 1px solid #9685d0; }
 :global(#mm-bots#mm-bots) .brief p { color: var(--muted); font-size: 13px; margin: 12px 0 18px; }
+/* D3: send a brief to a department's thread (default) */
+:global(#mm-bots#mm-bots) .depts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+:global(#mm-bots#mm-bots) .depts button { display: inline-flex; gap: 8px; align-items: baseline; min-height: 40px; }
+:global(#mm-bots#mm-bots) .depts button small { color: var(--muted); font-size: 12px; font-weight: 400; }
+:global(#mm-bots#mm-bots) .depts button em { font-style: normal; font-size: 11px; color: var(--ws-text); background: var(--ws-hover); border-radius: 999px; padding: 1px 8px; }
+:global(#mm-bots#mm-bots) .depts button[aria-busy=true] { opacity: .6; }
+:global(#mm-bots#mm-bots) .depts p { flex-basis: 100%; margin: 4px 0 0; }
+:global(#mm-bots#mm-bots) .label { flex-basis: 100%; color: var(--muted); font-size: 12px; font-weight: 500; margin: 0; }
+:global(#mm-bots#mm-bots) .brief > .label { margin: 18px 0 0; }

@@ -8,19 +8,22 @@ import { BotIcon, ICON_LABELS, JOB_COLORS } from './bot-icon';
 import { useDirectory } from './directory';
 import { jobLine, sortBots } from './jobs';
 import { useWorkspace } from '@/lib/workspace-context';
+import { workspaceApi } from '@/lib/api';
 import { dmSessionId, myAddress } from '@/lib/dm';
-import { draftStore } from '@/components/chat/chat-message-cache';
+import { addDraft, briefDepartment, deptTarget, type DeptTarget } from './dept-brief';
 import { useLocale } from '../hooks';
 import { recommend } from './recommend';
 import d from './delegate.module.css';
 import s from './bots.module.css';
 
 export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
-  const { t, roster, openView, sections, bots, nameOf, stateOf, iconOf, chat } = useDirectory();
+  const { t, roster, openView, sections, bots, nameOf, stateOf, iconOf, chat, openMobileDetail } = useDirectory();
   const [query, setQuery] = useState('');
   const { delegating = false, setDelegating } = bots;
   const [task, setTask] = useState('');
-  const { currentUser } = useWorkspace();
+  const { currentUser, sessions, createSession, setCurrentSessionId } = useWorkspace();
+  const [sending, setSending] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const zh = useLocale().startsWith('zh');
   const hint = zh ? '描述任务，例如写一篇 LinkedIn 帖子' : 'Describe a task, e.g. Write a LinkedIn post';
   const department = (key: string) => {
@@ -35,6 +38,19 @@ export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
   const brief = delegating ? task.trim() : '';
   const picks = brief ? recommend(brief, roster, iconOf, a => department(a.agentName), a => stateOf(a) === 'ready') : [];
   const visible = !delegating ? matches : picks.length ? picks.map(p => p.agent) : sortBots(roster, stateOf);
+
+  // D3: the department of the best-matching bot is suggested first.
+  const targets = sections.map(g => deptTarget(g.section.id, nameOf(g.section), bots.sections, bots.leads, roster)).filter((x): x is DeptTarget => !!x);
+  const suggested = picks.length ? bots.sections.assign[picks[0].agent.agentName] : targets[0]?.id;
+  const ordered = [...targets].sort((x, y) => Number(y.id === suggested) - Number(x.id === suggested));
+  const sendTo = async (target: DeptTarget) => {
+    setSending(target.id); setFailed(false);
+    try {
+      await briefDepartment(target, brief, sessions, createSession, (c, a) => workspaceApi.addChannelParticipant(c, a), (id) => {
+        setCurrentSessionId(id); setDelegating(false); openView('threads'); openMobileDetail();
+      });
+    } catch { setFailed(true); } finally { setSending(null); }
+  };
 
   return <div id="mm-bots" className={s.mm}>
     <div className={s.starter}>
@@ -54,11 +70,24 @@ export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
         <textarea rows={2} value={task} autoFocus placeholder={hint} aria-label={hint}
           onChange={e => setTask(e.target.value)} />
         <p role="status">{!brief ? (zh ? '输入任务即可根据技能推荐机器人。' : 'Type a brief to match bots by role and skills.')
-          : picks.length ? (zh ? '推荐机器人' : 'Suggested bots') : (zh ? '没有匹配项，请自行选择。' : 'No close match. Choose a bot below.')}
+          : picks.length ? (zh ? '推荐机器人。' : 'Suggested bots.') : (zh ? '没有匹配项，请自行选择。' : 'No close match. Choose a bot below.')}
           {brief && (zh ? ' 点击机器人以打开草稿。' : ' Pick one to open an unsent draft.')}</p>
+        {brief && <div className={d.depts} role="group" aria-label={t('bots.brief.toDept')}>
+          <span className={d.label}>{t('bots.brief.toDept')}</span>
+          {ordered.length ? ordered.map(target => (
+            <button key={target.id} type="button" className={target.id === suggested ? `${s.pill} ${s.pillGo}` : s.pill}
+              disabled={!!sending} aria-busy={sending === target.id} onClick={() => void sendTo(target)}>
+              {target.name}<small>{t('bots.brief.lead', { manager: target.manager })}</small>
+              {target.id === suggested && <em>{t('bots.brief.suggested')}</em>}
+            </button>
+          )) : <p>{t('bots.brief.noDepts')}</p>}
+          {ordered.length > 0 && <p>{t('bots.brief.hint')}</p>}
+          {failed && <p role="alert">{t('bots.brief.failed')}</p>}
+        </div>}
         <button className={s.pill} onClick={() => { navigate({ brief }); openView('ext:projects'); }}>
           {zh ? '创建跨部门项目' : 'Start a team project'} ↗
         </button>
+        {brief && <p className={d.label}>{t('bots.brief.orPrivate')}</p>}
       </div> : <div className={s.tools}>
         <div className={s.search}>
           <Search size={17} />
@@ -75,12 +104,7 @@ export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
           const state = stateOf(a);
           const detail = picks[index]?.matches.join(' · ') || jobLine(a) || department(a.agentName) || ICON_LABELS[icon];
           return <button key={a.agentName} className={s.person} onClick={() => {
-            if (brief) {
-              const id = dmSessionId(myAddress(currentUser), `openagents:${a.agentName}`);
-              const previous = draftStore[id];
-              if (!previous) draftStore[id] = brief;
-              else if (!previous.endsWith(brief)) draftStore[id] = previous + '\n\n' + brief;
-            }
+            if (brief) addDraft(dmSessionId(myAddress(currentUser), `openagents:${a.agentName}`), brief);
             chat(a);
           }}
             style={{ '--tint': JOB_COLORS[icon][1] } as React.CSSProperties}>

@@ -73,6 +73,12 @@ export const muzmeshMessagesEnUS = {
     experiment: 'Experiment · Concept A, Promises · built on your tasks, nothing new stored',
   },
   bots: {
+    brief: {
+      toDept: 'Send to a department', suggested: 'Suggested', lead: '{manager} leads',
+      hint: 'Opens the department\'s shared thread with your brief as a draft. Every bot in it can pick up its part.',
+      orPrivate: 'Or brief one bot privately', failed: 'Could not open the department thread. Try again, or brief one bot privately.',
+      noDepts: 'No department has bots yet. Sort bots into departments to brief a whole team.',
+    },
     home: {
       views: 'Views', tab: { team: 'Team', org: 'Org', rules: 'Rules' },
       team: 'The team', needs: 'Needs you', recent: 'Recent', nothing: 'Nothing needs you. The team is on it.',
