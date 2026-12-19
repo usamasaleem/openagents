@@ -4,7 +4,9 @@ const nextConfig = {
   // Muzmesh: `muzmesh ship` already ran an incremental typecheck; skip Next's slower full one.
   ...(process.env.MUZMESH_TYPECHECKED === '1' && { typescript: { ignoreBuildErrors: true } }),
   // Muzmesh: pin the project root for deploy builds (a stray lockfile higher up nests the standalone server).
-  ...(process.env.MUZMESH_BUILD_ROOT && { outputFileTracingRoot: process.env.MUZMESH_BUILD_ROOT, turbopack: { root: process.env.MUZMESH_BUILD_ROOT }, experimental: { turbopackFileSystemCacheForBuild: true } }),
+  // No persistent build cache (turbopackFileSystemCacheForBuild): on 2026-12-19 a stale cache shipped CSS
+  // without muzmesh/theme, so live lost the brand look. A clean build costs about 13s more.
+  ...(process.env.MUZMESH_BUILD_ROOT && { outputFileTracingRoot: process.env.MUZMESH_BUILD_ROOT, turbopack: { root: process.env.MUZMESH_BUILD_ROOT } }),
   ...(process.env.NEXT_DEV_ALLOWED_ORIGIN && {
     allowedDevOrigins: [process.env.NEXT_DEV_ALLOWED_ORIGIN],
   }),
