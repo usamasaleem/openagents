@@ -218,6 +218,15 @@ describe('workspace_handoff tool', () => {
     assert.throws(() => handoffTools.buildHandoff('a', { request: 'x' }), /to_agent is required/);
   });
 
+  it('carries the expected deliverable and deadline only when given', () => {
+    const { handoff, content } = handoffTools.buildHandoff('a', {
+      to_agent: 'b', request: 'x', expected_output: 'a PR link', deadline_minutes: 30,
+    });
+    assert.equal(handoff.expected_output, 'a PR link');
+    assert.equal(handoff.deadline_minutes, 30);
+    assert.ok(content.includes('\n\nExpected:\na PR link'));
+  });
+
   it('posts a workspace.message.posted event with payload.handoff + metadata.handoff', async () => {
     const sent = [];
     const server = {

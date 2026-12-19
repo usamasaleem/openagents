@@ -3,6 +3,9 @@
 
 @import 'tw-animate-css';
 @import './shadcn-tailwind.css';
+/* Muzmesh: workspace brand. Imported here, not from app/layout.tsx, so the cascade-layers
+   polyfill (postcss.config) gives its rules the same boost as this file's own unlayered rules. */
+@import '../muzmesh/theme/app.css';
 
 /** Dark Mode Variant **/
 @custom-variant dark (&:is(.dark *));

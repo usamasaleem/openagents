@@ -1,8 +1,8 @@
 'use client';
 
-import { CalendarClock, MessageSquare, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { TeamStarter } from '@/muzmesh/bots/team-starter';
+import { CalendarClock, MessageSquare } from 'lucide-react';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { agentLabel } from '@/lib/helpers';
 import { useT } from '@/lib/i18n';
 import type { WorkspaceAgent } from '@/lib/types';
@@ -23,6 +23,7 @@ export function NoThreadSelected({ routines, canStart, onNewThread }: { routines
       </Empty>
     );
   }
+  if (canStart) return <TeamStarter onNewThread={onNewThread} />;
   return (
     <Empty className="h-full">
       <EmptyHeader>
@@ -30,14 +31,6 @@ export function NoThreadSelected({ routines, canStart, onNewThread }: { routines
         <EmptyTitle>{t('chat.newSessionTitle')}</EmptyTitle>
         <EmptyDescription>{t('chat.newSessionBody')}</EmptyDescription>
       </EmptyHeader>
-      {canStart && (
-        <EmptyContent>
-          <Button onClick={onNewThread}>
-            <Plus data-icon="inline-start" />
-            {t('chat.newThread')}
-          </Button>
-        </EmptyContent>
-      )}
     </Empty>
   );
 }

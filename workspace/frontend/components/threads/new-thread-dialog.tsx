@@ -65,8 +65,8 @@ export function NewThreadDialog({ open, onOpenChange, agents, sessions, teammate
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [resumeFrom, setResumeFrom] = useState<string>(NO_RESUME);
-  // v1.1 permission model: threads are private by default; Public is opt-in.
-  const [visibility, setVisibility] = useState<ThreadVisibility>('private');
+  // Muzmesh: fresh team threads default to shared. Resuming opts back into private.
+  const [visibility, setVisibility] = useState<ThreadVisibility>('public');
   const [selectedPeople, setSelectedPeople] = useState<Set<string>>(new Set());
   const [asChannel, setAsChannel] = useState(defaultAsChannel);
   const [title, setTitle] = useState('');
@@ -101,7 +101,7 @@ export function NewThreadDialog({ open, onOpenChange, agents, sessions, teammate
     if (open) {
       setSelected(onlineAgents.length === 1 ? new Set([onlineAgents[0].agentName]) : new Set());
       setResumeFrom(NO_RESUME);
-      setVisibility('private');
+      setVisibility('public');
       setSelectedPeople(new Set());
       setAsChannel(defaultAsChannel);
       setTitle('');
@@ -190,7 +190,10 @@ export function NewThreadDialog({ open, onOpenChange, agents, sessions, teammate
                 <History className="size-3.5" />
                 {t('newThread.resumeLabel')}
               </FieldLabel>
-              <Select value={resumeFrom} onValueChange={setResumeFrom}>
+              <Select value={resumeFrom} onValueChange={(value) => {
+                setResumeFrom(value);
+                if (value !== NO_RESUME) setVisibility('private');
+              }}>
                 <SelectTrigger id="new-thread-resume" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -208,7 +211,7 @@ export function NewThreadDialog({ open, onOpenChange, agents, sessions, teammate
             </Field>
           )}
 
-          {/* v1.1 permission model: who can see the thread. Private by default;
+          {/* v1.1 permission model: who can see the thread. Shared by default;
               Public = everyone in the workspace can see and join. */}
           <FieldSet className="gap-0 pt-1">
             <FieldLegend variant="label">{t('threadAccess.newThreadVisibility')}</FieldLegend>

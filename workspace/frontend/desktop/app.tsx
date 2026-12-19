@@ -14,6 +14,7 @@ import SettingsIndex from '@/app/[workspaceId]/settings/page';
 import SettingsApprovals from '@/app/[workspaceId]/settings/approvals/page';
 import SettingsConnectedApps from '@/app/[workspaceId]/settings/connected-apps/page';
 import SettingsDevices from '@/app/[workspaceId]/settings/devices/page';
+import SettingsExtension from '@/app/[workspaceId]/settings/[section]/page'; // Muzmesh
 import SettingsGeneral from '@/app/[workspaceId]/settings/general/page';
 import SettingsIntegrations from '@/app/[workspaceId]/settings/integrations/page';
 import SettingsMembers from '@/app/[workspaceId]/settings/members/page';
@@ -158,6 +159,7 @@ const ROUTES: RouteTable = [
   settingsRoute('/:workspaceId/settings/private-threads', SettingsPrivateThreads),
   settingsRoute('/:workspaceId/settings/profile', SettingsProfile),
   settingsRoute('/:workspaceId/settings/security', SettingsSecurity),
+  settingsRoute('/:workspaceId/settings/:section', SettingsExtension), // Muzmesh extensions; after every core section
   {
     pattern: '/:workspaceId/files',
     render: (params) => (
@@ -251,7 +253,7 @@ export default function App(): React.JSX.Element {
   }, []);
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>{/* Muzmesh: dark only */}
       <I18nProvider initialLocale={initialLocale} hasStoredLocale={!!host}>
         <AppearanceSync />
         <OpenAgentsAuthProvider>

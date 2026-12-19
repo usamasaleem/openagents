@@ -1,0 +1,319 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:"Inter Tight",var(--font-sans,system-ui),sans-serif}
+.mm{--ink:#000;--bone:#F4F4F1;--dim:#77777C;--line:#232326;--line2:#36363a;--sig:#F2580F;--panel:#0b0b0c;--panel2:#121214;background:var(--ink);color:var(--bone);border-radius:var(--radius,12px);padding:22px;font-size:14px;line-height:1.5}
+.mm *{box-sizing:border-box}
+.lab{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.lab.sq::before{content:"";display:inline-block;width:5px;height:5px;background:var(--sig);margin-right:7px;vertical-align:1px}
+h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:8px 0 6px}
+h1 .d,h2 .d,h3 .d{color:var(--dim)}
+h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 4px}
+h3{font-size:15px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 8px}
+.muted{color:var(--dim)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:18px 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{background:none;border:1px solid transparent;color:var(--dim);font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;cursor:pointer}
+.tab:hover{color:var(--bone);border-color:var(--line2)}
+.tab[aria-selected=true]{color:var(--bone);border-color:var(--bone)}
+.view{display:none}.view.on{display:block}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card.click{cursor:pointer;transition:border-color .15s}.card.click:hover{border-color:var(--bone)}
+.big{font-size:17px;font-weight:500;letter-spacing:-.01em;margin:6px 0 10px}
+ul{margin:4px 0 8px;padding-left:18px}li{margin:2px 0}
+details{border-top:1px solid var(--line);padding:10px 0}
+details>summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;font-weight:500}
+details>summary::-webkit-details-marker{display:none}
+details>summary .n{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--dim);width:22px}
+details>summary::after{content:"+";margin-left:auto;color:var(--dim)}
+details[open]>summary::after{content:"–"}
+details .body{padding:8px 0 4px 32px;color:#d9d9d4}
+.pill{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line2);border-radius:999px;padding:2px 8px;color:#cfcfca;margin:0 4px 4px 0}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sig);margin-right:6px}
+/* wireframes */
+.wf{background:#0e0e10;border:1px dashed #3a3a3e;border-radius:10px;padding:12px;font-size:12px;color:#cfcfca}
+.wf .r{display:flex;gap:8px}.wf .c{display:flex;flex-direction:column;gap:8px}
+.wf .b{border:1px solid #2e2e32;border-radius:7px;padding:8px;background:#141416}
+.wf .b.hi{border-color:var(--bone)}
+.wf .t{font-family:"JetBrains Mono",monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:4px}
+.wf .ln{height:6px;border-radius:3px;background:#2a2a2e;margin:5px 0}
+.wf .ln.s{width:55%}.wf .ln.m{width:75%}
+.wf .chip{display:inline-block;border:1px solid #3a3a3e;border-radius:5px;padding:1px 6px;margin:2px 3px 2px 0;font-size:11px}
+.wf .chip.go{border-color:var(--sig);color:var(--bone)}
+/* diagrams */
+.dg{display:flex;flex-direction:column;gap:8px}
+.lyr{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--panel2)}
+.lyr .k{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim);width:92px;flex:none;text-transform:uppercase}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+.flow .s{flex:1 1 140px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--panel2);font-size:12.5px;position:relative}
+.flow .s b{display:block;font-weight:500;color:var(--bone);margin-bottom:2px}
+.flow .s .who{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim);text-transform:uppercase}
+.flow .s.gate{border-color:var(--sig)}
+.arrow{align-self:center;color:var(--dim)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"JetBrains Mono",monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:400}
+.bar{height:6px;border-radius:3px;background:#2a2a2e;position:relative;margin-top:4px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--bone)}
+.bar.top i{background:var(--sig)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 14px}
+.seg button{background:var(--panel);border:1px solid var(--line2);color:var(--dim);font:inherit;font-size:12.5px;padding:6px 10px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{color:var(--bone);border-color:var(--bone)}
+.sub{display:flex;gap:6px;margin:14px 0 10px;flex-wrap:wrap}
+.hr{height:1px;background:var(--line);margin:18px 0}
+.note{border-left:2px solid var(--sig);padding:4px 0 4px 12px;color:#d9d9d4}
+</style></head><body>
+<div class="mm" id="app"></div>
+<script>
+const D = {
+kicker:"Muzmesh on OpenAgents · exploration, not a decision",
+title:"Three ways to run the agency. <span class='d'>You pick.</span>",
+lede:"Three interaction models for running Muzmesh Creative in OpenAgents, each built on what is already shipped: threads, agents with duties and schedules, artifacts with versions, playbooks, tasks and isolated workspaces. They differ in what you touch first, how agents get work, where context comes from and where clients live.",
+problems:[
+["Work changes page every time it changes stage","Chats, Tasks, Projects and Playbook are filed by type. One piece of work is a chat, then a task, then a file, then a routine, and you chase it across four pages."],
+["\"Needs you: 7\" is a count, not a decision","Every agent output weighs the same. Attention runs out before work does, and work in progress can't be seen until it lands, too late to steer."],
+["Nobody can see who answers for the work","Agent chains record who did what, but not who answers to the client. Departments shown as bot lists say \"Sales owns these\", which fights the idea of shared agents."]
+],
+perspectives:[
+["Product Strategist","Proposed Promise Ledger and Attention Exchange. Challenged isolated client workspaces: at 15 clients they mean 15 drifting copies of the same agents. Suggested one workspace with sealed client cells."],
+["UX Architect","Proposed The Ledger (one card that changes stage) and The Week (time as navigation). Contributed the interrupt rule and \"the plan is the skill\": the plan you edit is what gets saved as a playbook."],
+["Agent Systems Architect","Proposed work orders (compile, then run) and a claim board. Contributed the eight-layer context model, the approved / proposed / experimental states, and the warning that overnight autonomy needs server-side approval holds first."]
+],
+concepts:[
+{id:"a",letter:"A",name:"Promises",primaryShort:"the commitment",
+line:"The agency is the set of promises it has made. Everything else is how they get kept.",
+philosophy:"Each piece of work is one card: what was promised, to whom, by when, and how it will be accepted. Chats, files, agent runs and routines hang off that card, which stays in one place as it moves from talk to recipe.",
+sections:[
+["Core product philosophy","Accountability first. A promise is always owned by a person, never an agent. Agents do the work, people answer for it. This gives a small team one truthful list of what is owed, to whom, and what is at risk."],
+["Primary interaction model","One list of promise cards. A card opens in place: row, side panel, full page. The card's stage badge changes (<span class='pill'>Talk</span><span class='pill'>Job</span><span class='pill'>Deliverable</span><span class='pill'>Every Monday</span><span class='pill'>Recipe</span>) while the card stays where it is. Chat lives inside the card, not beside it."],
+["Workspace architecture","One Muzmesh workspace holds the ledger of every promise. Each client is a <b>sealed cell</b> inside it: a hard data boundary, its own promise wall, agents and playbooks <i>inherited</i> from the centre, not copied. A separate workspace exists only for the client's own guest login."],
+["Navigation and information architecture","Views, not pages: <b>Due to others</b> (what we owe), <b>Waiting on me</b>, <b>Running</b>, <b>This week</b>, plus a client switcher. Departments become a load view (who carries how many promises). Team, Playbook and settings sit one level down and in ⌘K."],
+["Personalized daily experience","\"You owe 4 things this week. 1 is at risk.\" Then the promises waiting on you, with the agent's draft already attached. Overnight work shows as progress on the promise it served, not as a separate feed. The system also extracts promises from calls and chats: \"You told Halden Friday. Add it?\""],
+["Human–agent collaboration","You brief on the card. The agent compiles a <b>work order</b>: outcome, acceptance checks, agents, budget, context versions. You steer by typing in the card while it runs; Pause and Stop sit on the card. Model and tool calls sit under \"How it's working\"."],
+["Cross-department collaboration","Four separate things per card: <b>owner</b> (who promised), <b>accountable</b> (same person unless handed over and accepted), <b>participants</b> (any person or agent), <b>permission</b> (the cell boundary plus action classes). Usama can own a sales promise and pull in the sales and design agents. No title gate."],
+["Context inheritance and knowledge","Context is compiled once when the work order is made, and <b>pinned by version</b> (brand@v2.3, client brief@v7). Every output can be traced to the exact context it used. Findings on a card enter as <i>proposed</i>; the layer owner approves them."],
+["Client workspace relationships","The client cell is a filtered view of the same ledger, so Today can rank Halden and Muzmesh promises together. The client's guest view shows promises and proof, never the working. Anything leaving a cell for the centre is de-identified and approved by the account owner."],
+["Agent and skill management","Agents are picked by the work order from the playbook, not by hand. After three accepted runs of the same shape, the card offers \"Save how we did it\": client nouns become parameters and it enters the Playbook as <i>proposed</i>, approved by the department's owner."],
+["Autonomous and assisted workflows","A recurring promise (\"20 leads every Monday\") is the automation. It carries a budget and the actions it may take. Background monitoring attaches to promises (\"watch Acme's repo for the launch promise\") so nothing runs without a reason a person signed."],
+["Notifications and approvals","Interrupt only when a promise is about to break or an outbound action is held. Everything else goes on the card. Morning digest: one line per promise that moved."],
+["Representative layouts","See the Wireframe tab."],
+["Strengths, weaknesses, risks","See the Verdict tab."]
+],
+wire:`<div class="wf"><div class="r" style="justify-content:space-between;margin-bottom:8px"><span class="t">muzmesh ▾ · Due to others · Waiting on me · Running · This week</span><span class="chip">⌘K Brief the team…</span></div>
+<div class="r"><div class="c" style="flex:1.4">
+<div class="b"><div class="t">You owe 4 this week · 1 at risk</div>
+<div class="b hi" style="margin:6px 0"><b>Halden proposal</b> → Halden · Fri · owner Muzamil<br><span class="chip">Deliverable</span><span class="chip">offer ✓</span><span class="chip">Sales agent drafted</span> <span class="chip go">Accept</span><span class="chip">Steer</span></div>
+<div class="b" style="margin:6px 0"><b>Friday LinkedIn post</b> → audience · Fri 11:00 · owner Malek<br><span class="chip">brand ✓ 8.4</span><span class="chip go">Accept</span></div>
+<div class="b" style="margin:6px 0;border-color:#7a3a1a"><b>Acme site live</b> → Acme · Tue · owner Usama · <span style="color:#F2580F">at risk</span><br><span class="chip">blocked: review</span><span class="chip">Hand to…</span></div>
+<div class="b"><b>20 leads every Monday</b> · Running · Scout 12/20</div></div>
+<div class="b"><div class="t">Heard in calls · add?</div>"You told Halden: mockups by Wednesday" <span class="chip">Add promise</span><span class="chip">Ignore</span></div>
+</div><div class="c" style="flex:1"><div class="b"><div class="t">Card · Halden proposal</div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div><div class="t" style="margin-top:8px">Work order</div>Offer: Launch Kit · brand@v2.3 · budget 40k tokens<div class="t" style="margin-top:8px">Talk</div><div class="ln m"></div><div class="ln s"></div><div class="chip">Type to steer the agent…</div></div></div></div></div>`,
+wireNote:"The list is the whole app. A card is a conversation, a task, a deliverable and later a recipe, without changing place.",
+arch:`<div class="dg"><div class="lyr"><span class="k">Centre</span>Muzmesh workspace · one ledger of every promise · shared agents, playbooks, brand</div>
+<div class="r" style="display:flex;gap:8px"><div class="lyr" style="flex:1"><span class="k">Cell</span>Halden · sealed data · promise wall</div><div class="lyr" style="flex:1"><span class="k">Cell</span>Acme · sealed data · promise wall</div><div class="lyr" style="flex:1"><span class="k">Cell</span>Internal · marketing, sales</div></div>
+<div class="lyr"><span class="k">Guest</span>Client login sees its promises and proof only</div>
+<div class="lyr"><span class="k">Inherit</span>Agents and playbooks flow down from the centre, data never flows up without de-identification + account owner's yes</div></div>`,
+ctx:`<div class="flow"><div class="s"><span class="who">at brief time</span><b>Card is created</b>owner, to whom, by when, acceptance</div><span class="arrow">→</span><div class="s"><span class="who">compile</span><b>Work order pins layers</b>org@v · brand@v2.3 · sales playbook@v · Halden brief@v7</div><span class="arrow">→</span><div class="s"><span class="who">run</span><b>Agents read only the order</b>no other layers, no other cells</div><span class="arrow">→</span><div class="s gate"><span class="who">after</span><b>Findings → proposed</b>layer owner approves</div></div>`,
+journey:`<div class="flow"><div class="s"><span class="who">Talk</span><b>Chat on a card</b>"Could we offer Halden the Launch Kit?"</div><span class="arrow">→</span><div class="s"><span class="who">Job</span><b>Make it a promise</b>owner, due Fri</div><span class="arrow">→</span><div class="s"><span class="who">Deliverable</span><b>Proposal artifact</b>versions on the card</div><span class="arrow">→</span><div class="s gate"><span class="who">Accept</span><b>Owner accepts</b>send held until yes</div><span class="arrow">→</span><div class="s"><span class="who">Every Monday</span><b>Recurring promise</b>with budget</div><span class="arrow">→</span><div class="s"><span class="who">Recipe</span><b>Save how we did it</b>proposed → approved</div></div>`,
+strengths:["One truthful answer to \"what do we owe, to whom, and what is at risk\"","Accountability is never lost in an agent chain","Context is pinned, so every output is traceable","Departments stop acting as walls: owner and participants are separate","Scales by promises, not by pages"],
+weaknesses:["Not every piece of work feels like a promise (brainstorms, exploration)","Capture overhead: someone has to confirm each promise","Can feel like a ledger, not a studio; low creative energy","Work orders feel heavy for a two-minute question"],
+risks:["Promise extraction from calls and chats has to be accurate, or the ledger goes stale","People will work in plain chats to avoid making orders, and that work escapes the audit trail","Sealed cells inside one workspace need scope tags enforced on every read (not built)","Server-side approval holds and budgets are prerequisites (not built)"],
+challenge:"Challenged with a real day: Malek's brand exploration has no recipient or date. Answer: promises to ourselves (\"explore 3 directions by Thu\") and a plain Talk card that never becomes a promise. If most of Malek's day lives there, the model is failing him.",
+scores:{u:7,h:7,c:9,x:8,a:7,s:8},
+why:{u:"Clear list, but capture adds steps",h:"Steering on the card is good, work orders are stiff",c:"Pinned, versioned context per order",x:"Owner, participant and permission split cleanly",a:"Automations tied to promises and budgets",s:"Cells inherit, so no agent sprawl"},
+keep:["Owner ≠ participant ≠ permission on every piece of work","Context pinned by version per run","One card that changes stage instead of four pages"]},
+
+{id:"b",letter:"B",name:"The Forecast",primaryShort:"the decision",
+line:"Agents run the agency. People spend their judgment where it changes the future.",
+philosophy:"The home screen is not what happened. It is what will happen today if nobody touches anything. You act only to change that forecast. The unit of work for a person is a decision card with a recommendation and a safe default.",
+sections:[
+["Core product philosophy","Human judgment is the scarcest resource, so treat it like a budget. Agents carry routine work end to end and compete for attention with decision cards. Quiet cells cost nothing."],
+["Primary interaction model","The <b>do-nothing forecast</b>: \"If you touch nothing: 2 posts are held for you, Halden's follow-up waits, Acme slips to Monday, Scout pauses at its cap.\" Below it, decision cards ranked by the cost of waiting. Each card shows the stakes, the agent's pick, and its default."],
+["Workspace architecture","Client work runs in <b>autonomous cells</b> with their own agent crews and one human steward each (rotated). Cells never talk to each other; they raise decision cards to the centre. The centre is an exchange that ranks every cell's cards against each person's daily budget (about 20 decisions)."],
+["Navigation and information architecture","Three places: <b>Forecast</b> (today), <b>Cells</b> (Muzmesh Sales, Marketing, Design, Dev, and each client, each showing only health and its open decisions), <b>Ask</b> (one input). Everything else, from chats to files to runs, is reached from inside a decision or through ⌘K."],
+["Personalized daily experience","9:00, one screen: the forecast sentence, then your 6 decisions ranked. Overnight results appear only as changes to the forecast. A green cell shows one line. Your role weights the ranking: Muzamil sees sales decisions first, but can answer any he is best placed for."],
+["Human–agent collaboration","You set goals and guardrails. A cell's agents claim the work from a shared board, break it into sub-cards and run. You steer by changing a default (\"hold, don't send\"), adjusting a guardrail, or opening the card to talk to the agent. Talking is for the exception, not the start of every job."],
+["Cross-department collaboration","Decisions are routed to <b>whoever is best placed</b>, not whoever owns the department: if Malek is out, Usama can settle a brand call within his permission class. Each cell has one accountable steward. Permissions are classes of decision (spend, send, brand, go live), each with its own threshold."],
+["Context inheritance and knowledge","Agents pull context on demand. Every read is logged and limited by the cell's scope tag (<span class='pill'>client:halden</span> can't read other clients). Provenance = the log of what was read. New knowledge enters as <i>proposed</i> and appears as a low-priority decision for its owner."],
+["Client workspace relationships","Each client is a cell with its own crew from a template. The centre sees one line per client (\"Halden: on track, 1 decision\") until something needs judgment. A client can be promoted to its own workspace when it outgrows a cell."],
+["Agent and skill management","Agents are hired into cells with duties, budgets and a trust level that rises with accepted work. Card trees that closed fast and clean become templates the agent proposes when it sees similar work."],
+["Autonomous and assisted workflows","Autonomy is the default; assisted work is what happens when you open a card. <b>Rule from the cross-examination:</b> a default may only hold anything that goes outside the agency. It can never send, publish, deploy or spend. Silence can approve internal, reversible work only."],
+["Notifications and approvals","One interrupt rule: blocked now <i>and</i> outbound, irreversible, money, or due in under 4 hours. The agent must state what waiting costs, or it goes to the 9:00/16:00 digest. Max one interrupt per 25 minutes per person except irreversible items."],
+["Representative layouts","See the Wireframe tab."],
+["Strengths, weaknesses, risks","See the Verdict tab."]
+],
+wire:`<div class="wf"><div class="b hi" style="margin-bottom:8px"><div class="t">If you touch nothing today</div><span style="font-size:13px">2 posts are <b>held</b> for you · Halden follow-up <b>waits</b> · Acme launch <b>slips to Mon</b> · Scout pauses at its cap at 14:00</span></div>
+<div class="r"><div class="c" style="flex:1.5"><div class="t">Your 6 decisions · ranked by the cost of waiting</div>
+<div class="b"><b>Acme deploy · Usama</b> · costs 3 days if it waits<br>Agent recommends: ship after visual check · default: <b>hold</b> <span class="chip go">Ship</span><span class="chip">Hold</span><span class="chip">Open</span></div>
+<div class="b"><b>Halden follow-up email</b> · tone softer than usual<br>Default: hold · <span class="chip go">Send</span><span class="chip">Edit default</span></div>
+<div class="b"><b>Proposed knowledge:</b> "B2B prospects reply 2x more to the 5-day promise" <span class="chip">Approve</span><span class="chip">Later</span></div></div>
+<div class="c" style="flex:1"><div class="t">Cells</div><div class="b">Sales ● 0 · Scout 12/20</div><div class="b">Marketing ● 2 held</div><div class="b">Dev ● 1</div><div class="b">Halden ● on track</div><div class="b" style="border-color:#7a3a1a">Acme ● 1 · slipping</div><div class="chip">Ask anything…</div></div></div></div>`,
+wireNote:"You read one sentence and a short ranked list. Healthy cells are one line each, so the 15th client costs almost nothing.",
+arch:`<div class="dg"><div class="lyr"><span class="k">Exchange</span>Ranks decision cards from every cell against each person's daily budget</div>
+<div style="display:flex;gap:8px"><div class="lyr" style="flex:1"><span class="k">Cell</span>Sales · crew + board</div><div class="lyr" style="flex:1"><span class="k">Cell</span>Marketing · crew + board</div><div class="lyr" style="flex:1"><span class="k">Cell</span>Halden · crew + steward</div></div>
+<div class="lyr"><span class="k">Rule</span>Cells raise cards upward only; they never talk to each other directly</div>
+<div class="lyr"><span class="k">Outgrow</span>A cell can become its own workspace when the client wants to log in</div></div>`,
+ctx:`<div class="flow"><div class="s"><span class="who">scope</span><b>Cell scope tag</b>client:halden or internal:sales</div><span class="arrow">→</span><div class="s"><span class="who">pull</span><b>Agent reads on demand</b>org, brand, playbook, client brief</div><span class="arrow">→</span><div class="s"><span class="who">log</span><b>Every read recorded</b>provenance = read log</div><span class="arrow">→</span><div class="s gate"><span class="who">promote</span><b>Proposed knowledge</b>shows up as a low-rank decision</div></div>`,
+journey:`<div class="flow"><div class="s"><span class="who">Goal</span><b>Set a goal + guardrails</b>"30 prospects this week, budget X"</div><span class="arrow">→</span><div class="s"><span class="who">Claim</span><b>Cell agents claim and split it</b>sub-cards with budgets</div><span class="arrow">→</span><div class="s"><span class="who">Run</span><b>Quiet work</b>no cards unless needed</div><span class="arrow">→</span><div class="s gate"><span class="who">Decide</span><b>Decision card</b>stakes, pick, default</div><span class="arrow">→</span><div class="s"><span class="who">Learn</span><b>Trust rises</b>fewer cards next time</div><span class="arrow">→</span><div class="s"><span class="who">Template</span><b>Clean tree saved</b>proposed for reuse</div></div>`,
+strengths:["Attention stays flat as clients grow","The morning takes minutes, not an hour","Uses Phase 14 duties, schedules and skipped runs fully","Cross-department by default: the best-placed person answers","A distinct operating style the agency can sell"],
+weaknesses:["Feels opaque: you see decisions, not the work","Creative work (design exploration) fits poorly into cards","Less sense of shared craft and conversation","Trust takes time; early weeks may feel like more cards, not fewer"],
+risks:["One bad default to a client destroys trust: defaults must never send","Forecasting needs reliable estimates from agents","Claim boards sprawl: duplicated work, no clear owner","Requires server-side approval holds, scope enforcement and budgets first; until then, drafts only overnight"],
+challenge:"Challenged by the agent architect: \"silence counts as approval\" collides with \"anything outbound always interrupts\". Resolution adopted here: defaults can hold, never send. That weakens the pure model, but it is the only safe version.",
+scores:{u:7,h:8,c:7,x:7,a:9,s:9},
+why:{u:"Fast mornings; opaque until you trust it",h:"Goals and defaults instead of hand-holding",c:"Scoped reads, logged; less pinned",x:"Best-placed routing; steward per cell",a:"Built for autonomy, with hard defaults",s:"Quiet cells cost nothing"},
+keep:["The do-nothing forecast as the morning view","Interrupt rule: blocked now + outbound or irreversible, with the cost of waiting stated","Defaults that hold, never send"]},
+
+{id:"c",letter:"C",name:"The Week",primaryShort:"time",
+line:"Time is the navigation. Everyone, people and agents, sits on one shared week.",
+philosophy:"A small agency lives by its week: launches, posts, calls, deadlines. Put people and agents in lanes on one timeline. The past is for reviewing, the now line for watching and steering, the future for planning. Agents announce their plan before they start, and the plan you edit becomes the playbook.",
+sections:[
+["Core product philosophy","Visible work beats reported work. If you can see what Muzamil, Malek, Usama and the agents are doing this week, most coordination happens by looking, not by messaging."],
+["Primary interaction model","A week timeline: one lane per person plus an Agents lane. Blocks are work. Drag a chat message onto a day and it becomes a block. Drag a block to another lane to hand it over; drag it later to deprioritise. Click the now line to hold every agent."],
+["Workspace architecture","Your proposed structure, kept: a central Muzmesh workspace and <b>separate client workspaces</b>. A client workspace can be laid over the Muzmesh week as a <b>see-through layer</b> showing times and titles only, never content."],
+["Navigation and information architecture","Zoom levels instead of pages: <b>Day</b>, <b>Week</b> (home), <b>Quarter</b> (goals and launches). A block opens as a side panel with the chat, the plan, and the artifact. Departments are lane filters. Playbook, Team and settings via ⌘K."],
+["Personalized daily experience","9:00: the now line, your lane in focus. Left of the line: overnight blocks with thumbnails to review. On the line: decisions as ◆ marks. Right: what's next, including blocks agents will start on their own. Digest at 16:00: what moved."],
+["Human–agent collaboration","<b>The plan is the skill.</b> Before any real job the agent writes a 3–5 line plan in plain words (\"1. Pull Halden's last 3 emails 2. Use the Launch Kit offer 3. Write in Muzamil's voice 4. Hold for Muzamil\"). You cross out, reorder or type over lines. Typing into a running plan pauses it at the next safe step. Tool calls sit under each line."],
+["Cross-department collaboration","Lanes show who is free. Muzamil drops a \"banner for campaign\" block into Malek's Tuesday; Malek accepts, moves or hands it to the design agent. A block has one owner (its lane) and any number of contributors."],
+["Context inheritance and knowledge","The plan lines name the context they will use, so context is visible and editable before work starts (\"use Horizon visual\" → swap to \"use paper version\"). Approved knowledge appears as suggested lines; proposed knowledge appears greyed, never used unless you click it."],
+["Client workspace relationships","Separate workspaces keep data apart by construction. The see-through layer gives the centre milestones and busy time without copying a word. Switching into a client changes the paper colour and shows a permanent client band."],
+["Agent and skill management","Agents live on the Agents lane, visible by what they are doing, not by a directory. A plan that ran three times with few edits offers \"make this a playbook\". Editing a playbook is editing its plan lines."],
+["Autonomous and assisted workflows","Routines are recurring blocks you can see coming (\"Scout · every night 02:00\"). Event-triggered work appears as a block the moment it starts. Continuous monitoring is a thin bar across the Agents lane."],
+["Notifications and approvals","◆ marks on the now line are the approval queue. They interrupt only if a block can't continue and it is outbound or due in under 4 hours. Everything else is visible on the timeline and summed up at 16:00."],
+["Representative layouts","See the Wireframe tab."],
+["Strengths, weaknesses, risks","See the Verdict tab."]
+],
+wire:`<div class="wf"><div class="r" style="justify-content:space-between;margin-bottom:8px"><span class="t">Day · <b style="color:#F4F4F1">Week</b> · Quarter &nbsp; Layers: Halden ☐ Acme ☑</span><span class="chip">⌘K</span></div>
+<div style="display:grid;grid-template-columns:70px repeat(5,1fr);gap:4px;font-size:11px">
+<span class="t">&nbsp;</span><span class="t">Mon</span><span class="t">Tue</span><span class="t">Wed</span><span class="t" style="color:#F2580F">Thu · now</span><span class="t">Fri</span>
+<span class="t">Muzamil</span><span class="b">outreach</span><span class="b">call prep</span><span class="b">Halden call</span><span class="b hi">◆ approve ×2</span><span class="b">proposal</span>
+<span class="t">Malek</span><span class="b" style="grid-column:span 2">brand kit v3</span><span class="b">banner ← Muz</span><span class="b hi">◆ review post</span><span class="b">post (auto 11:00)</span>
+<span class="t">Usama</span><span class="b">site fix</span><span class="b">deploy</span><span class="b" style="opacity:.5">Acme milestone ◇</span><span class="b">pairing</span><span class="b">&nbsp;</span>
+<span class="t">Agents</span><span class="b" style="grid-column:span 3;opacity:.8">Scout · nightly ·····················</span><span class="b">Writer ▓▓▓░</span><span class="b">Designer</span></div>
+<div class="b" style="margin-top:8px"><div class="t">Writer · plan · type to change</div>1. Pull Halden's last 3 emails &nbsp; 2. <s>Use the Starter offer</s> Use the Launch Kit offer &nbsp; 3. Write in Muzamil's voice &nbsp; 4. Hold for Muzamil</div></div>`,
+wireNote:"Faded blocks come from the see-through Acme layer: time and title only. The plan panel is where steering and skill-making happen.",
+arch:`<div class="dg"><div class="lyr"><span class="k">Centre</span>Muzmesh workspace · the shared week · agents, playbooks, brand</div>
+<div style="display:flex;gap:8px"><div class="lyr" style="flex:1"><span class="k">Workspace</span>Halden · own week, own agents</div><div class="lyr" style="flex:1"><span class="k">Workspace</span>Acme · own week, own agents</div></div>
+<div class="lyr"><span class="k">Layer</span>Client weeks overlay the centre as time + title only; no content crosses</div>
+<div class="lyr"><span class="k">Template</span>New client workspace starts from a template of agents and playbooks (copied, then can drift)</div></div>`,
+ctx:`<div class="flow"><div class="s"><span class="who">brief</span><b>Block created</b>from a chat line or ⌘K</div><span class="arrow">→</span><div class="s"><span class="who">plan</span><b>Plan lines name context</b>offer, voice, visual, recipient</div><span class="arrow">→</span><div class="s gate"><span class="who">edit</span><b>You change lines</b>context swap is visible</div><span class="arrow">→</span><div class="s"><span class="who">reuse</span><b>Plan → playbook</b>after 3 runs with few edits</div></div>`,
+journey:`<div class="flow"><div class="s"><span class="who">Talk</span><b>Chat</b>"we should post about the 5-day launch"</div><span class="arrow">→</span><div class="s"><span class="who">Drag</span><b>Onto Friday</b>a block in Malek's lane</div><span class="arrow">→</span><div class="s"><span class="who">Plan</span><b>Agent proposes 4 lines</b>you edit line 2</div><span class="arrow">→</span><div class="s gate"><span class="who">Review</span><b>◆ on the now line</b>thumbnail, approve</div><span class="arrow">→</span><div class="s"><span class="who">Repeat</span><b>Every Friday</b>recurring block</div><span class="arrow">→</span><div class="s"><span class="who">Playbook</span><b>Plan saved</b>edits become the recipe</div></div>`,
+strengths:["Instantly legible: everyone knows a calendar","Coordination by looking, fewer messages","The plan-is-the-skill loop makes skills from real corrections","Client data stays apart by construction","Fits launch-driven work (5-day Launch Kit) well"],
+weaknesses:["Not everything is time-shaped: research, knowledge, prospects","Lanes per person don't scale past about 8 people","Weak home for organisational knowledge","Separate client workspaces duplicate agents and playbooks over time"],
+risks:["Agents' work rarely fits neat time blocks; the timeline may lie","Drag-to-hand-off needs clear acceptance or work falls between lanes","See-through layers still need cross-workspace read permissions","Plan-first adds a step to quick jobs; needs a skip for small asks"],
+challenge:"Challenged with scenario 4: a new client gets a fresh workspace from a template, so after 15 clients there are 15 copies of the copywriter that drift apart. The strategist's sealed-cell idea would fix that, but changes this concept's foundation.",
+scores:{u:8,h:8,c:6,x:8,a:7,s:5},
+why:{u:"Familiar, visual, one screen",h:"Plan editing is the best steering gesture",c:"Context visible in plans, but no home for knowledge",x:"Lanes make hand-offs physical",a:"Routines visible; monitoring fits awkwardly",s:"Lanes and copied workspaces strain at 10+"},
+keep:["The plan is the skill: edit the plan to steer, save it to reuse","The now line: review left, steer on it, plan right","See-through client layers: time and title, no content"]}
+],
+scenarios:[
+{short:"A day for all three",name:"A typical working day for Usama, Muzamil and Malek",setup:"Thursday. Overnight the lead scout ran, a website change is ready for Acme, and Friday's post is drafted.",
+runs:{
+a:[["09:00 all","\"You owe 4 this week, 1 at risk\""],["Muzamil","Halden proposal card: draft attached, offer ✓",1],["Malek","Friday post card: brand 8.4, accepts",1],["Usama","Acme launch at risk: hands review to Malek, he accepts"],["Agent","\"You told Halden Wed for mockups. Add?\"",1],["17:00","Digest: 3 promises moved"]],
+b:[["09:00 all","Forecast: 2 posts held, Acme slips to Mon"],["Usama","Ships Acme deploy: forecast clears",1],["Muzamil","Changes Halden follow-up default to send at 14:00",1],["Malek","Answers 3 brand decisions, lets 1 internal default run"],["Day","Cells work quietly, no cards"],["16:00","Digest: trust levels up on 2 agents"]],
+c:[["09:00 all","Week view, now line, own lane in focus"],["Malek","Reviews overnight thumbnails left of the line"],["Muzamil","◆ ×2 on the now line: approves",1],["Usama","Drags 'site fix' to the Agents lane, edits plan line 3"],["Muzamil","Drops 'banner' block into Malek's Tuesday"],["16:00","Digest of what moved"]]},
+take:"A gives the clearest picture of what is owed and at risk, B the shortest morning, C the best sense of who is doing what right now."},
+{short:"Social post",name:"Creating and publishing an agency social media post",setup:"Idea → research → brief → copy → design → review → approval → schedule → publish → performance.",
+runs:{
+a:[["Malek","Promise: 2 LinkedIn posts/week, owner Malek"],["Order","Pins brand@v2.3, voice, post rubric"],["Agents","Research → copy → visual on the card"],["Malek","Accepts deliverable, edits headline",1],["System","Publish held until yes, then scheduled",1],["Card","Performance lands on the promise; recipe offered after 3"]],
+b:[["Marketing cell","Weekly post duty runs on its own"],["Agents","Claim: research, copy, visual, brand check"],["Exchange","Decision card: post Fri 11:00, score 8.4, default hold"],["Malek","Approves or edits",1],["Cell","Publishes, reports performance as forecast change"],["Template","Clean run saved, trust rises"]],
+c:[["Malek","Drags the chat idea onto Friday"],["Agent","Plan: past best post · Horizon visual · founder voice · hold"],["Malek","Swaps line 2 to the paper version",1],["Block","Thumbnail appears as Friday nears"],["◆","Approve on the now line",1],["Mon","Performance block; 'repeat every Friday'"]]},
+take:"All three hold publishing for a person. They differ in where the brand context is decided: pinned (A), pulled and logged (B), or edited in the plan (C)."},
+{short:"Usama's sales push",name:"Usama starts a sales campaign using shared sales and design agents",setup:"Usama wants 30 local-business prospects contacted by Friday. He is not in sales.",
+runs:{
+a:[["Usama","Creates promise; owner Usama"],["Card","Participants: Scout, Copywriter, Design agent"],["Permission","Outbound class adds Muzamil as reviewer, not by title"],["Order","Pins sales playbook + Launch Kit offer"],["Usama/Muzamil","Each outbound batch held for yes",1],["Card","Replies roll into the promise"]],
+b:[["Usama","Sets goal + budget in Ask"],["Sales cell","Agents claim and split: list, copy, banner"],["Exchange","Copy-tone decision routed to Muzamil (best placed)",1],["Exchange","Send approval routed to Usama (goal owner)",1],["Cell","Runs; forecast shows replies expected"]],
+c:[["Usama","Drags 'campaign' across Mon–Fri on the Agents lane"],["Plan","Uses Muzamil's outreach playbook + Malek's banner template"],["Lanes","'Review copy' block lands in Muzamil's Tue"],["Muzamil","Accepts and edits copy",1],["◆","Usama approves sends",1]]},
+take:"None of the three block Usama by title. A makes the reviewer a rule of the action, B picks the best-placed person, C makes the request visible in a teammate's lane."},
+{short:"New client",name:"Acquiring a new client and creating a project workspace",setup:"Halden signs the Launch Kit. Work must move from sales into a protected project space.",
+runs:{
+a:[["Muzamil","Halden proposal promise accepted by client"],["Card","Convert to client"],["System","Creates a sealed Halden cell; agents inherited"],["Muzamil","Approves what moves in: brief, terms, contacts",1],["Cell","Proposal promises become the client's promise wall"],["Guest","Halden gets a login to see promises and proof"]],
+b:[["Exchange","Decision: \"Halden won. Create cell from Launch Kit template?\"",1],["System","Sealed cell + crew + steward (Muzamil)"],["Cell","Kick-off sub-cards claimed"],["Centre","Shows Halden as one line from now on"]],
+c:[["Muzamil","Creates a workspace from the Launch Kit template"],["System","Copies agents and playbooks"],["Muzamil","Chooses what to carry over",1],["Centre","Halden layer can be laid over the week"],["Switch","Paper colour + client band inside"]]},
+take:"This is where the architectures really split: a sealed cell in one workspace (A, B) versus a separate workspace with an overlay (C). It decides whether agents are inherited or copied."},
+{short:"Active project",name:"Coordinating an active client project across departments",setup:"Halden homepage due 15 Jan: copy, design, build.",
+runs:{
+a:[["Cell","Parent promise: homepage live 15 Jan"],["Children","Design (Malek) · build (Usama) · copy (agent)"],["Risk","Build slips → parent goes at risk automatically"],["Centre","Ledger shows Halden at risk"],["Usama","Re-plans, client sees new date only after yes",1]],
+b:[["Cell","Crew runs; steward Muzamil"],["Exchange","Design-vs-build trade-off routed to Malek + Usama",1],["Centre","Nothing else shown while on track"],["Forecast","\"Homepage on track for 15 Jan\""]],
+c:[["Halden week","Own lanes for Malek, Usama, agents"],["Muzmesh week","Milestones as ◇ on the Halden layer"],["Lanes","Dependency arrow design → build"],["◆","Client review block",1]]},
+take:"A propagates risk upward through promises, B hides everything until a decision is needed, C shows dependencies on time."},
+{short:"Overnight run",name:"Running an autonomous overnight workflow and reviewing it in the morning",setup:"Nightly: lead research, repo watch, content ideas, daily summary.",
+runs:{
+a:[["22:00","Recurring promises start their work orders"],["Night","Each order has a budget and allowed actions"],["Night","Outbound actions held, not sent"],["08:00","One line per order: done / blocked / over budget"],["Person","Releases held actions, ranked by cost of waiting",1]],
+b:[["22:00","Cells run duties"],["Night","Agents claim, split, retry quietly"],["Night","Scout hits cap, pauses"],["08:00","Overnight shows only as forecast changes"],["Person","Answers the 2 decisions that matter",1]],
+c:[["02:00","Recurring blocks on the Agents lane run"],["Night","Failed block turns red, others fill in"],["08:00","Scrub left of the now line"],["Person","Opens a block, reads its plan and result"],["◆","Approves held sends",1]]},
+take:"Same safety in all three: drafts and holds overnight until server-side approval holds and budgets exist. The morning feels different: a receipt (A), a forecast (B), or a replay (C)."}
+],
+criteria:[["u",20,"Daily usability and simplicity"],["h",20,"Human–agent collaboration"],["c",20,"Organizational context and intelligence"],["x",15,"Flexible cross-department collaboration"],["a",15,"Autonomous workflow management"],["s",10,"Scalability and adaptability"]],
+scoreNote:"The totals are within about half a point. Your weights decide more than the scores do: put more on autonomy and B leads, more on context and A leads, more on daily simplicity and C leads.",
+diffs:[
+["What you touch first","A promise card","A decision with a default","A block on a week"],
+["What the home asks","What do we owe, and what's at risk?","What will happen if I do nothing?","Who is doing what, when?"],
+["How work starts","Brief a card; agent compiles a work order","Set a goal; cell agents claim it","Drag onto a day; agent proposes a plan"],
+["How agents are chosen","Work order picks from the playbook","Agents claim by duty and track record","Plan lines name them; you can swap"],
+["Where context comes from","Pinned versions at compile time","Pulled on demand, every read logged","Named in the plan, editable before work"],
+["Client boundary","Sealed cell in one workspace","Autonomous cell, raises cards only","Separate workspace + see-through layer"],
+["Agents across clients","Inherited from the centre","Crew from a template per cell","Copied from a template, can drift"],
+["How skills appear","3 accepted runs → recipe","Clean card trees → template","Edited plan → playbook"],
+["What breaks first","Promise capture goes stale","Trust in defaults","Lanes at 10+ people"]
+],
+hybrid:{name:"Promises on a week, opened by a forecast",
+text:"Keep the <b>promise</b> (A) as the durable object that carries owner, participants and pinned context. Open the day with the <b>do-nothing forecast</b> (B), built from those promises. Give every agent job a <b>plan you edit</b> (C) as the steering and skill-making gesture, and keep a week strip as a lens, not the home. Clients are sealed cells (A/B) with a guest login.",
+wire:`<div class="wf" style="margin-top:10px"><div class="b hi"><div class="t">If you touch nothing today (B)</div>Acme slips to Mon · 2 posts held</div><div class="r" style="margin-top:8px"><div class="b" style="flex:1.3"><div class="t">Promises at stake (A)</div><div class="ln"></div><div class="ln m"></div><div class="ln s"></div></div><div class="b" style="flex:1"><div class="t">Plan · type to change (C)</div>1. … 2. … 3. …</div></div><div class="b" style="margin-top:8px"><div class="t">Week strip lens (C)</div><div class="ln"></div></div></div>`,
+cost:"Cost: three ideas in one product is how dashboards happen. A hybrid only works if one object is primary (the promise) and the other two are views of it. Treat this as a question for you, not a recommendation."},
+choose:["If your pain is things slipping and unclear ownership: A","If your pain is too much to review and you want agents to carry more: B","If your pain is not seeing who is doing what this week: C","Whatever you pick: server-side approval holds, scope tags enforced on every read, and budgets come first; until then, agents should only draft overnight."],
+questions:["Clients: separate workspaces (C), or sealed cells inside the Muzmesh workspace (A, B)? This decides whether agents are inherited or copied, and it is a database change.","May silence ever approve anything? We assumed internal, reversible work only.","Who owns the org layer: all three of you unanimously, or one of you?","Will you confirm promises the system hears in calls and chats, or is that too much admin?","Do clients log in to see progress, or is visibility internal only?","How many decisions a day feels right for each of you: 5, 20?","Should departments stay visible in navigation, or become a load and filter view?"]
+}
+;
+const $=(t,a={},h='')=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);e.innerHTML=h;return e};
+const app=document.getElementById('app');
+app.innerHTML=`<div class="lab sq">${D.kicker}</div><h1>${D.title}</h1><p class="muted" style="max-width:760px">${D.lede}</p>`;
+const tabs=$('div',{class:'tabs',role:'tablist'});app.appendChild(tabs);
+const views={};
+function addView(id,label){const b=$('button',{class:'tab',role:'tab','aria-selected':'false'},label);b.onclick=()=>show(id);tabs.appendChild(b);const v=$('div',{class:'view'});app.appendChild(v);views[id]={b,v};return v}
+function show(id){for(const k in views){const on=k===id;views[k].v.classList.toggle('on',on);views[k].b.setAttribute('aria-selected',on)}}
+// overview
+const ov=addView('ov','Overview');
+ov.innerHTML=`<div class="lab">What is wrong today</div><div class="grid3" style="margin:8px 0 18px">${D.problems.map(p=>`<div class="card"><h3>${p[0]}</h3><p class="muted">${p[1]}</p></div>`).join('')}</div>
+<div class="lab">Three concepts. Click one to open it</div><div class="grid3" style="margin-top:8px">${D.concepts.map(c=>`<div class="card click" data-go="${c.id}"><div class="lab">${c.letter} · ${c.primaryShort}</div><h2 style="margin-top:6px">${c.name}</h2><p class="big">${c.line}</p><p class="muted">${c.philosophy}</p></div>`).join('')}</div>
+<div class="hr"></div><div class="lab">How the three perspectives shaped this</div><div class="grid3" style="margin-top:8px">${D.perspectives.map(p=>`<div class="card"><h3>${p[0]}</h3><p class="muted">${p[1]}</p></div>`).join('')}</div>`;
+ov.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>show(e.dataset.go));
+// concepts
+D.concepts.forEach(c=>{const v=addView(c.id,`${c.letter} · ${c.name}`);
+v.innerHTML=`<div class="lab sq">Concept ${c.letter} · primary object: ${c.primaryShort}</div><h1>${c.name}</h1><p class="big" style="max-width:780px">${c.line}</p>
+<div class="sub" role="group"></div><div class="cv"></div>`;
+const sub=v.querySelector('.sub'),cv=v.querySelector('.cv');
+const parts={
+ 'The model':()=>`<div class="grid2"><div>${c.sections.slice(0,7).map((s,i)=>`<details ${i<2?'open':''}><summary><span class="n">${String(i+1).padStart(2,'0')}</span>${s[0]}</summary><div class="body">${s[1]}</div></details>`).join('')}</div><div>${c.sections.slice(7).map((s,i)=>`<details><summary><span class="n">${String(i+8).padStart(2,'0')}</span>${s[0]}</summary><div class="body">${s[1]}</div></details>`).join('')}</div></div>`,
+ 'Wireframe':()=>`<div class="lab" style="margin-bottom:8px">14 · Conceptual layout at 9am</div>${c.wire}<p class="muted" style="margin-top:10px">${c.wireNote}</p>`,
+ 'Architecture':()=>`<div class="lab" style="margin-bottom:8px">04 · Workspace architecture</div>${c.arch}<div class="hr"></div><div class="lab" style="margin-bottom:8px">09 · How context reaches an agent</div>${c.ctx}`,
+ 'Journeys':()=>`<div class="lab" style="margin-bottom:8px">How work moves</div>${c.journey}`,
+ 'Verdict':()=>`<div class="grid3"><div class="card"><div class="lab">Strengths</div><ul>${c.strengths.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card"><div class="lab">Weaknesses</div><ul>${c.weaknesses.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card"><div class="lab">Implementation risks</div><ul>${c.risks.map(x=>`<li>${x}</li>`).join('')}</ul></div></div><div class="note" style="margin-top:14px">${c.challenge}</div>`};
+Object.keys(parts).forEach((k,i)=>{const b=$('button',{class:'tab','aria-selected':i===0},k);b.onclick=()=>{sub.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));cv.innerHTML=parts[k]()};sub.appendChild(b)});
+cv.innerHTML=parts['The model']();});
+// scenarios
+const sc=addView('sc','Six scenarios');
+sc.innerHTML=`<p class="muted">The same six situations, run through each concept. Orange borders are the moments a person has to say yes.</p><div class="seg" id="scseg"></div><div id="scbody"></div>`;
+const seg=sc.querySelector('#scseg'),scb=sc.querySelector('#scbody');
+function renderSc(i){seg.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));const s=D.scenarios[i];
+scb.innerHTML=`<h2>${s.name}</h2><p class="muted">${s.setup}</p>${D.concepts.map(c=>`<div style="margin:14px 0 6px" class="lab">${c.letter} · ${c.name}</div><div class="flow">${s.runs[c.id].map((st,k)=>`${k?'<span class="arrow">→</span>':''}<div class="s ${st[2]?'gate':''}"><span class="who">${st[0]}</span><b>${st[1]}</b></div>`).join('')}</div>`).join('')}<div class="note" style="margin-top:14px">${s.take}</div>`}
+D.scenarios.forEach((s,i)=>{const b=$('button',{'aria-pressed':'false'},`${i+1}. ${s.short}`);b.onclick=()=>renderSc(i);seg.appendChild(b)});renderSc(0);
+// compare
+const cp=addView('cp','Compare');
+const tot=c=>D.criteria.reduce((a,cr)=>a+c.scores[cr[0]]*cr[1]/100,0);
+const best=Math.max(...D.concepts.map(tot));
+cp.innerHTML=`<div class="lab">Quality gate · scores out of 10, weighted</div><table style="margin-top:8px"><thead><tr><th>Criterion</th><th>Weight</th>${D.concepts.map(c=>`<th>${c.letter} · ${c.name}</th>`).join('')}</tr></thead><tbody>
+${D.criteria.map(cr=>`<tr><td>${cr[2]}</td><td>${cr[1]}%</td>${D.concepts.map(c=>{const s=c.scores[cr[0]];const m=Math.max(...D.concepts.map(x=>x.scores[cr[0]]));return `<td>${s}<div class="bar ${s===m?'top':''}"><i style="width:${s*10}%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">${c.why[cr[0]]}</div></td>`}).join('')}</tr>`).join('')}
+<tr><td><b>Weighted total</b></td><td>100%</td>${D.concepts.map(c=>`<td><b>${tot(c).toFixed(2)}</b></td>`).join('')}</tr></tbody></table>
+<p class="muted" style="margin-top:8px">${D.scoreNote}</p><div class="hr"></div><div class="lab">Where they really differ</div>
+<table style="margin-top:8px"><thead><tr><th>Question</th>${D.concepts.map(c=>`<th>${c.letter}</th>`).join('')}</tr></thead><tbody>${D.diffs.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+// hybrid
+const hy=addView('hy','Hybrid and open questions');
+hy.innerHTML=`<div class="lab">Best of each</div><div class="grid3" style="margin:8px 0 16px">${D.concepts.map(c=>`<div class="card"><div class="lab">${c.letter} · keep</div><ul>${c.keep.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+<div class="card"><div class="lab sq">A possible hybrid, not a recommendation</div><h2 style="margin-top:6px">${D.hybrid.name}</h2><p>${D.hybrid.text}</p>${D.hybrid.wire||''}<p class="muted" style="margin-top:10px">${D.hybrid.cost}</p></div>
+<div class="hr"></div><div class="grid2"><div><div class="lab">How to choose</div><ul>${D.choose.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><div class="lab">Open questions for you</div><ol style="padding-left:18px">${D.questions.map(x=>`<li>${x}</li>`).join('')}</ol></div></div>`;
+show('ov');
+</script></body></html>

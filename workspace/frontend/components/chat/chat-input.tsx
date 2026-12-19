@@ -15,6 +15,10 @@ import { ComposerMentionMenu } from './composer-mention-menu';
 import { subscribeComposerAttach } from './composer-prefill';
 import { FILE_ACCEPT, useComposerFiles, type PendingFile } from './use-composer-files';
 import { useComposerMentions, type MentionItem } from './use-composer-mentions';
+import { toast } from 'sonner';
+import { addThreadParticipants, THREAD_PARTICIPANTS_CHANGED } from '@/lib/thread-participants';
+import { ExtensionSlot } from '@/muzmesh/hooks';
+import { composerAgent, useSlashCommands } from '@/muzmesh/commands/use-slash-commands';
 
 export type { PendingFile } from './use-composer-files';
 
@@ -36,9 +40,13 @@ interface ChatInputProps {
   onCreateRoutine?: () => void;
   /** v1.1 M5 — one-line note above the input (e.g. "you're adding information"). */
   hint?: string | null;
+  /** Agents in this thread: the ones `/` and `$` offer. */
+  threadAgentNames?: string[];
+  /** The agent that answered last: whose slash commands `/` shows first. */
+  replyAgent?: string;
 }
 
-export function ChatInput({ conversationId, onSend, disabled, className, agents = [], knowledge = [], draft, onDraftChange, onFocusChange, focusKey, onCreateRoutine, hint }: ChatInputProps) {
+export function ChatInput({ conversationId, onSend, disabled, className, agents = [], knowledge = [], draft, onDraftChange, onFocusChange, focusKey, onCreateRoutine, hint, replyAgent, threadAgentNames }: ChatInputProps) {
   const t = useT();
   const [message, setMessage] = React.useState(draft ?? '');
   const [showMentions, setShowMentions] = React.useState(false);
@@ -55,6 +63,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const mentions = useComposerMentions({ conversationId, agents, knowledge, mentionFilter, showMentions });
   const { mentionPeople, mentionItems } = mentions;
   const displayMessage = humanMentionDisplay(message, mentionPeople).text;
+  const slash = useSlashCommands({ channel: conversationId, agents, threadAgentNames, replyAgent, message, setMessage: (m) => { setMessage(m); onDraftChange?.(m); }, clear: () => { setMessage(''); onDraftChange?.(''); }, focus: () => textareaRef.current?.focus() }); // Muzmesh
 
   // Auto-size the textarea to its content (capped), toggling a scrollbar past
   // the cap. Centralized here so every path that changes `message` — typing,
@@ -103,6 +112,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
     const trimmed = message.trim();
     if (!trimmed && files.pendingFiles.length === 0) return;
     if (disabled) return;
+    if (slash.trySubmit(trimmed)) return; // Muzmesh: a known /command runs instead of posting
     const mentioned = extractMentionedAgents(trimmed, agentNames);
     const mentionedHumans = extractMentionedHumans(trimmed, mentions.participantEmails, mentions.selfEmail);
     onSend(trimmed, mentioned, files.pendingFiles, mentionedHumans);
@@ -140,8 +150,20 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const insertMentionItem = (item: MentionItem) => {
     if (item.type === 'all') {
       insertMention('all');
+    } else if (item.type === 'agents') {
+      insertMention('agents'); // Muzmesh
     } else if (item.type === 'agent') {
-      insertMention(item.agent.agentName);
+      const name = item.agent.agentName;
+      if (mentions.addableAgents.has(name) && conversationId) {
+        // Muzmesh: join the thread first; only mention once the server allowed it.
+        void addThreadParticipants(conversationId, [{ kind: 'agent', id: name, label: name }]).then((result) => {
+          if (!result.added.length) { toast.error(t('threadAccess.addFailed', { name })); return; }
+          window.dispatchEvent(new CustomEvent(THREAD_PARTICIPANTS_CHANGED, { detail: conversationId }));
+          insertMention(name);
+        });
+      } else {
+        insertMention(name);
+      }
     } else if (item.type === 'person') {
       insertMention(item.person.email, item.person.name);
     } else {
@@ -152,6 +174,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Ignore Enter during IME composition (Chinese, Japanese, Korean input)
     if (e.nativeEvent.isComposing || e.key === 'Process') return;
+    if (slash.onKeyDown(e)) return; // Muzmesh
 
     if (showMentions && mentionItems.length > 0) {
       if (e.key === 'ArrowDown') {
@@ -212,11 +235,16 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
 
   return (
     <div className={cn('relative', className)} data-tour="composer" {...files.dragHandlers}>
+      {slash.overlay}{/* Muzmesh */}
       {showMentions && mentionItems.length > 0 && (
         <ComposerMentionMenu
           offerAll={mentions.offerAll}
+          offerAgents={mentions.offerAgents}
           people={mentions.filteredPeople}
           agents={mentions.filteredAgents}
+          addable={mentions.addableAgents}
+          headroom={mentions.headroom}
+          best={mentions.best}
           knowledge={mentions.filteredKnowledge}
           sessions={mentions.sessions}
           activeIndex={mentionIndex}
@@ -274,6 +302,7 @@ export function ChatInput({ conversationId, onSend, disabled, className, agents 
 
         <InputGroupAddon align="block-end">
           <ComposerAddMenu onPickFile={files.openFilePicker} onCreateRoutine={onCreateRoutine} />
+          <ExtensionSlot name="composer" props={{ className: 'ml-1 hidden sm:flex', agent: composerAgent(agents, message), channel: conversationId }} />{/* Muzmesh */}
 
           <div className="ml-auto flex items-center gap-2">
             {/* Keyboard affordance for the global 'type anywhere' shortcut */}

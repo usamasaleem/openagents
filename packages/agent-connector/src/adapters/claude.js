@@ -22,6 +22,7 @@ const { execSync } = require('child_process');
 const { spawn } = require('../wsl');
 
 const BaseAdapter = require('./base');
+const { ClaudeCommandProvider, interceptClaudeFrame, failPending } = require('../muzmesh/runtime-commands/providers/claude');
 const { formatAttachmentsForPrompt, SESSION_DEFAULT_RE, generateSessionTitle, stripCliNoise, CREDIT_EXHAUSTED, REGION_BLOCKED } = require('./utils');
 const { buildClaudeSystemPrompt, buildClaudeSkillMd, buildPinnedSections, workspaceSkillName } = require('./workspace-prompt');
 const { pinnedFingerprint, sampleRecap } = require('./decision-log');
@@ -29,6 +30,7 @@ const { defaultAgentWorkdir, whichBinary, whereBinary } = require('../paths');
 const { isPostinstallStub } = require('../postinstall-stub');
 const { claudeConfigDir, claudeProjectDir, findClaudeTranscript, stageTranscript } = require('../host-agent');
 const { pendingImport } = require('../session-imports');
+const liveUsage = require('../muzmesh/usage/live');
 
 const IS_WINDOWS = process.platform === 'win32';
 const DAEMON_STOP_NOTICE = 'Task interrupted — daemon restarting. Send another message to continue.';
@@ -535,6 +537,11 @@ class ClaudeAdapter extends BaseAdapter {
     return true;
   }
 
+  /** Runtime commands over the CLI's stream-json control protocol. */
+  runtimeCommandProvider() {
+    return new ClaudeCommandProvider(this);
+  }
+
   _buildClaudeCmd(prompt, channelName, { skipResume = false, browserEnabled = false, glossary = null } = {}) {
     const claudeBin = this._findClaudeBinary();
     if (!claudeBin) {
@@ -563,8 +570,16 @@ class ClaudeAdapter extends BaseAdapter {
 
     cmd.push('--append-system-prompt', systemPrompt);
     // Workspace-picked model (agent profile panel). Absent = CLI's own default.
-    if (this.workspaceModel) {
-      cmd.push('--model', this.workspaceModel);
+    // A /model or /effort choice for this thread (runtime-commands) wins.
+    const threadModel = this.runtimeOverride(channelName, 'model') || this.workspaceModel;
+    if (threadModel) {
+      cmd.push('--model', threadModel);
+    }
+    // Reasoning effort: a /effort choice for this thread outranks the
+    // workspace-picked effort; one flag only.
+    const threadEffort = this.runtimeOverride(channelName, 'effort') || this.workspaceEffort;
+    if (threadEffort) {
+      cmd.push('--effort', threadEffort);
     }
     const disallowedTools = ['AskUserQuestion', 'CronCreate', 'CronDelete', 'CronList', 'ScheduleWakeup'];
     if (runMode === 'guest') {
@@ -868,17 +883,40 @@ class ClaudeAdapter extends BaseAdapter {
   }
 
   /**
-   * Reset the idle timer for a persistent process. Kills the process
+   * Reset the idle timer for a persistent process. Releases the process
    * after _IDLE_TIMEOUT_MS of inactivity.
+   *
+   * The timer is only reset when a message arrives and when a reply is
+   * posted, so one reply that runs longer than the timeout reaches it while
+   * the agent is still working. Idle therefore means: no turn in flight, no
+   * background task running, and no output for the whole timeout. Anything
+   * else re-arms the timer instead of stopping the process.
    */
-  _resetIdleTimer(channel) {
+  _resetIdleTimer(channel, delayMs = this._IDLE_TIMEOUT_MS) {
     const pp = this._persistentProcs[channel];
     if (!pp) return;
     if (pp.idleTimer) clearTimeout(pp.idleTimer);
     pp.idleTimer = setTimeout(() => {
+      if (this._persistentProcs[channel] !== pp) return;
+      const wait = this._idleWaitMs(pp);
+      if (wait > 0) {
+        this._resetIdleTimer(channel, wait);
+        return;
+      }
       this._log(`Persistent process idle for ${this._IDLE_TIMEOUT_MS / 60000}min, releasing ${channel}`);
       this._killPersistentProc(channel);
-    }, this._IDLE_TIMEOUT_MS);
+    }, delayMs);
+    if (typeof pp.idleTimer.unref === 'function') pp.idleTimer.unref();
+  }
+
+  /**
+   * How much longer the idle timer has to wait before the process counts as
+   * idle; 0 when it is idle now.
+   */
+  _idleWaitMs(pp) {
+    if (pp.messageResolve || pp.backgroundTasks > 0) return this._IDLE_TIMEOUT_MS;
+    const quietFor = Date.now() - (pp.lastStdoutTime || 0);
+    return Math.max(0, this._IDLE_TIMEOUT_MS - quietFor);
   }
 
   /**
@@ -1058,6 +1096,25 @@ class ClaudeAdapter extends BaseAdapter {
       // Some CLIs can echo the requested resume ID. It is the person's source,
       // never a workspace fork to record, resume, or hide from the picker.
       const sessionId = event.session_id === forkSourceId ? null : event.session_id;
+      // Local usage & model monitoring: record observed rate limits, model /
+      // context and per-result token usage in the on-device live spool. This
+      // is local-only observational data (no prompts, no credentials) and is
+      // uploaded asynchronously by the daemon's usage collector.
+      try {
+        if (eventType === 'rate_limit_event' && !pp.fallbackAccount) {
+          liveUsage.claudeRateLimitEvent(event);
+        } else if (eventType === 'assistant') {
+          liveUsage.claudeAssistantEvent(event, { channel: pp.msgChannel, agentName: this.agentName });
+        } else if (eventType === 'result') {
+          liveUsage.claudeResultEvent(event, {
+            channel: pp.msgChannel,
+            agentName: this.agentName,
+            model: pp.responseModel || null,
+            sessionId: sessionId || null,
+            effort: null,
+          });
+        }
+      } catch {}
       // An interrupted run may report its ID only on init. Guest transcripts
       // also belong in the workspace history used to filter the picker.
       const isInit = eventType === 'system' && event.subtype === 'init';
@@ -1192,6 +1249,9 @@ class ClaudeAdapter extends BaseAdapter {
         let event;
         try { event = JSON.parse(line); } catch { continue; }
         if (!event) continue;
+        // Control answers and a runtime command's own output (runtime-commands)
+        // are not part of any turn.
+        if (interceptClaudeFrame(pp, event)) continue;
         if (event.type !== 'rate_limit_event') checkNextFrame?.(event);
         const blocks = event.message?.content;
         const singleText = event.type === 'assistant' && blocks?.length === 1
@@ -1203,6 +1263,7 @@ class ClaudeAdapter extends BaseAdapter {
 
     proc.on('exit', (code) => {
       this._log(`Persistent process exited: channel=${channel} code=${code}`);
+      failPending(pp, 'Claude Code exited');
       const tail = this._stderrTail(pp);
       if (tail) this._log(`stderr: ${tail}`);
       pp.alive = false;
@@ -1666,13 +1727,16 @@ class ClaudeAdapter extends BaseAdapter {
       const modeStale = existingPP.spawnMode !== this._effectiveMode(msgChannel);
       const pinnedStale = pinnedHash !== null && existingPP.pinnedHash !== pinnedHash;
       const modelStale = (existingPP.spawnModel || null) !== (this.workspaceModel || null);
-      if (modeStale || modelStale) {
+      const effortStale = (existingPP.spawnEffort || null) !== (this.workspaceEffort || null);
+      if (modeStale || modelStale || effortStale) {
         // Kill it and fall through to a fresh spawn: --resume keeps the
         // conversation (it lives in the CLI transcript), while the new spawn
         // carries the current mode / model flags (and the current pins).
         this._log(modeStale
           ? `Mode changed to ${this._effectiveMode(msgChannel)} for ${msgChannel} — respawning with resume`
-          : `Model changed to ${this.workspaceModel || '(default)'} for ${msgChannel} — respawning with resume`);
+          : modelStale
+            ? `Model changed to ${this.workspaceModel || '(default)'} for ${msgChannel} — respawning with resume`
+            : `Reasoning effort changed to ${this.workspaceEffort || '(default)'} for ${msgChannel} — respawning with resume`);
         await this._killPersistentProc(msgChannel);
       } else {
         // A pinned-knowledge change no longer restarts the process. The
@@ -1746,7 +1810,7 @@ class ClaudeAdapter extends BaseAdapter {
 
     // When starting without a session (no --resume), prepend channel
     // history so the fresh CLI has conversation context.
-    if (!this._channelSessions[msgChannel]) {
+    if (!this._channelSessions[msgChannel] && !msg.runtimeCommand) {
       try {
         const recap = await this._buildChannelRecap(msgChannel, recapExclude, msg);
         if (recap) effectiveContent = `${recap}\n\n---\n\n${content}`;
@@ -1758,8 +1822,9 @@ class ClaudeAdapter extends BaseAdapter {
 
       if (attempt > 0) {
         await this._killPersistentProc(msgChannel);
-        // Rebuild recap for retry without resume
-        try {
+        // Rebuild recap for retry without resume (never for a runtime command,
+        // which the CLI's own dispatcher must see verbatim)
+        if (!msg.runtimeCommand) try {
           const recap = await this._buildChannelRecap(msgChannel, recapExclude, msg);
           if (recap) effectiveContent = `${recap}\n\n---\n\n${content}`;
         } catch {}
@@ -1794,6 +1859,7 @@ class ClaudeAdapter extends BaseAdapter {
         ]);
         pp.spawnMode = this._effectiveMode(msgChannel);
         pp.spawnModel = this.workspaceModel || null;
+        pp.spawnEffort = this.workspaceEffort || null;
         const resumed = attempt === 0 && (!!this._channelSessions[msgChannel] || !!forkSourceId);
         this._log(`Spawned persistent process for ${msgChannel} (attempt ${attempt + 1})`);
 
@@ -1928,5 +1994,7 @@ ClaudeAdapter.EMPTY_TURN = 'Claude ended this turn without a reply or an error m
 ClaudeAdapter.EMPTY_TURN_RESET = 'Claude again ended a turn without a reply or an error message, '
   + 'so this conversation\'s Claude session was reset. Please send the message again; '
   + 'the agent rebuilds context from the channel recap.';
+
+require('../muzmesh/account-fallback').installClaude(ClaudeAdapter);
 
 module.exports = ClaudeAdapter;

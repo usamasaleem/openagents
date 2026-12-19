@@ -1,3 +1,4 @@
+import { muzmeshMessagesZhCN } from '@/muzmesh/messages/zh-CN';
 import type { Messages } from './en-US';
 
 /**
@@ -5,6 +6,7 @@ import type { Messages } from './en-US';
  * one that no longer exists in English — fails the build.
  */
 export const messages: Messages = {
+  ...muzmeshMessagesZhCN, // Muzmesh extension strings (muzmesh/messages); first, so upstream keys keep their order
   routineHub: {
     heading: "工作区定时任务",
     description: "每个定时任务，都与发起它的对话相连。",

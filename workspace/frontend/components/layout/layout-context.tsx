@@ -18,8 +18,10 @@ import { requestedResource, requestedView, withoutRequestedView } from '@/lib/re
 import { useIsMobile } from '@/hooks/use-mobile';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { FileSortKey, FileTypeFilter } from '@/components/files/file-utils';
+import { setExtensionNavigator } from '@/muzmesh/navigation';
 
-export type ViewMode = 'threads' | 'files' | 'knowledge' | 'browser' | 'issues' | 'workflows' | 'routines' | 'inbox' | 'connect' | 'skills' | 'agents';
+export type ViewMode = 'threads' | 'files' | 'knowledge' | 'browser' | 'issues' | 'workflows' | 'routines' | 'inbox' | 'connect' | 'skills' | 'agents'
+  | import('@/muzmesh/registry').ExtensionViewMode; // Muzmesh extension views
 
 /** The Files view has two halves the folder panel switches between. */
 export type FilesSection = 'folders' | 'trash';
@@ -116,7 +118,7 @@ function writeRailPref(expanded: boolean) {
  * the Manage Agents button and the inbox envelope still fit side by side.
  */
 export const RAIL_WIDTH_COLLAPSED = 52;
-export const RAIL_WIDTH_EXPANDED = 208;
+export const RAIL_WIDTH_EXPANDED = 232;
 
 /** On mobile, which pane is showing: the list or the detail */
 export type MobilePane = 'list' | 'detail';
@@ -341,6 +343,7 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
       setMobilePane(mode === 'files' ? 'detail' : 'list');
     });
   };
+  useEffect(() => setExtensionNavigator(openView)); // Muzmesh: extension widgets open views
 
   const [connectSetupRequest, setConnectSetupRequest] = useState<ConnectSetupRequest | null>(null);
   const openConnectSetup = (method: ConnectSetupRequest['method']) => {

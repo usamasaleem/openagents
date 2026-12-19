@@ -1,5 +1,7 @@
 # OpenAgents — notes for coding agents
 
+> Muzmesh fork: read `muzmesh/AGENTS.md` first (roadmap, customizations, dev loop, upstream sync).
+
 ## Branches
 
 | Branch | What it is | What a push does |

@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ProfileSection } from './agent-profile-section';
 import type { AgentModelOptions } from './use-agent-model-options';
+import { ModelFieldExtensions } from '@/muzmesh/model-fields';
 
 /** "Provider default", as a value a Select can hold. See NO_AGENT elsewhere. */
 const DEFAULT_MODEL = '__default__';
@@ -133,6 +134,7 @@ export function ModelCard({ m }: { m: AgentModelOptions }) {
           </SelectContent>
         </Select>
       )}
+      {!modelLoading && <ModelFieldExtensions m={m} />}{/* Muzmesh */}
       {modelApplies && !catalogFits && endpointHost && (
         <p className={HINT}>
           {liveLoading

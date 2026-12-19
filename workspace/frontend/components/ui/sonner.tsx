@@ -13,11 +13,11 @@ import {
 } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { theme = "system", forcedTheme } = useTheme() // Muzmesh: honour forcedTheme (dark only)
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={(forcedTheme ?? theme) as ToasterProps["theme"]}
       className="group toaster [&_[data-type=success]>[data-icon]]:text-success [&_[data-type=info]>[data-icon]]:text-info [&_[data-type=warning]>[data-icon]]:text-warning [&_[data-type=error]>[data-icon]]:text-destructive"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

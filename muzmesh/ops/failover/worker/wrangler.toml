@@ -1,0 +1,10 @@
+name = "muzmesh-failover-watcher"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+triggers = { crons = ["* * * * *"] }
+kv_namespaces = [{ binding = "STATE", id = "5e43794b4f0144d48a44534befda67f8" }]
+
+[vars]
+REGION = "ap-southeast-2"
+INSTANCE_ID = "i-03a13e6fe15ceae58"

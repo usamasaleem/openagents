@@ -38,6 +38,8 @@ import { useThreadActivity } from './use-thread-activity';
 import { useThreadDm } from './use-thread-dm';
 import { useChatSend, type ReplyTargets } from './use-chat-send';
 import { AcentaStarterCards } from './acenta-starter-cards';
+import { BotWelcome } from '@/muzmesh/chats/studio-chat'; // Muzmesh
+import studio from '@/muzmesh/chats/studio-chat.module.css'; // Muzmesh
 import { ChatViewHeader } from './chat-view-header';
 import { ConnectAgentNotice, OfflineAgentsBanner, ProbeFailureBanner, type FailingProbe } from './chat-view-banners';
 import { NoThreadSelected, ThreadEmpty } from './chat-view-empty';
@@ -138,6 +140,9 @@ export function ChatView() {
     return <NoThreadSelected routines={viewMode === 'routines'} canStart={agents.length > 0} onNewThread={openNewThread} />;
   }
 
+  const introAgent = isDM && !dmWithPerson && !displayMessages.length
+    ? agents.find(agent => !agent.builtin && dmCounterpart === `openagents:${agent.agentName}`)
+    : undefined;
   const participants = currentSession?.participants || [];
   const failingProbes: FailingProbe[] = participants.flatMap((name) => {
     const entry = agentProbes.get(name);
@@ -171,7 +176,7 @@ export function ChatView() {
   };
 
   return (
-    <AgentMessageAccessProvider><div className="flex h-full min-w-0"><div data-thread-conversation className={`min-w-0 flex-1 h-full flex-col ${selectedRoutine && isMobile ? 'hidden' : 'flex'}`}>
+    <AgentMessageAccessProvider><div className="flex h-full min-w-0"><div id="mm-chat" data-thread-conversation className={`${studio.thread} min-w-0 flex-1 h-full flex-col ${selectedRoutine && isMobile ? 'hidden' : 'flex'}`}>
       <ChatViewHeader
         sessionId={currentSessionId}
         session={currentSession}
@@ -197,6 +202,11 @@ export function ChatView() {
           <div className="flex flex-1 items-center justify-center">
             <Spinner className="size-6 text-muted-foreground" />
           </div>
+        ) : introAgent ? (
+          <BotWelcome agent={introAgent} onDraft={canCompose && !currentDraft ? text => {
+            handleDraftChange(text);
+            focusComposer();
+          } : undefined} />
         ) : displayMessages.length === 0 ? (
           <ThreadEmpty dm={dm} agents={agents} hasConnectedAgent={hasConnectedAgent} onQuick={(text, metadata) => handleSend(text, [], [], [], metadata ? { metadata } : {})} />
         ) : (
@@ -259,6 +269,8 @@ export function ChatView() {
             )}
             {replyTarget && <ReplyCitation citation={citationFor(replyTarget)} onCancel={() => setReplyTargets(previous => ({ ...previous, [currentSessionId]: undefined }))} />}
             <ChatInput conversationId={currentSessionId}
+              threadAgentNames={isDM ? (dmCounterpart?.startsWith('openagents:') ? [normalizeAgentAddress(dmCounterpart)] : []) : (currentSession?.participants ?? [])}
+              replyAgent={displayMessages.findLast((m) => m.senderType === 'agent')?.senderName}
               onSend={handleSend}
               agents={agents}
               knowledge={knowledge}

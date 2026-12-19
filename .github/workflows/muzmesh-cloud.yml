@@ -1,0 +1,165 @@
+name: Muzmesh cloud
+
+# PR and main: fast. Only the suites the change touches run (test-affected.sh), dependencies only for those.
+# Nightly and manual runs: every suite, migrations from scratch, the cloud Worker and both images.
+# Cloud deploy and nightly cloud backup only when the repository variable MUZMESH_CLOUD_DEPLOY is 'true'
+# (off today; production runs on the Mac).
+on:
+  pull_request:
+    paths: ['workspace/**', 'muzmesh/**', 'packages/agent-connector/**', '.github/workflows/muzmesh-cloud.yml']
+  push:
+    branches: [main]
+    paths: ['workspace/**', 'muzmesh/**', '.github/workflows/muzmesh-cloud.yml']
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: muzmesh-cloud-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: What changed
+        id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.base_ref }}
+        run: |
+          if [[ "$EVENT" == schedule || "$EVENT" == workflow_dispatch ]]; then
+            echo "full=1" >> "$GITHUB_OUTPUT"; echo "base=HEAD" >> "$GITHUB_OUTPUT"
+            for a in fe be conn cloud; do echo "$a=1" >> "$GITHUB_OUTPUT"; done; exit 0
+          fi
+          if [[ "$EVENT" == pull_request ]]; then base="$(git merge-base HEAD "origin/$PR_BASE")"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base="$BEFORE"
+          else base="HEAD~1"; fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          files="$(git diff --name-only "$base" HEAD)"; echo "$files"
+          grep -q '^workspace/frontend/' <<<"$files" && echo "fe=1" >> "$GITHUB_OUTPUT"
+          grep -q '^workspace/backend/' <<<"$files" && echo "be=1" >> "$GITHUB_OUTPUT"
+          grep -q '^packages/agent-connector/' <<<"$files" && echo "conn=1" >> "$GITHUB_OUTPUT"
+          grep -q '^muzmesh/cloud/' <<<"$files" && echo "cloud=1" >> "$GITHUB_OUTPUT"
+          true
+      - uses: astral-sh/setup-uv@v5
+        if: steps.areas.outputs.be || steps.areas.outputs.full
+        with: { enable-cache: true }
+      - uses: actions/setup-node@v4
+        if: steps.areas.outputs.fe || steps.areas.outputs.conn || steps.areas.outputs.cloud
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - name: Install test dependencies (only for the parts that changed)
+        env:
+          FE: ${{ steps.areas.outputs.fe }}
+          BE: ${{ steps.areas.outputs.be }}
+          CONN: ${{ steps.areas.outputs.conn }}
+        run: |
+          if [[ -n "$BE" ]]; then
+            uv venv workspace/backend/.venv
+            uv pip install --python workspace/backend/.venv -r workspace/backend/requirements.txt -r workspace/backend/requirements-dev.txt
+          fi
+          if [[ -n "$FE" ]]; then (cd workspace/frontend && npm ci --no-audit --no-fund --prefer-offline); fi
+          if [[ -n "$CONN" ]]; then (cd packages/agent-connector && npm ci --no-audit --no-fund --prefer-offline); fi
+      - name: Frontend typecheck
+        if: steps.areas.outputs.fe
+        working-directory: workspace/frontend
+        run: npx tsc --noEmit -p .
+      - name: Upstream compatibility report self-test
+        run: python3 -m unittest muzmesh/scripts/test_upstream_report.py
+      - name: "Tests (known failures tolerated, new ones fail the build)"
+        working-directory: workspace
+        run: ./scripts/test-affected.sh "${{ steps.areas.outputs.base }}"
+        env:
+          FULL: ${{ steps.areas.outputs.full }}
+      - name: Migrations apply from scratch on real Postgres and reach a single head
+        if: steps.areas.outputs.be || steps.areas.outputs.full
+        working-directory: workspace/backend
+        env:
+          DATABASE_URL: postgresql://postgres:ci@localhost:5432/ci
+          PYTHONPATH: .
+        run: |
+          uv venv && uv pip install -r requirements.txt -c requirements.production.lock
+          .venv/bin/alembic upgrade head
+          test "$(.venv/bin/alembic heads | wc -l)" = 1
+      - name: Cloud Worker typecheck and routing tests
+        if: steps.areas.outputs.cloud
+        working-directory: muzmesh/cloud
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+      - name: Both production images build (nightly and manual runs; nothing deploys them today)
+        if: steps.areas.outputs.full
+        run: |
+          docker build -f workspace/backend/production.Dockerfile workspace/backend
+          docker build -f muzmesh/cloud/frontend.Dockerfile workspace/frontend
+
+  deploy:
+    # Off until the cloud failover is funded and its secrets exist (muzmesh/CLOUD.md): set the repository
+    # variable MUZMESH_CLOUD_DEPLOY=true to turn it on. Production today is `muzmesh update` on the Mac.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.MUZMESH_CLOUD_DEPLOY == 'true'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production        # add required reviewers on this environment for a manual gate
+    concurrency: muzmesh-cloud-deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: muzmesh/cloud/package-lock.json }
+      - uses: astral-sh/setup-uv@v5
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age rclone postgresql-client
+      - name: 1. Encrypted backup before touching the database
+        run: muzmesh/cloud/scripts/db-backup.sh "pre-${GITHUB_SHA::8}"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          R2_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      - name: "2. Migrate (expand-only migrations, so the previous release keeps working on the new schema)"
+        working-directory: workspace/backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHONPATH: .
+        run: uv venv && uv pip install -r requirements.txt -c requirements.production.lock && .venv/bin/alembic upgrade head
+      - name: 3. Deploy Worker and Containers
+        working-directory: muzmesh/cloud
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          npm ci --no-audit --no-fund
+          printf '%s' "${{ secrets.DATABASE_URL }}" | npx wrangler secret put DATABASE_URL
+          printf '%s' "${{ secrets.WORKSPACE_SESSION_SECRET }}" | npx wrangler secret put WORKSPACE_SESSION_SECRET
+          printf '%s' "${{ secrets.R2_FILES_ACCESS_KEY_ID }}" | npx wrangler secret put AWS_ACCESS_KEY_ID
+          printf '%s' "${{ secrets.R2_FILES_SECRET_ACCESS_KEY }}" | npx wrangler secret put AWS_SECRET_ACCESS_KEY
+          npx wrangler deploy --var RELEASE_SHA:${GITHUB_SHA}
+      - name: "4. Smoke test (anonymous blocked, service token reaches ready)"
+        run: muzmesh/cloud/scripts/smoke.sh "${{ vars.PUBLIC_URL }}"
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+  nightly-backup:
+    if: github.event_name == 'schedule' && vars.MUZMESH_CLOUD_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age rclone postgresql-client
+      - run: muzmesh/cloud/scripts/db-backup.sh nightly
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          R2_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}

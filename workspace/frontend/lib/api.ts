@@ -350,6 +350,12 @@ class WorkspaceApi {
     return this.workspaceId;
   }
 
+  /** Muzmesh extensions (workspace/frontend/muzmesh): the same authenticated request, without adding methods here. */
+  extensionRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+    this.requireWorkspace();
+    return this.request<T>(path, options);
+  }
+
   private async request<T>(path: string, options: RequestInit = {}, retried = false): Promise<T> {
     const authHeaders: Record<string, string> = {};
     if (this.token) {
@@ -493,7 +499,7 @@ class WorkspaceApi {
   /** Queue a remote agent-management command for a node (owner/admin only). */
   async enqueueNodeCommand(
     nodeId: string,
-    action: 'login_start' | 'login_status' | 'login_input' | 'login_cancel' | 'credential_key' | 'create_agent' | 'configure_agent' | 'start_agent' | 'stop_agent' | 'remove_agent' | 'detect_runtimes' | 'list_dir' | 'probe_agent' | 'list_models' | 'list_local_sessions' | 'import_local_session',
+    action: 'login_start' | 'login_status' | 'login_input' | 'login_cancel' | 'credential_key' | 'create_agent' | 'configure_agent' | 'start_agent' | 'stop_agent' | 'remove_agent' | 'detect_runtimes' | 'list_dir' | 'probe_agent' | 'list_models' | 'list_local_sessions' | 'import_local_session' | 'development_report', // Muzmesh
     args: Record<string, unknown> = {},
   ): Promise<NodeCommand> {
     return this.request<NodeCommand>(`/v1/nodes/${nodeId}/commands`, {
@@ -593,7 +599,7 @@ class WorkspaceApi {
     });
   }
 
-  async updateMember(agentName: string, updates: { description?: string; role?: string; enabled_skills?: Record<string, boolean>; display_name?: string; model?: string }): Promise<unknown> {
+  async updateMember(agentName: string, updates: { description?: string; role?: string; enabled_skills?: Record<string, boolean>; display_name?: string; model?: string; reasoning_effort?: string }): Promise<unknown> {
     return this.request(`/v1/workspaces/${this.workspaceId}/members/${agentName}`, {
       method: 'PATCH',
       body: JSON.stringify(updates),
@@ -1626,6 +1632,7 @@ class WorkspaceApi {
       description: a.description || null,
       enabledSkills: a.enabled_skills || null,
       model: a.model || null,
+      reasoningEffort: a.reasoning_effort,
       status: a.status,
       lastHeartbeatAt: null,
       joinedAt: null,

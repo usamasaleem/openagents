@@ -24,6 +24,7 @@ const { redactDiagnostic } = require('./adapters/health-status');
 const { installCommandFor } = require('./probe');
 const { deviceCredentialKey, decryptCredentials } = require('./credential-envelope');
 const { BrowserLogin, BROWSER_LOGIN_TYPES, loginMethods } = require('./browser-login');
+const agentNames = require('./muzmesh/agent-names'); // Muzmesh: names are per workspace
 const {
   PROVABLE_SIGN_INS, SIGN_IN_PROOF_TIMEOUT_MS, signInFingerprint, signInVerdict, proofIsCurrent, withSignInProof, needsSignInProof,
 } = require('./sign-in-proof');
@@ -307,6 +308,9 @@ class Daemon {
     this._nodeHeartbeatInterval = null;  // device-level heartbeat (connect-a-node)
     this._displayNameInterval = null;    // pulls workspace-side renames back
     this._nodeClients = new Map();       // node_id -> WorkspaceClient, one per private connection
+    this._usageSyncInterval = null;      // periodic local usage collection + ingest
+    this._usageSyncInFlight = new Set(); // node_ids with an upload in flight
+    this._usageLastSyncAt = new Map();   // node_id -> ms epoch of last attempt
     this._runningCommands = new Set();   // node-command ids currently executing
     this._runtimes = [];                 // detected agent runtimes for the node view
     this._signInProofs = new Map();      // type -> { fingerprint, verdict, at }: does the CLI's sign-in really work (sign-in-proof.js)
@@ -811,6 +815,43 @@ class Daemon {
     }
   }
 
+  /** One usage sync pass for every paired workspace (or a single forced node). */
+  _usageSyncTick(onlyNodeId = null) {
+    const nodeCfg = require('./node-config');
+    const pairings = nodeCfg.listPairings().filter((p) => p && p.node_id && p.token);
+    for (const n of pairings) {
+      if (onlyNodeId && n.node_id !== onlyNodeId) continue;
+      this._usageSyncNode(nodeCfg, n).catch(() => {});
+    }
+  }
+
+  async _usageSyncNode(nodeCfg, n, { force = false } = {}) {
+    const key = String(n.node_id);
+    if (this._usageSyncInFlight.has(key)) return { ok: false, skipped: true, reason: 'in-flight' };
+    const last = this._usageLastSyncAt.get(key) || 0;
+    if (!force && Date.now() - last < 45 * 1000) return { ok: false, skipped: true, reason: 'throttled' };
+    this._usageSyncInFlight.add(key);
+    this._usageLastSyncAt.set(key, Date.now());
+    try {
+      const { syncUsageForNode } = require('./muzmesh/usage/sync');
+      const result = await syncUsageForNode({
+        client: this._nodeClientFor(n),
+        pairing: n,
+        env: process.env,
+        log: (m) => this._log(m),
+      });
+      if (result.ok && !result.empty && (result.eventsCreated || result.alertsEvaluated)) {
+        this._log(`usage sync: ${result.accounts || 0} account(s), ${result.eventsCreated || 0} new event(s), ${result.alertsEvaluated || 0} alert(s)`);
+      }
+      return result;
+    } catch (e) {
+      this._log(`usage sync failed: ${e.message || e}`, 'warn');
+      return { ok: false, error: e.message || String(e) };
+    } finally {
+      this._usageSyncInFlight.delete(key);
+    }
+  }
+
   /** The WorkspaceClient for one pairing, created on first use and reused. */
   _nodeClientFor(n) {
     let client = this._nodeClients.get(n.node_id);
@@ -890,7 +931,7 @@ class Daemon {
         // Scoped to this pairing's workspace, like _buildRoster: an agent in
         // another workspace must never be relabelled from this one.
         if (!this._agentOnNodeWorkspace(a, n)) continue;
-        const remote = byName.get(a.name);
+        const remote = byName.get(agentNames.workspaceName(a));
         if (!remote) continue;
         const local = a.display_name || null;
         const wanted = remote.displayName || null;
@@ -925,7 +966,7 @@ class Daemon {
     const session = await runLocalSessions('readLocalSession', [type, String(args.id || '')]);
     if (!session) throw new Error('That session is no longer on this device');
     if (!session.messages.length) throw new Error('There are no messages to import in this session');
-    const agentName = String(args.agent || '').trim();
+    const agentName = String(args.agent || '').trim(); // the workspace's name
     const client = this._nodeClientFor(n);
     const BATCH = Daemon.IMPORT_BATCH;
     // The workspace takes the session, tool and agent from the command the
@@ -946,7 +987,7 @@ class Daemon {
     // blocks). Hermes can only resume by writing into the original session,
     // so it works from the thread's history instead.
     let resumable = false;
-    const agentCfg = agentName ? this.config.getAgent(agentName) : null;
+    const agentCfg = agentName ? this.config.getAgent(agentNames.localName(this.config.getAgents(), n, agentName)) : null;
     if (agentCfg && this._agentOnNodeWorkspace(agentCfg, n) && (agentCfg.type || 'openclaw') === type
         && Daemon.RESUMABLE_IMPORTS.has(type)) {
       require('./session-imports').recordImport(n.workspace_id, agentName, channel, { type, session_id: session.id, file: session.file });
@@ -1008,7 +1049,7 @@ class Daemon {
         // for an agent on a key or a relay, and until its CLI has answered.
         const listed = supportsCliModels(a.type) ? this._cliModels[this._cliModelsKey(a)] : null;
         roster.push({
-          name: a.name,
+          name: agentNames.workspaceName(a),
           type: a.type || 'unknown',
           status: (proc && proc.state) || 'stopped',
           model: model || null,
@@ -1489,7 +1530,9 @@ class Daemon {
 async _runNodeCommand(n, cmd) {
     const action = cmd.action;
     let args = cmd.args || {};
-    const name = (args.name || '').trim();
+    // Muzmesh: `asked` is the workspace's name for the agent, `name` the device's.
+    const asked = (args.name || '').trim();
+    let name = asked;
     let ok = false;
     let message = '';
     let data = null;
@@ -1503,6 +1546,7 @@ async _runNodeCommand(n, cmd) {
     try {
       args = decryptCredentials(this.config.configDir, n.node_id, action, args);
       if (AGENT_SCOPED.has(action)) {
+        name = agentNames.localName(this.config.getAgents(), n, asked);
         const existing = this.config.getAgent(name);
         if (!existing || !this._agentOnNodeWorkspace(existing, n)) {
           throw new Error(`Agent '${name}' is not managed by this workspace`);
@@ -1510,6 +1554,7 @@ async _runNodeCommand(n, cmd) {
       }
       if (action === 'create_agent') {
         const type = (args.type || '').trim();
+        name = agentNames.newLocalName(this.config.getAgents(), n, asked);
         // Working directory: use the one the user picked, else a managed folder
         // under the launcher home so every remote-created agent has a clean,
         // predictable home without the user typing a path.
@@ -1523,6 +1568,7 @@ async _runNodeCommand(n, cmd) {
         if (r1.code !== 0) throw new Error(r1.stderr || r1.stdout || 'create failed');
         const installError = installFailureOf(r1.stdout);
         halfCreated = name;
+        if (name !== asked) this.config.updateAgent(name, { as: asked });
         // Optional credentials for API-key agents (generic → provider mapping
         // happens in env resolution). `useDeviceCredentials` means the device
         // already holds them — nothing to write.
@@ -1544,11 +1590,11 @@ async _runNodeCommand(n, cmd) {
         if (r2.code !== 0) throw new Error(r2.stderr || r2.stdout || 'connect failed');
         halfCreated = null;
         ok = true;
-        message = `Agent '${name}' created`;
+        message = `Agent '${asked}' created`;
         if (installError) {
           // The agent exists and is connected, but its runtime did not install.
           // Say why on the card: a probe now could only answer "Not installed".
-          message = `Agent '${name}' created, but installing ${type} failed: ${installError}`;
+          message = `Agent '${asked}' created, but installing ${type} failed: ${installError}`;
           this._recordInstallFailure(name, type, installError);
           this._nodeHeartbeat();
         } else {
@@ -1570,11 +1616,11 @@ async _runNodeCommand(n, cmd) {
         await settled;
         this._nodeHeartbeat();
         ok = true;
-        message = `Agent '${name}' ${action === 'stop_agent' ? 'stopped' : 'started'}`;
+        message = `Agent '${asked}' ${action === 'stop_agent' ? 'stopped' : 'started'}`;
       } else if (action === 'remove_agent') {
         const r = await this._runAgn(['remove', name]);
         ok = r.code === 0;
-        message = ok ? `Agent '${name}' removed` : (r.stderr || r.stdout || 'remove failed');
+        message = ok ? `Agent '${asked}' removed` : (r.stderr || r.stdout || 'remove failed');
       } else if (action === 'configure_agent') {
         // Reconfigure an existing agent: update model/key (type-level env), then
         // restart it so the change takes effect. Working-dir changes require a
@@ -1618,7 +1664,7 @@ async _runNodeCommand(n, cmd) {
           await this.restartAgent(name);
         }
         ok = true;
-        message = `Agent '${name}' reconfigured`;
+        message = `Agent '${asked}' reconfigured`;
         // A reconfigure changes credentials/model — re-verify in the
         // background so the workspace sees the new state without a manual test.
         this._probeAgent(name).then(() => this._nodeHeartbeat()).catch(() => {});
@@ -1627,6 +1673,7 @@ async _runNodeCommand(n, cmd) {
         // Smoke-test on demand ("Re-test" in the workspace). Probes belong to
         // configured agents (by name); the result rides agents[].probe.
         if (!name) throw new Error('Missing agent name');
+        name = agentNames.localName(this.config.getAgents(), n, asked);
         const agent = this.config.getAgent(name);
         if (!agent || !this._agentOnNodeWorkspace(agent, n)) {
           throw new Error(`Agent '${name}' is not managed by this workspace`);
@@ -1697,6 +1744,7 @@ async _runNodeCommand(n, cmd) {
         // the key sealed for this device.
         let endpoint;
         let listed;
+        if (name) name = agentNames.localName(this.config.getAgents(), n, asked);
         const agent = name ? this.config.getAgent(name) : null;
         if (name && (!agent || !this._agentOnNodeWorkspace(agent, n))) {
           throw new Error(`Agent '${name}' is not managed by this workspace`);
@@ -1728,6 +1776,26 @@ async _runNodeCommand(n, cmd) {
         ok = listed.models.length > 0;
         message = ok ? `Listed ${listed.models.length} model(s)` : listed.error;
         data = { models: listed.models };
+      } else if (action === 'development_report') {
+        // Muzmesh: no shell, paths or Git operations from the network.
+        try {
+          if (Object.keys(args).length) throw new Error();
+          data = require('./muzmesh/development').readReport(n.node_id);
+          ok = true;
+          message = 'Development snapshot';
+        } catch {
+          message = 'No recent local export';
+        }
+      } else if (action === 'usage_refresh') {
+        // Manual "Refresh" in the workspace's Usage dashboard: run a full
+        // local usage pass for this device right now.
+        const nodeCfg = require('./node-config');
+        const result = await this._usageSyncNode(nodeCfg, n, { force: true });
+        data = result;
+        ok = !!(result && result.ok);
+        message = ok
+          ? `Refreshed usage (${result.accounts || 0} account(s), ${result.eventsCreated || 0} new event(s))`
+          : `Usage refresh failed: ${(result && result.error) || (result && result.reason) || 'unknown error'}`;
       } else if (action === 'list_dir') {
         data = this._listDir(args.path);
         ok = true;
@@ -1891,6 +1959,14 @@ async _runNodeCommand(n, cmd) {
     this._nodeHeartbeat();
     this._nodeHeartbeatInterval = setInterval(() => this._nodeHeartbeat(), 10000);
 
+    // Local usage & model monitoring: read the CLI logs / live spool and push
+    // normalized snapshots/events to every paired workspace. Runs off the
+    // heartbeat path; collectors are local file reads only (no provider API
+    // calls, no credentials leave the device). A remote `usage_refresh`
+    // command triggers the same pass immediately.
+    this._usageSyncTick();
+    this._usageSyncInterval = setInterval(() => this._usageSyncTick(), 60000);
+
     // Credential-rotation watch. Re-pairing a device rotates the workspace
     // token (and revokes the old one) while adapters holding the old token
     // keep 401-ing forever — the "agent stuck spinning up after re-pair"
@@ -1973,6 +2049,7 @@ async _runNodeCommand(n, cmd) {
     if (this._statusInterval) clearInterval(this._statusInterval);
     if (this._cmdInterval) clearInterval(this._cmdInterval);
     if (this._nodeHeartbeatInterval) clearInterval(this._nodeHeartbeatInterval);
+    if (this._usageSyncInterval) clearInterval(this._usageSyncInterval);
     if (this._credReconcileInterval) clearInterval(this._credReconcileInterval);
     if (this._runtimesInterval) clearInterval(this._runtimesInterval);
     if (this._displayNameInterval) clearInterval(this._displayNameInterval);
@@ -2642,7 +2719,7 @@ async _runNodeCommand(n, cmd) {
         workspaceId: network.id || network.slug,
         channelName: 'general',
         token: network.token,
-        agentName: name,
+        agentName: agentNames.workspaceName(agentCfg),
         endpoint,
         agentType,
         configDir: this.config.configDir,

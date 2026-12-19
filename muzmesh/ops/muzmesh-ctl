@@ -1,0 +1,741 @@
+#!/usr/bin/env bash
+# Muzmesh stable team environment on this Mac. One script, no Docker.
+#
+#   muzmesh-ctl install        create ~/MuzMesh, the database, launchd services (idempotent)
+#   muzmesh-ctl dev [backend|frontend]   local hot-reload dev server (own SQLite database), http://127.0.0.1:3001
+#   muzmesh-ctl ship           from your checkout: rebase on main, test what changed, push main, update (about 1-2 min)
+#   muzmesh-ctl update [ref]   build a release from git, migrate, swap, restart (default: muzmesh/main)
+#   muzmesh-ctl rollback       go back to the previous release
+#   muzmesh-ctl start|stop|restart [service]
+#   muzmesh-ctl status         services, URLs, release, database size, last backup
+#   muzmesh-ctl logs [service] tail logs (backend frontend proxy postgres)
+#   muzmesh-ctl backup         pg_dump now (also runs daily and before every update)
+#   muzmesh-ctl restore FILE   restore a dump into a NEW database (never overwrites the live one)
+#   muzmesh-ctl offsite-setup  you run this: stores R2 credentials (restricted token) and an age encryption key
+#   muzmesh-ctl offsite-test   upload, list, download, decrypt and delete a test object; checks the bucket is private
+#   muzmesh-ctl offsite-list   list encrypted backups in R2
+#   muzmesh-ctl offsite-verify [NAME]  download the newest (or NAME), decrypt, check the dump is readable (no database touched)
+#   muzmesh-ctl restore-offsite [NAME] KEYFILE  download + decrypt + restore into a NEW database
+#   muzmesh-ctl system-units   explains why start-at-boot is not offered while FileVault is on
+#   muzmesh-ctl owner EMAIL    make EMAIL the workspace owner on first sign-in
+#   muzmesh-ctl tunnel-config  print the Cloudflare Tunnel + Access steps (nothing is enabled or contacted)
+#   muzmesh-ctl tunnel-setup [HOST] --approve-dns   create tunnel + DNS record (starts nothing; default ai.muzmeshcreative.com)
+#   muzmesh-ctl tunnel-start --approve-external-access   go live; refuses without Access, verifies, rolls back on failure
+#   muzmesh-ctl tunnel-stop | tunnel-verify
+#   muzmesh-ctl access TEAM AUD EMAILS   turn on Cloudflare Access sign-in for those emails
+#
+# Stable = ~/MuzMesh (Postgres, entry http://127.0.0.1:8480). Dev = workspace/scripts/dev.sh (SQLite, :3001).
+# Everything listens on 127.0.0.1 only. External access is a separate, approved step (tunnel-config).
+# Written for macOS bash 3.2 (no mapfile, no associative arrays).
+set -o pipefail
+
+MM_HOME="${MM_HOME:-$HOME/MuzMesh}"
+ST="$MM_HOME/stable"
+PGB="/opt/homebrew/opt/postgresql@16/bin"
+ENTRY_PORT=8480; FRONT_PORT=8481; BACK_PORT=8482; PG_PORT=5433
+SERVICES="postgres backend frontend proxy"
+LABEL_PREFIX="com.muzmesh.stable"
+UID_NUM="$(id -u)"
+SELF="$MM_HOME/bin/muzmesh-ctl"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'muzmesh-ctl: %s\n' "$*" >&2; exit 1; }
+load_env() { [[ -f "$ST/env" ]] || die "no $ST/env; run: muzmesh-ctl install"; set -a; . "$ST/env"; set +a; }
+repo_dir() { [[ -f "$MM_HOME/repo" ]] && cat "$MM_HOME/repo" || die "unknown repo; run install from the repo checkout"; }
+svc_label() { echo "$LABEL_PREFIX.$1"; }
+current() { [[ -L "$ST/current" ]] && basename "$(readlink "$ST/current")"; }
+
+# ---------------------------------------------------------------- internal: what launchd runs
+run_service() {
+  mkdir -p "$ST/run"; echo $$ > "$ST/run/$1.pid"   # exec keeps this pid; lets restart/status work without launchctl
+  case "$1" in
+    postgres)
+      exec "$PGB/postgres" -D "$MM_HOME/postgres" ;;
+    backend)
+      load_env
+      for _ in $(seq 1 60); do "$PGB/pg_isready" -q -h 127.0.0.1 -p $PG_PORT && break; sleep 1; done
+      cd "$ST/current/backend" || die "no current release"
+      exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port $BACK_PORT --workers "${WEB_CONCURRENCY:-2}" --no-access-log ;;
+    frontend)
+      load_env
+      cd "$ST/current/frontend" || die "no current release"
+      export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=$FRONT_PORT HOSTNAME=127.0.0.1
+      [[ -f server.js ]] && exec node server.js   # standalone release (PORT and HOSTNAME above)
+      exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p $FRONT_PORT ;;
+    proxy)
+      exec /opt/homebrew/bin/caddy run --config "$MM_HOME/Caddyfile" --adapter caddyfile ;;
+    awake)
+      exec /usr/bin/caffeinate -i -m ;;
+    *) die "unknown service $1" ;;
+  esac
+}
+
+# ---------------------------------------------------------------- install
+write_plist() { # name, then program args...
+  local name="$1"; shift
+  local label; label="$(svc_label "$name")"
+  local f="$HOME/Library/LaunchAgents/$label.plist"
+  {
+    echo '<?xml version="1.0" encoding="UTF-8"?>'
+    echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+    echo '<plist version="1.0"><dict>'
+    echo "<key>Label</key><string>$label</string>"
+    echo '<key>ProgramArguments</key><array>'
+    for a in "$@"; do echo "<string>$a</string>"; done
+    echo '</array>'
+    echo '<key>RunAtLoad</key><true/>'
+    echo '<key>KeepAlive</key><true/>'
+    echo '<key>ThrottleInterval</key><integer>5</integer>'
+    echo "<key>WorkingDirectory</key><string>$MM_HOME</string>"
+    echo "<key>StandardOutPath</key><string>$ST/logs/$name.log</string>"
+    echo "<key>StandardErrorPath</key><string>$ST/logs/$name.log</string>"
+    echo "<key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string><key>MM_HOME</key><string>$MM_HOME</string><key>LC_ALL</key><string>en_US.UTF-8</string><key>LANG</key><string>en_US.UTF-8</string></dict>"
+    echo '</dict></plist>'
+  } > "$f"
+  echo "$f"
+}
+
+write_backup_plist() {
+  local label="com.muzmesh.stable.backup"
+  cat > "$HOME/Library/LaunchAgents/$label.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$label</string>
+<key>ProgramArguments</key><array><string>$SELF</string><string>backup</string></array>
+<key>StartCalendarInterval</key><array>
+<dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>15</integer></dict>
+<dict><key>Hour</key><integer>13</integer><key>Minute</key><integer>15</integer></dict></array>
+<key>StandardOutPath</key><string>$ST/logs/backup.log</string>
+<key>StandardErrorPath</key><string>$ST/logs/backup.log</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin</string><key>MM_HOME</key><string>$MM_HOME</string></dict>
+</dict></plist>
+EOF
+}
+
+cmd_install() {
+  local here; here="$(cd "$(dirname "$0")" && pwd)"
+  local repo; repo="$(git -C "$here" rev-parse --show-toplevel)" || die "run from the repo checkout"
+  command -v caddy >/dev/null && [[ -x "$PGB/postgres" ]] || die "need: brew install postgresql@16 caddy"
+  mkdir -p "$MM_HOME/bin" "$MM_HOME/backups" "$ST/logs" "$ST/releases" "$ST/data/files" "$HOME/Library/LaunchAgents"
+  chmod 700 "$MM_HOME"
+  echo "$repo" > "$MM_HOME/repo"
+  cp "$here/muzmesh-ctl" "$SELF"; chmod +x "$SELF"; cp "$here/retention.py" "$MM_HOME/bin/retention.py"
+  mkdir -p "$HOME/.local/bin"; ln -sf "$SELF" "$HOME/.local/bin/muzmesh"
+
+  # Postgres cluster (loopback, port 5433, scram). Created once.
+  if [[ ! -f "$MM_HOME/postgres/PG_VERSION" ]]; then
+    python3 -c "import secrets;print(secrets.token_urlsafe(24))" > "$MM_HOME/.pgpass-secret"; chmod 600 "$MM_HOME/.pgpass-secret"
+    "$PGB/initdb" -D "$MM_HOME/postgres" -U muzmesh --auth=scram-sha-256 --pwfile="$MM_HOME/.pgpass-secret" -E UTF8 >/dev/null
+    python3 - <<EOF
+import re,os
+p="$MM_HOME/postgres/postgresql.conf"; s=open(p).read()
+for k,v in {"listen_addresses":"'127.0.0.1'","port":"$PG_PORT","max_connections":"200"}.items():
+    s=re.sub(rf'^#?\s*{k}\s*=.*\$',f'{k} = {v}',s,count=1,flags=re.M)
+open(p,'w').write(s)
+EOF
+  fi
+  chmod 700 "$MM_HOME/postgres"
+  local pw; pw="$(cat "$MM_HOME/.pgpass-secret")"
+
+  # Environment for the stable backend. Secrets are generated once and never printed.
+  if [[ ! -f "$ST/env" ]]; then
+    ( umask 077; cat > "$ST/env" <<EOF
+# Stable environment. Mode 600. Not in git. Change MUZMESH_PUBLIC_URL when the tunnel is approved and set up.
+MUZMESH_PUBLIC_URL=http://127.0.0.1:$ENTRY_PORT
+DATABASE_URL=postgresql://muzmesh:$pw@127.0.0.1:$PG_PORT/muzmesh_stable
+AUTH_MODE=workspace_token
+IDENTITY_MODE=standalone
+CORS_ORIGINS=http://127.0.0.1:$ENTRY_PORT
+FRONTEND_BASE_URL=http://127.0.0.1:$ENTRY_PORT
+PUBLIC_API_BASE=http://127.0.0.1:$ENTRY_PORT
+WORKSPACE_SESSION_SECRET=$(python3 -c "import secrets;print(secrets.token_urlsafe(48))")
+FILE_STORAGE_BACKEND=local
+FILE_STORAGE_PATH=$ST/data/files
+BACKGROUND_JOBS_ENABLED=true
+ANALYTICS_ENABLED=false
+CAMPAIGN_ENABLED=false
+WEB_CONCURRENCY=2
+DB_POOL_SIZE=10
+DB_MAX_OVERFLOW=5
+THREADPOOL_TOKENS=15
+EOF
+    )
+  fi
+
+  # Single-origin proxy: /wsapi/* (frontend calls) and /v1/* (connectors) -> backend, everything else -> frontend.
+  cat > "$MM_HOME/Caddyfile" <<EOF
+{
+	admin off
+	auto_https off
+	log {
+		output file $ST/logs/proxy-access.log {
+			roll_size 20MiB
+			roll_keep 3
+		}
+	}
+}
+http://:$ENTRY_PORT {
+	bind 127.0.0.1
+	@api path /v1/* /health /ready /openapi.json /docs
+	handle_path /wsapi/* {
+		reverse_proxy 127.0.0.1:$BACK_PORT {
+			flush_interval -1
+		}
+	}
+	handle @api {
+		reverse_proxy 127.0.0.1:$BACK_PORT {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:$FRONT_PORT {
+			flush_interval -1
+		}
+	}
+}
+EOF
+
+  # launchd agents: restart on crash (KeepAlive), start at login (RunAtLoad).
+  for s in $SERVICES; do write_plist "$s" "$SELF" _run "$s" >/dev/null; done
+  write_plist awake "$SELF" _run awake >/dev/null
+  write_backup_plist
+
+  say "installed: $MM_HOME  (services not started; run: muzmesh-ctl start)"
+  say "next: muzmesh-ctl start postgres && muzmesh-ctl update"
+}
+
+# ---------------------------------------------------------------- service control
+system_mode() { [[ -f /Library/LaunchDaemons/com.muzmesh.system.backend.plist ]]; }
+svc_pid() { # running pid or empty
+  local pf="$ST/run/$1.pid" p
+  [[ -f "$pf" ]] || return 0; p="$(cat "$pf")"; kill -0 "$p" 2>/dev/null && echo "$p"
+}
+bootstrap_one() { # start
+  if system_mode; then return 0; fi   # system units start at boot; starting one needs sudo
+  local label; label="$(svc_label "$1")"; local f="$HOME/Library/LaunchAgents/$label.plist"
+  launchctl print "gui/$UID_NUM/$label" >/dev/null 2>&1 || launchctl bootstrap "gui/$UID_NUM" "$f" 2>&1 | grep -v "already"
+  launchctl kickstart "gui/$UID_NUM/$label" >/dev/null 2>&1
+  return 0
+}
+stop_one() {
+  if system_mode; then say "system mode: stop with: sudo launchctl bootout system /Library/LaunchDaemons/com.muzmesh.system.$1.plist"; return 0; fi
+  launchctl bootout "gui/$UID_NUM/$(svc_label "$1")" >/dev/null 2>&1
+  return 0
+}
+cmd_start() {
+  local list="${1:-postgres awake backend frontend proxy}"
+  for s in $list; do
+    bootstrap_one "$s"
+    system_mode || launchctl bootstrap "gui/$UID_NUM" "$HOME/Library/LaunchAgents/com.muzmesh.stable.backup.plist" >/dev/null 2>&1
+    if [[ "$s" == postgres ]]; then
+      for _ in $(seq 1 30); do "$PGB/pg_isready" -q -h 127.0.0.1 -p $PG_PORT && break; sleep 1; done
+      ensure_database
+    fi
+  done
+  say "started: $list"
+}
+cmd_stop() {
+  local list="${1:-proxy frontend backend postgres awake}"
+  for s in $list; do stop_one "$s"; done
+  say "stopped: $list"
+}
+cmd_restart() {
+  local list="${1:-backend frontend proxy}" s p sig
+  for s in $list; do
+    if system_mode; then
+      p="$(svc_pid "$s")"; sig=TERM; [[ "$s" == postgres ]] && sig=INT
+      [[ -n "$p" ]] && kill -$sig "$p" 2>/dev/null   # launchd KeepAlive starts it again
+    else
+      launchctl kickstart -k "gui/$UID_NUM/$(svc_label "$s")" >/dev/null 2>&1 || bootstrap_one "$s"
+    fi
+  done
+  say "restarted: $list"
+}
+
+psql_admin() { PGPASSWORD="$(cat "$MM_HOME/.pgpass-secret")" "$PGB/psql" -h 127.0.0.1 -p $PG_PORT -U muzmesh "$@"; }
+ensure_database() {
+  psql_admin -d postgres -Atc "select 1 from pg_database where datname='muzmesh_stable'" | grep -q 1 || psql_admin -d postgres -qc "create database muzmesh_stable"
+}
+
+# ---------------------------------------------------------------- backup / restore
+cmd_backup() {
+  local tag="${1:-$(date +%Y%m%d-%H%M%S)}"
+  local out="$MM_HOME/backups/muzmesh_stable-$tag.dump"
+  PGPASSWORD="$(cat "$MM_HOME/.pgpass-secret")" "$PGB/pg_dump" -h 127.0.0.1 -p $PG_PORT -U muzmesh -Fc -f "$out.tmp" muzmesh_stable || { rm -f "$out.tmp"; die "backup failed"; }
+  mv "$out.tmp" "$out"; chmod 600 "$out"
+  # Uploaded files are part of the data too.
+  tar -czf "$MM_HOME/backups/files-$tag.tgz" -C "$ST/data" files 2>/dev/null && chmod 600 "$MM_HOME/backups/files-$tag.tgz"
+  # Keep 14 days of scheduled dumps and the 10 newest pre-update ones; trim big logs.
+  find "$MM_HOME/backups" -name 'muzmesh_stable-2*.dump' -mtime +14 -delete 2>/dev/null
+  find "$MM_HOME/backups" -name 'files-2*.tgz' -mtime +14 -delete 2>/dev/null
+  ls -1t "$MM_HOME"/backups/muzmesh_stable-pre-*.dump 2>/dev/null | tail -n +11 | while read -r f; do rm -f "$f"; done
+  for l in "$ST"/logs/*.log; do [[ $(stat -f %z "$l" 2>/dev/null || echo 0) -gt 52428800 ]] && : > "$l"; done
+  say "backup: $out ($(du -h "$out" | cut -f1))"
+  if offsite_enabled; then
+    if [[ -n "${MUZMESH_OFFSITE_BG:-}" ]]; then ( MUZMESH_OFFSITE_BG= ; if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; if [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]]; then ( cmd_offsite_verify >/dev/null 2>&1 ) || say "WARNING: weekly off-site verification failed"; fi; else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi ) >>"$ST/logs/backup.log" 2>&1 &
+      say "off-site upload continues in the background (logs/backup.log)"; else
+    if ( offsite_push "$out" "$MM_HOME/backups/files-$tag.tgz" ); then offsite_record "uploaded $(basename "$out").age"; if [[ "$(date +%u)" == 7 && "$tag" != pre-* && -f "$MM_HOME/keys/offsite-private.key" ]]; then ( cmd_offsite_verify >/dev/null 2>&1 ) || say "WARNING: weekly off-site verification failed"; fi; else offsite_record "UPLOAD FAILED"; say "WARNING: off-site upload failed; the local backup is fine"; fi
+    fi
+  fi
+  return 0
+}
+cmd_system_units() {
+  say "Not available. FileVault is on, so after a restart or power loss this Mac waits at the disk-unlock screen and nothing"
+  say "can start until someone types the password. Start-at-boot units would not change that."
+  say "Services already restart on crash and start at login. For availability that does not depend on this Mac, use the cloud or VM setup (muzmesh/CLOUD.md)."
+}
+cmd_restore() {
+  local f="${1:?usage: restore FILE.dump}"; [[ -f "$f" ]] || die "no such file"
+  local name="muzmesh_restore_$(date +%Y%m%d%H%M%S)"
+  psql_admin -d postgres -qc "create database $name" || die "could not create $name"
+  PGPASSWORD="$(cat "$MM_HOME/.pgpass-secret")" "$PGB/pg_restore" -h 127.0.0.1 -p $PG_PORT -U muzmesh -d "$name" --no-owner "$f" || die "restore failed (database $name left for inspection)"
+  say "restored into database: $name"
+  say "to use it: stop backend, edit DATABASE_URL in $ST/env, start backend. The live database was not touched."
+}
+
+
+# ---------------------------------------------------------------- off-site (Cloudflare R2, encrypted)
+OFFSITE_ENV="$MM_HOME/offsite.env"
+offsite_enabled() { [[ -f "$OFFSITE_ENV" ]]; }
+offsite_load() {
+  offsite_enabled || die "off-site backups are not set up. Run: muzmesh offsite-setup"
+  set -a; . "$OFFSITE_ENV"; set +a
+  if [[ -n "${OFFSITE_LOCAL_DIR:-}" ]]; then   # test mode: a folder stands in for R2
+    mkdir -p "$OFFSITE_LOCAL_DIR"; export RCLONE_CONFIG_OFFSITE_TYPE=local; REMOTE="offsite:$OFFSITE_LOCAL_DIR"
+  else
+    export RCLONE_CONFIG_OFFSITE_TYPE=s3 RCLONE_CONFIG_OFFSITE_PROVIDER=Cloudflare \
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+      RCLONE_CONFIG_OFFSITE_ENDPOINT="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" RCLONE_CONFIG_OFFSITE_ACL=private \
+      RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET=true
+    REMOTE="offsite:$R2_BUCKET"
+  fi
+  export RCLONE_LOG_LEVEL=ERROR
+  PREFIX="${OFFSITE_PREFIX:-muzmesh-stable}"
+}
+
+# offsite_push FILE... : encrypt each with age (public key only on this Mac), upload, verify by size/hash.
+offsite_push() {
+  offsite_load
+  local f enc name
+  for f in "$@"; do
+    [[ -f "$f" ]] || continue
+    name="$(basename "$f").age"; enc="$(mktemp "${TMPDIR:-/tmp}/mm-offsite.XXXXXX")"
+    age -r "$AGE_RECIPIENT" -o "$enc" "$f" || { rm -f "$enc"; return 1; }
+    rclone copyto --s3-no-check-bucket "$enc" "$REMOTE/$PREFIX/$name" --checksum || { rm -f "$enc"; return 1; }
+    rm -f "$enc"
+    say "off-site: $name ($(du -h "$f" | cut -f1) before encryption)"
+  done
+  # retention: 14 daily, 8 weekly, 6 monthly, 5 pre-update (ops/retention.py)
+  rclone lsf --files-only "$REMOTE/$PREFIX" 2>/dev/null | python3 "$MM_HOME/bin/retention.py" | while read -r old; do
+    rclone deletefile "$REMOTE/$PREFIX/$old" && say "off-site: pruned $old"
+  done
+  return 0
+}
+
+offsite_status_file() { echo "$ST/logs/offsite.last"; }
+offsite_record() { echo "$(date '+%Y-%m-%d %H:%M') $1" > "$(offsite_status_file)"; }
+
+cmd_offsite_setup() {
+  [[ -t 0 ]] || die "run this yourself in a terminal: it asks for the R2 credentials, which should never go through a chat or a script"
+  command -v age >/dev/null && command -v rclone >/dev/null || die "need: brew install age rclone"
+  say "Cloudflare R2 off-site backups. You need a PRIVATE bucket and an API token limited to it:"
+  say "  dashboard -> R2 -> create bucket (leave public access OFF) -> R2 -> Manage API tokens -> Create"
+  say "  permission: Object Read & Write, scoped to that one bucket only. Never an account-wide or admin token."
+  local acct bucket kid secret
+  read -r -p "Cloudflare account ID: " acct
+  read -r -p "R2 bucket name: " bucket
+  read -r -p "Access Key ID: " kid
+  read -r -s -p "Secret Access Key (hidden): " secret; echo
+  [[ -n "$acct" && -n "$bucket" && -n "$kid" && -n "$secret" ]] || die "all four are required"
+  mkdir -p "$MM_HOME/keys"; chmod 700 "$MM_HOME/keys"
+  if [[ ! -f "$MM_HOME/keys/offsite-private.key" ]]; then
+    age-keygen -o "$MM_HOME/keys/offsite-private.key" 2>/dev/null; chmod 600 "$MM_HOME/keys/offsite-private.key"
+    say ""
+    say "A new encryption key was created: $MM_HOME/keys/offsite-private.key"
+    say "COPY IT TO A PASSWORD MANAGER NOW. Backups can only be opened with it. If this Mac is lost and the key was only here, the off-site backups are unreadable."
+  fi
+  local pub; pub="$(age-keygen -y "$MM_HOME/keys/offsite-private.key")"
+  ( umask 077; cat > "$OFFSITE_ENV" <<EOF
+R2_ACCOUNT_ID=$acct
+R2_BUCKET=$bucket
+R2_ACCESS_KEY_ID=$kid
+R2_SECRET_ACCESS_KEY=$secret
+AGE_RECIPIENT=$pub
+OFFSITE_PREFIX=muzmesh-stable
+EOF
+  )
+  say "saved $OFFSITE_ENV (mode 600). Testing..."
+  cmd_offsite_test
+}
+
+cmd_offsite_test() {
+  offsite_load
+  local key="${MM_OFFSITE_KEY:-$MM_HOME/keys/offsite-private.key}"
+  local d; d="$(mktemp -d)"; trap 'rm -rf "$d"' RETURN
+  local marker="muzmesh-offsite-test-$(date +%s)"
+  echo "$marker" > "$d/plain"
+  age -r "$AGE_RECIPIENT" -o "$d/enc" "$d/plain" || die "encryption failed"
+  rclone copyto --s3-no-check-bucket "$d/enc" "$REMOTE/$PREFIX/test/$marker.age" || die "upload failed (check the token is scoped to the bucket with Object Read & Write)"
+  rclone lsf "$REMOTE/$PREFIX/test" | grep -q "$marker.age" || die "uploaded object not listed"
+  rclone copyto "$REMOTE/$PREFIX/test/$marker.age" "$d/back" || die "download failed"
+  if [[ -f "$key" ]]; then
+    [[ "$(age -d -i "$key" "$d/back")" == "$marker" ]] && say "ok: round trip encrypt -> upload -> download -> decrypt" || die "decrypt mismatch"
+  else
+    say "ok: upload and download (private key not on this Mac, so decrypt not tested)"
+  fi
+  rclone deletefile "$REMOTE/$PREFIX/test/$marker.age" && say "ok: delete"
+  if [[ -z "${OFFSITE_LOCAL_DIR:-}" ]]; then
+    local code; code="$(curl -s -o /dev/null -w '%{http_code}' -m 10 "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com/$R2_BUCKET/$PREFIX/test/$marker.age")"
+    [[ "$code" == 200 ]] && die "THE BUCKET IS PUBLIC. Turn off public access and the r2.dev subdomain."
+    say "ok: anonymous read refused (HTTP $code)"
+    say "note: also confirm in the dashboard that 'Public access' and the r2.dev URL are both off."
+  fi
+}
+
+cmd_offsite_list() { offsite_load; rclone lsl "$REMOTE/$PREFIX" --exclude 'test/**' | sort -k2,3; }
+
+# fetch_offsite NAME-or-latest KIND(dump|files) KEYFILE DESTDIR -> prints decrypted file path
+fetch_offsite() {
+  local want="$1" kind="$2" key="$3" dest="$4" name
+  [[ -f "$key" ]] || die "private key not found: $key"
+  if [[ -z "$want" || "$want" == latest ]]; then
+    local pat='\.dump\.age$'; [[ "$kind" == files ]] && pat='^files-.*\.tgz\.age$'
+    name="$(rclone lsf --files-only "$REMOTE/$PREFIX" | grep -E "$pat" | grep -v -- '-pre-' | sort | tail -1)"
+  else name="$want"; fi
+  [[ -n "$name" ]] || die "no matching backup in the bucket"
+  rclone copyto "$REMOTE/$PREFIX/$name" "$dest/$name" || die "download failed"
+  age -d -i "$key" -o "$dest/${name%.age}" "$dest/$name" || die "decryption failed (wrong key?)"
+  echo "$dest/${name%.age}"
+}
+
+cmd_offsite_verify() {
+  offsite_load; local key="${MM_OFFSITE_KEY:-$MM_HOME/keys/offsite-private.key}"
+  local d; d="$(mktemp -d)"; trap 'rm -rf "$d"' RETURN
+  local dump; dump="$(fetch_offsite "${1:-latest}" dump "$key" "$d")" || return 1
+  local n; n="$("$PGB/pg_restore" --list "$dump" 2>/dev/null | grep -c ' TABLE ')"
+  [[ "$n" -gt 20 ]] || { offsite_record "VERIFY FAILED: $(basename "$dump") has $n tables"; die "dump is not a valid backup ($n tables)"; }
+  offsite_record "verified $(basename "$dump"): readable, $n tables"
+  say "verified: $(basename "$dump") decrypts and lists $n tables"
+}
+
+cmd_restore_offsite() {
+  offsite_load
+  local name="latest" key
+  if [[ $# -ge 2 ]]; then name="$1"; key="$2"; else key="${1:-$MM_HOME/keys/offsite-private.key}"; fi
+  local d; d="$(mktemp -d)"; trap 'rm -rf "$d"' RETURN
+  local dump; dump="$(fetch_offsite "$name" dump "$key" "$d")" || return 1
+  cmd_restore "$dump"
+  local ftar; ftar="$(fetch_offsite latest files "$key" "$d" 2>/dev/null)"
+  if [[ -n "$ftar" && -f "$ftar" ]]; then
+    local out="$MM_HOME/restored-files-$(date +%Y%m%d%H%M%S)"; mkdir -p "$out"; tar -xzf "$ftar" -C "$out" && say "uploaded files extracted to: $out (live files not touched)"
+  fi
+}
+
+# ---------------------------------------------------------------- update / rollback
+health() { curl -fsS -m 5 "http://127.0.0.1:$BACK_PORT/health" >/dev/null 2>&1 && curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$FRONT_PORT/" 2>&1; }
+wait_healthy() {
+  local t=$SECONDS b f
+  for _ in $(seq 1 120); do
+    b="$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:$BACK_PORT/health")"
+    f="$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:$FRONT_PORT/")"
+    echo "$(date +%T) +$((SECONDS - t))s backend=$b frontend=$f" >> "$ST/logs/deploy-health.log"
+    [[ "$b" == 200 && "$f" == 200 ]] && return 0
+    sleep 0.5
+  done; return 1; }
+
+cmd_update() {
+  load_env
+  local repo; repo="$(repo_dir)"
+  git -C "$repo" fetch -q muzmesh 2>&1 | tail -2
+  local ref="${1:-muzmesh/main}"
+  local sha; sha="$(git -C "$repo" rev-parse --short=9 "$ref^{commit}")" || die "unknown ref $ref"
+  [[ "$(current)" == "$sha" ]] && { say "already on $sha"; return 0; }
+  local rel="$ST/releases/$sha"
+  local t0=$SECONDS
+  say "[0s] == building $sha from $ref (the running release keeps serving)"
+  if [[ ! -d "$rel/.complete" ]]; then
+    rm -rf "$rel"; mkdir -p "$rel"
+    git -C "$repo" archive "$sha" workspace/backend workspace/frontend | tar -x -C "$rel" --strip-components=1 || die "archive failed"
+    # Backend in parallel with the frontend build, precompiled so the new release starts warm after the swap.
+    # One shared environment per requirements set: unchanged requirements reuse it as-is, so the new release
+    # starts as warm as the old one (fresh native libraries are slow on first load on macOS).
+    local vh; vh="$(cat "$rel/backend/requirements.txt" | shasum | cut -c1-12)"; local V="$ST/venvs/$vh"
+    ( if [[ ! -f "$V/.ok" ]]; then
+        rm -rf "$V" && uv venv -q --python 3.12 "$V" && uv pip install -q --compile-bytecode --python "$V/bin/python" -r "$rel/backend/requirements.txt" && touch "$V/.ok" || exit 1
+      fi
+      # The workspace browser needs the Chromium this Playwright version expects (a no-op once present).
+      PLAYWRIGHT_SKIP_BROWSER_GC=1 "$V/bin/python" -m playwright install chromium >/dev/null 2>&1 || echo "warning: could not install the workspace browser's Chromium"
+      ln -sfn "$V" "$rel/backend/.venv" && cd "$rel/backend" && .venv/bin/python -m compileall -q -j 0 app alembic >/dev/null ) & local bpid=$!
+    # One persistent build folder: packages and the Next build cache stay put between releases, and
+    # packages are reinstalled only when the lockfile changes. The release keeps only Next's standalone
+    # server (about 75 MB instead of the 900 MB of node_modules).
+    local B="$ST/build/frontend"; mkdir -p "$B"
+    local prevfe="$ST/releases/$(current)/frontend"
+    if [[ -n "$(current)" && -f "$prevfe/server.js" ]] && git -C "$repo" diff --quiet "$(current)" "$sha" -- workspace/frontend 2>/dev/null; then
+      say "[$((SECONDS - t0))s] == frontend unchanged: reusing $(current)'s build"
+      rm -rf "$rel/frontend" && cp -cR "$prevfe" "$rel/frontend" || { rm -rf "$rel"; die "copying the frontend failed"; }
+    else
+    rsync -rlc --delete --exclude node_modules --exclude .next "$rel/frontend/" "$B/" || die "copy to build folder failed"
+    if ! cmp -s "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"; then
+      local prevrel="$ST/releases/$(current)"
+      if [[ ! -d "$B/node_modules" && -d "$prevrel/frontend/node_modules/next" ]] && cmp -s "$prevrel/frontend/package-lock.json" "$B/package-lock.json"; then
+        say "[$((SECONDS - t0))s] == seeding build packages from $(current)"; cp -cR "$prevrel/frontend/node_modules" "$B/node_modules"
+      else
+        say "[$((SECONDS - t0))s] == installing frontend packages (lockfile changed)"; ( cd "$B" && npm ci --no-audit --no-fund --silent ) || die "npm ci failed"
+      fi
+      cp "$B/package-lock.json" "$B/node_modules/.muzmesh-lock"
+    fi
+    ( cd "$B" && MUZMESH_BUILD_ROOT="$B" MUZMESH_TYPECHECKED="${MUZMESH_TYPECHECKED:-}" NEXT_PUBLIC_API_URL=/wsapi NEXT_PUBLIC_DIRECT_API_BASE=same-origin NEXT_PUBLIC_CF_ACCESS=1 NEXT_TELEMETRY_DISABLED=1 npm run build >"$ST/logs/build-$sha.log" 2>&1 ) || { tail -20 "$ST/logs/build-$sha.log"; rm -rf "$rel"; die "frontend build failed"; }
+    [[ -f "$B/.next/standalone/server.js" ]] || { rm -rf "$rel"; die "standalone server missing from the build"; }
+    rm -rf "$rel/frontend" && mkdir -p "$rel/frontend/.next"
+    cp -cR "$B/.next/standalone/." "$rel/frontend/" && cp -cR "$B/.next/static" "$rel/frontend/.next/static" || { rm -rf "$rel"; die "packaging the release failed"; }
+    [[ -d "$B/public" ]] && cp -cR "$B/public" "$rel/frontend/public"
+    fi
+    wait "$bpid" || { rm -rf "$rel"; die "backend dependencies failed"; }
+    echo "$sha" > "$rel/.complete"
+  fi
+  # `muzmesh ship` builds while its typecheck and tests run; nothing is swapped until they pass.
+  if [[ -n "${MUZMESH_GATE_PID:-}" ]]; then
+    say "[$((SECONDS - t0))s] == waiting for typecheck and tests"
+    wait "$MUZMESH_GATE_PID" || { grep -E "NEW FAILURE|error TS|FAILED" "$MUZMESH_GATE_LOG" | head -20; die "checks failed; nothing shipped (full output: $MUZMESH_GATE_LOG)"; }
+  fi
+  # Code-only release (same migration files as the running one): the database is not touched, so no
+  # pre-update backup or migration run is needed (daily backups continue). Otherwise back up first.
+  local cur="$ST/releases/$(current)"
+  if [[ -n "$(current)" ]] && diff -rq -x __pycache__ "$cur/backend/alembic/versions" "$rel/backend/alembic/versions" >/dev/null 2>&1; then
+    say "[$((SECONDS - t0))s] == no new migrations: skipping backup and migrate"
+  else
+    if [[ -n "$(current)" ]]; then say "[$((SECONDS - t0))s] == backup before migrating"; MUZMESH_OFFSITE_BG=1 cmd_backup "pre-$sha-$(date +%Y%m%d-%H%M%S)" || die "no backup, not updating"; fi
+    say "[$((SECONDS - t0))s] == migrating"
+    ( cd "$rel/backend" && PYTHONPATH=. .venv/bin/alembic upgrade head 2>&1 | tail -3 ) || die "migration failed; nothing changed"
+  fi
+  local prev; prev="$(current)"
+  ln -sfn "$rel" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
+  sed -i '' '/^MUZMESH_BUILD=/d' "$ST/env"; echo "MUZMESH_BUILD=$sha" >> "$ST/env"
+  # Restart only the services whose code changed; an unchanged one keeps running from its release
+  # (recorded in run/release-<service> and kept when old releases are pruned).
+  local restart="" svc was
+  for svc in backend frontend; do
+    was="$(cat "$ST/run/release-$svc" 2>/dev/null || echo "$prev")"
+    if [[ -n "$was" && -d "$ST/releases/$was" ]] && git -C "$repo" diff --quiet "$was" "$sha" -- "workspace/$svc" 2>/dev/null; then continue; fi
+    restart="$restart $svc"
+  done
+  restart="${restart# }"
+  cmd_start "backend frontend proxy" >/dev/null
+  if [[ -n "$restart" ]]; then
+    say "[$((SECONDS - t0))s] == restarting $restart"
+    cmd_restart "$restart" >/dev/null
+    for svc in $restart; do echo "$sha" > "$ST/run/release-$svc"; done
+  else say "[$((SECONDS - t0))s] == no app code changed: nothing to restart"; fi
+  if wait_healthy; then
+    say "updated: $prev -> $sha in $((SECONDS - t0))s"
+    local keep; keep=" $sha $prev $(cat "$ST"/run/release-* 2>/dev/null | tr '\n' ' ')"
+    ls -1t "$ST/releases" | tail -n +4 | while read -r old; do [[ "$keep" == *" $old "* ]] || rm -rf "$ST/releases/$old"; done
+    # Drop shared backend environments no remaining release points at.
+    for v in "$ST"/venvs/*; do [[ -d "$v" ]] || continue; ls -l "$ST"/releases/*/backend/.venv 2>/dev/null | grep -q "$v" || rm -rf "$v"; done
+  else
+    say "new release did not become healthy"
+    [[ -n "$prev" ]] && { say "rolling back to $prev"; cmd_rollback_to "$prev"; }
+    die "update failed"
+  fi
+}
+cmd_ship() {
+  local dir; dir="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run muzmesh ship inside the repo"
+  cd "$dir" || die "no checkout"
+  [[ -z "$(git status --porcelain)" ]] || die "commit your changes first (git commit -am ...)"
+  local t0=$SECONDS
+  git fetch -q muzmesh || die "fetch failed"
+  git rebase -q muzmesh/main || { git rebase --abort; die "your commits conflict with main; fix and retry"; }
+  [[ "$(git rev-parse HEAD)" != "$(git rev-parse muzmesh/main)" ]] || say "nothing new on top of main; deploying main"
+  local checks="$MM_HOME/run/ship-checks.log" fe=1
+  git diff --quiet muzmesh/main HEAD -- workspace/frontend && fe=
+  # Low priority so the build (the critical path) gets the CPU first; typecheck and tests run side by side.
+  ( tc=""; if [[ -n "$fe" ]]; then ( cd workspace/frontend && nice -n 15 npx tsc --noEmit -p . --incremental --tsBuildInfoFile "$MM_HOME/run/tsbuildinfo" ) & tc=$!; fi
+    nice -n 15 workspace/scripts/test-affected.sh muzmesh/main || { echo "FAILED: new test failure"; [[ -n "$tc" ]] && wait "$tc"; exit 1; }
+    [[ -z "$tc" ]] || wait "$tc" || { echo "FAILED: type errors"; exit 1; }
+  ) >"$checks" 2>&1 & local cpid=$!
+  say "[$((SECONDS - t0))s] == ${fe:+typecheck and }tests running alongside the build"
+  MUZMESH_GATE_PID=$cpid MUZMESH_GATE_LOG="$checks" MUZMESH_TYPECHECKED=1 cmd_update "$(git rev-parse HEAD)" || die "deploy failed"
+  say "live in $((SECONDS - t0))s"
+  git push -q muzmesh HEAD:refs/heads/main || say "WARNING: live, but the push to main failed; run: git push muzmesh HEAD:main"
+  say "shipped in $((SECONDS - t0))s"
+}
+cmd_rollback_to() {
+  ln -sfn "$ST/releases/$1" "$ST/current.new" && mv -fh "$ST/current.new" "$ST/current"
+  sed -i '' '/^MUZMESH_BUILD=/d' "$ST/env"; echo "MUZMESH_BUILD=$1" >> "$ST/env"
+  cmd_restart "backend frontend" >/dev/null; echo "$1" > "$ST/run/release-backend"; echo "$1" > "$ST/run/release-frontend"
+  wait_healthy && say "rolled back to $1" || die "rollback target is unhealthy"
+}
+cmd_rollback() {
+  local cur; cur="$(current)"
+  local prev; prev="$(ls -1t "$ST/releases" | grep -vx "$cur" | head -1)"
+  [[ -n "$prev" ]] || die "no previous release"
+  say "note: database migrations are additive and are not reversed. Restore a backup only if data is damaged."
+  cmd_rollback_to "$prev"
+}
+
+
+set_env() { # KEY VALUE -> upsert in the stable env file (mode 600 kept)
+  local k="$1" v="$2"
+  grep -v "^$k=" "$ST/env" > "$ST/env.new"; echo "$k=$v" >> "$ST/env.new"; chmod 600 "$ST/env.new"; mv "$ST/env.new" "$ST/env"
+}
+
+cmd_access() { # access TEAM_DOMAIN AUD email1,email2
+  local team="${1:?usage: access TEAM.cloudflareaccess.com AUD_TAG email1,email2}" aud="${2:?AUD tag}" emails="${3:?comma-separated emails}"
+  set_env MUZMESH_CF_ACCESS_TEAM_DOMAIN "$team"; set_env MUZMESH_CF_ACCESS_AUD "$aud"; set_env MUZMESH_ALLOWED_EMAILS "$emails"
+  cmd_restart backend >/dev/null
+  for _ in $(seq 1 30); do curl -fsS -m 3 "http://127.0.0.1:$BACK_PORT/health" >/dev/null 2>&1 && break; sleep 1; done
+  access_ready && say "Cloudflare Access sign-in on for: $emails (team $team)" || die "backend did not switch Access sign-in on; check: muzmesh logs backend"
+}
+
+DEFAULT_HOST="ai.muzmeshcreative.com"
+access_ready() { # Access is configured and the backend has it switched on
+  load_env 2>/dev/null
+  [[ -n "${MUZMESH_CF_ACCESS_TEAM_DOMAIN:-}" && -n "${MUZMESH_CF_ACCESS_AUD:-}" && -n "${MUZMESH_ALLOWED_EMAILS:-}" ]] || return 1
+  curl -fsS -m 5 "http://127.0.0.1:$BACK_PORT/v1/muzmesh/auth/cloudflare/status" 2>/dev/null | grep -q '"enabled": *true'
+}
+
+# Phase 1: creates the tunnel and DNS record. Starts nothing. Needs your explicit --approve-dns.
+cmd_tunnel_setup() { # tunnel-setup [HOST] --approve-dns
+  local host="$DEFAULT_HOST" ok=0 a; for a in "$@"; do case "$a" in --approve-dns) ok=1 ;; *) host="$a" ;; esac; done
+  local name=muzmesh-stable
+  if ((!ok)); then
+    cat <<EOF
+This will, in your Cloudflare account:
+  1. create a tunnel named '$name'
+  2. add a DNS record  $host  ->  that tunnel  (a proxied CNAME)
+It will NOT start the tunnel or expose anything. Run again with --approve-dns to proceed:
+  muzmesh tunnel-setup $host --approve-dns
+EOF
+    return 0
+  fi
+  [[ -f "$HOME/.cloudflared/cert.pem" ]] || die "not logged in. Run: cloudflared tunnel login   (browser; choose the zone for $host)"
+  if ! cloudflared tunnel list -o json 2>/dev/null | grep -q "\"name\": *\"$name\""; then cloudflared tunnel create "$name" || die "tunnel create failed"; fi
+  local id; id="$(cloudflared tunnel list -o json | python3 -c "import sys,json;print(next(t['id'] for t in json.load(sys.stdin) if t['name']=='$name'))")"
+  cloudflared tunnel route dns -f "$name" "$host" || die "DNS route failed"
+  cat > "$HOME/.cloudflared/config-$name.yml" <<EOC
+tunnel: $id
+credentials-file: $HOME/.cloudflared/$id.json
+ingress:
+  - hostname: $host
+    service: http://127.0.0.1:$ENTRY_PORT
+  - service: http_status:404
+EOC
+  chmod 600 "$HOME/.cloudflared/config-$name.yml"
+  write_plist tunnel /opt/homebrew/bin/cloudflared tunnel --no-autoupdate --config "$HOME/.cloudflared/config-$name.yml" run "$name" >/dev/null
+  set_env MUZMESH_TUNNEL_HOST "$host"
+  say "tunnel and DNS for $host are in place; the tunnel is NOT running."
+  say "next: configure Cloudflare Access (see DEPLOYMENT.md), then: muzmesh access ...  then: muzmesh tunnel-start --approve-external-access"
+}
+
+# Phase 2: external access. Refuses unless sign-in is configured; verifies and shuts itself down on failure.
+cmd_tunnel_start() {
+  local ok=0 a; for a in "$@"; do [[ "$a" == --approve-external-access ]] && ok=1; done
+  load_env; local host="${MUZMESH_TUNNEL_HOST:-$DEFAULT_HOST}"
+  [[ -f "$HOME/.cloudflared/config-muzmesh-stable.yml" ]] || die "no tunnel yet. Run: muzmesh tunnel-setup"
+  access_ready || die "Cloudflare Access sign-in is not configured and switched on (muzmesh access TEAM AUD EMAILS). Not exposing anything."
+  if ((!ok)); then say "Ready. This makes https://$host reachable from the internet, behind Cloudflare Access. Run: muzmesh tunnel-start --approve-external-access"; return 0; fi
+  for k in MUZMESH_PUBLIC_URL CORS_ORIGINS FRONTEND_BASE_URL PUBLIC_API_BASE; do set_env $k "https://$host"; done
+  cmd_restart backend >/dev/null
+  bootstrap_one tunnel; system_mode && say "system mode: start it with: sudo launchctl bootstrap system /Library/LaunchDaemons/com.muzmesh.system.tunnel.plist"
+  say "waiting for the tunnel..."; sleep 8
+  cmd_tunnel_verify || { say "VERIFICATION FAILED: shutting the tunnel down again."; cmd_tunnel_stop >/dev/null; return 1; }
+  say "live: https://$host (Cloudflare Access login required)"
+}
+cmd_tunnel_stop() { stop_one tunnel; set_env MUZMESH_PUBLIC_URL "http://127.0.0.1:$ENTRY_PORT"; for k in CORS_ORIGINS FRONTEND_BASE_URL PUBLIC_API_BASE; do set_env $k "http://127.0.0.1:$ENTRY_PORT"; done; cmd_restart backend >/dev/null; say "tunnel stopped; the app is local-only again"; }
+
+# An unauthenticated visitor must be sent to the Cloudflare login and must never see the app.
+cmd_tunnel_verify() {
+  load_env; local host="${MUZMESH_TUNNEL_HOST:-$DEFAULT_HOST}" bad=0 path out code loc ip resolve=()
+  # Ask a public resolver, so a stale local DNS cache (e.g. a cached "no such host") cannot fake a failure.
+  ip="$(dig +short "$host" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | head -1)"
+  [[ -n "$ip" ]] && resolve=(--resolve "$host:443:$ip")
+  for path in / /wsapi/v1/muzmesh/about /v1/muzmesh/about /wsapi/health; do
+    out="$(curl -s -o /dev/null -m 15 ${resolve[@]+"${resolve[@]}"} -w '%{http_code} %{redirect_url}' "https://$host$path")"; code="${out%% *}"; loc="${out#* }"
+    if [[ "$code" =~ ^30[12378]$ && "$loc" == *cloudflareaccess.com* ]]; then say "ok   $path -> Access login ($code)"
+    else say "FAIL $path -> $code ${loc:+($loc)}"; bad=1; fi
+  done
+  return $bad
+}
+
+# Make a person the owner of the workspace. The first time they sign in (Cloudflare Access) the app links
+# their account to it. Everyone else is added from the workspace's Members page by email.
+cmd_owner() { # owner EMAIL
+  local email; email="$(echo "${1:?usage: owner EMAIL}" | tr 'A-Z' 'a-z')"
+  [[ "$email" == *@*.* ]] || die "not an email address"
+  local n; n="$(psql_admin -d muzmesh_stable -Atc "update workspaces set creator_email='$email' where slug='c8a1380e' returning 1" | head -1)"
+  [[ "$n" == 1 ]] && say "$email will become owner of the workspace when they first sign in" || die "workspace not found"
+}
+
+# ---------------------------------------------------------------- status / logs / tunnel
+cmd_status() {
+  load_env 2>/dev/null
+  say "release   : $(current || echo none)"
+  say "open      : http://127.0.0.1:$ENTRY_PORT   (public: ${MUZMESH_PUBLIC_URL:-?})   mode: $(system_mode && echo 'system (starts at boot)' || echo 'login agents')"
+  for s in $SERVICES awake; do
+    local pid
+    if system_mode; then pid="$(svc_pid "$s")"; else pid="$(launchctl print "gui/$UID_NUM/$(svc_label "$s")" 2>/dev/null | awk '/^[[:space:]]*pid =/ {print $3}')"; fi
+    if [[ -n "$pid" ]]; then printf '%-9s : running (pid %s)\n' "$s" "$pid"; else printf '%-9s : stopped\n' "$s"; fi
+  done
+  health && say "health    : ok" || say "health    : NOT healthy"
+  local db; db="$(psql_admin -d muzmesh_stable -Atc "select pg_size_pretty(pg_database_size('muzmesh_stable'))" 2>/dev/null)"; say "database  : ${db:-unreachable} (muzmesh_stable, port $PG_PORT)"
+  local lb; lb="$(ls -1t "$MM_HOME"/backups/muzmesh_stable-*.dump 2>/dev/null | head -1)"; if [[ -n "$lb" ]]; then say "backup    : $(basename "$lb") ($(stat -f %Sm -t '%Y-%m-%d %H:%M' "$lb"))"; else say "backup    : none"; fi
+  if offsite_enabled; then say "off-site  : $(cat "$(offsite_status_file)" 2>/dev/null || echo 'configured, no upload yet')"; else say "off-site  : not set up (muzmesh offsite-setup)"; fi
+  launchctl print "gui/$UID_NUM/com.muzmesh.stable.tunnel" >/dev/null 2>&1 && say "tunnel    : on (${MUZMESH_PUBLIC_URL})" || say "tunnel    : off (external access is not enabled)"
+}
+cmd_logs() { tail -n 60 -f "$ST/logs/${1:-backend}.log"; }
+cmd_tunnel_config() {
+  cat <<EOF
+Cloudflare Tunnel (NOT enabled. It needs your approval: it creates a tunnel and DNS in your Cloudflare account.)
+
+  Entry point to publish: http://127.0.0.1:$ENTRY_PORT   (one origin serves the app, /wsapi and /v1)
+
+  1. cloudflared tunnel login                              # opens a browser, you pick the zone
+  2. cloudflared tunnel create muzmesh-stable
+  3. cloudflared tunnel route dns muzmesh-stable workspace.<your-domain>       # changes DNS
+  4. ~/.cloudflared/config.yml:
+       tunnel: muzmesh-stable
+       credentials-file: ~/.cloudflared/<tunnel-id>.json
+       ingress:
+         - hostname: workspace.<your-domain>
+           service: http://127.0.0.1:$ENTRY_PORT
+         - service: http_status:404
+  5. In $ST/env set MUZMESH_PUBLIC_URL=https://workspace.<your-domain>, then: muzmesh-ctl restart backend
+     (also set CORS_ORIGINS, FRONTEND_BASE_URL and PUBLIC_API_BASE to that URL; the frontend needs no rebuild)
+  6. Protect it with a Cloudflare Access policy for the team's emails before sharing the URL.
+  7. cloudflared service install   # or a launchd agent running: cloudflared tunnel run muzmesh-stable
+EOF
+}
+
+case "${1:-}" in
+  install) cmd_install ;;
+  update) shift; cmd_update "$@" ;;
+  ship) cmd_ship ;;
+  dev) shift; d="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run muzmesh dev inside the repo"; exec "$d/workspace/scripts/dev.sh" "$@" ;;
+  rollback) cmd_rollback ;;
+  start) shift; cmd_start "$@" ;;
+  stop) shift; cmd_stop "$@" ;;
+  restart) shift; cmd_restart "$@" ;;
+  status) cmd_status ;;
+  logs) shift; cmd_logs "$@" ;;
+  backup) cmd_backup ;;
+  restore) shift; cmd_restore "$@" ;;
+  offsite-setup) cmd_offsite_setup ;;
+  offsite-test) cmd_offsite_test ;;
+  offsite-list) cmd_offsite_list ;;
+  offsite-verify) shift; cmd_offsite_verify "$@" ;;
+  restore-offsite) shift; cmd_restore_offsite "$@" ;;
+  system-units) cmd_system_units ;;
+  agents-disable) cmd_agents_disable ;;
+  agents-enable) cmd_agents_enable ;;
+  owner) shift; cmd_owner "$@" ;;
+  tunnel-config) cmd_tunnel_config ;;
+  tunnel-setup) shift; cmd_tunnel_setup "$@" ;;
+  tunnel-start) shift; cmd_tunnel_start "$@" ;;
+  tunnel-stop) cmd_tunnel_stop ;;
+  tunnel-verify) cmd_tunnel_verify ;;
+  access) shift; cmd_access "$@" ;;
+  _run) shift; run_service "$@" ;;
+  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

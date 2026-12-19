@@ -21,6 +21,8 @@ import { WorkflowsView } from '@/components/workflows/workflows-view';
 import { useLayout } from './layout-context';
 import { MobileHeader } from './mobile-header';
 import { OnboardingSurfaceContext } from './onboarding-surface';
+import { isExtensionViewMode } from '@/muzmesh/registry';
+import { ExtensionView } from '@/muzmesh/hooks';
 
 /**
  * The phone layout: one pane at a time with list/detail switching. Only on a
@@ -95,6 +97,8 @@ export function MobileShell({
             <div className="relative h-full bg-background overflow-hidden">
               <BrowserView />
             </div>
+          ) : isExtensionViewMode(viewMode) ? (
+            <ExtensionView viewMode={viewMode} />
           ) : viewMode === 'threads' && showBrowserPreview ? (
             <div className="h-full overflow-hidden bg-background"><ArtifactPanel /></div>
           ) : mobilePane === 'list' ? (

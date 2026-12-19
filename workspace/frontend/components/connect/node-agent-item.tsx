@@ -61,7 +61,7 @@ export function NodeAgentItem({
     : health === 'unverified' ? t('collab.unverified') : statusLabel;
 
   return (
-    <Item variant="outline" size="sm" role="listitem" className="bg-background">
+    <Item variant="outline" size="sm" role="listitem" className="min-w-0 bg-background">
       <ItemMedia>
         <AgentIcon name={a.type} size={32} />
       </ItemMedia>
@@ -76,11 +76,11 @@ export function NodeAgentItem({
         </ItemDescription>
       </ItemContent>
       <ItemActions>
-        <Badge variant={tone} title={health ? statusLabel : undefined}>
+        <Badge variant={tone} title={statusLabel} className="max-w-[9rem] min-w-0">
           {health === 'checking' ? <Spinner data-icon="inline-start" /> : (
             <span className={cn('size-1.5 rounded-full', tone === 'success' ? 'bg-success' : tone === 'destructive' ? 'bg-destructive' : 'bg-muted-foreground/60')} />
           )}
-          {label}
+          <span className="truncate">{label}</span>
         </Badge>
       </ItemActions>
 
@@ -105,7 +105,7 @@ export function NodeAgentItem({
           </div>
         )}
 
-        <div className="flex items-center gap-1 border-t pt-2">
+        <div className="flex flex-wrap items-center gap-1 border-t pt-2"> {/* Muzmesh: wrap instead of overflowing a narrow card */}
           {toggling ? (
             <Button size="sm" variant="ghost" disabled>
               <Spinner data-icon="inline-start" />

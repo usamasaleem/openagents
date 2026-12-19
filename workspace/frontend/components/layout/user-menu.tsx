@@ -37,6 +37,7 @@ import { LanguageMenuSub } from './language-menu';
 import { HumanAvatar } from '@/components/chat/human-avatar';
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog';
 import { WithTooltip } from '@/components/ui/with-tooltip';
+import { DARK_ONLY } from '@/muzmesh/theme/dark-only'; // Muzmesh
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 
 interface UserMenuProps {
@@ -198,7 +199,7 @@ export function UserMenu({ side, align = 'end', variant = 'icon' }: UserMenuProp
           )}
 
           <DropdownMenuGroup>
-          <DropdownMenuSub>
+          {!DARK_ONLY && (<DropdownMenuSub>{/* Muzmesh: dark only, no theme picker */}
             <DropdownMenuSubTrigger>
               <ActiveThemeIcon />
               {t('theme.label')}
@@ -218,7 +219,7 @@ export function UserMenu({ side, align = 'end', variant = 'icon' }: UserMenuProp
                 </DropdownMenuRadioGroup>
               </DropdownMenuSubContent>
             </DropdownMenuPortal>
-          </DropdownMenuSub>
+          </DropdownMenuSub>)}
 
           <LanguageMenuSub />
 

@@ -35,6 +35,7 @@ const { isPostinstallStub, isPostinstallStubOutput } = require('../postinstall-s
 const EventEmitter = require('events');
 const { OpenCodeServer } = require('./opencode-server');
 const { OpenCodeAcpRunner } = require('./opencode-acp');
+const { OpenCodeAcpCommandProvider } = require('../muzmesh/runtime-commands/providers/opencode-acp');
 const { findOpencodeV2Cli, opencodeRuntimePreference, RUNTIME_ENV } = require('../opencode-v2');
 const { DISK_FULL_GUIDANCE, isDiskFullText } = require('./run-failure');
 
@@ -1067,6 +1068,16 @@ class OpenCodeAdapter extends BaseAdapter {
   _acpRunner() {
     if (!this._acp) this._acp = new OpenCodeAcpRunner(this);
     return this._acp;
+  }
+
+  /**
+   * Runtime commands over ACP (runtime-commands/providers/opencode-acp.js)
+   * when this device runs OpenCode 2.x. The 1.x CLI has no command interface
+   * the adapter uses, so its commands answer as unsupported.
+   */
+  runtimeCommandProvider() {
+    if (this._cliLabel() !== 'OpenCode' || !this._opencodeV2()) return null;
+    return new OpenCodeAcpCommandProvider(this);
   }
 
   // ------------------------------------------------------------------

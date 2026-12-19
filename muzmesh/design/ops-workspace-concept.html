@@ -1,0 +1,101 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:var(--font-sans,system-ui);color:var(--foreground,#171717);font-size:13px}
+.note{color:var(--muted-foreground,#666);line-height:1.55;margin:8px 0 0}
+.app{background:#000;color:#F4F4F1;border-radius:var(--radius,10px);padding:14px;font-family:"Inter Tight",system-ui;font-size:12px;display:grid;grid-template-columns:150px 1fr 220px;gap:12px;background-image:radial-gradient(#ffffff0c 1px,transparent 1px);background-size:14px 14px}
+.nav div{padding:6px 8px;border-radius:6px;color:#a0a0a5;cursor:pointer;display:flex;justify-content:space-between}
+.nav div:hover{color:#F4F4F1}.nav .a{background:#17171a;color:#F4F4F1}
+.nav .cap{font:10px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:#55555a;padding:12px 8px 4px;cursor:default}
+.brief{background:#F2580F;color:#0E0E10!important;font-weight:500;margin-bottom:6px}
+.n{font-size:10px;color:#77777C}.n.o{color:#F2580F}
+.c{background:#0E0E10;border:1px solid #232327;border-radius:8px;padding:10px}
+.lab{font:10px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:#77777C;margin-bottom:6px}
+.lab.s::before{content:"";display:inline-block;width:5px;height:5px;background:#F2580F;margin-right:6px;vertical-align:1px}
+.h{font-size:19px;font-weight:600;margin:0 0 4px}.h span{color:#77777C}.d{color:#77777C}
+.g{display:grid;gap:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid #232327;border-radius:8px;background:#0E0E10;cursor:pointer}
+.item:hover,.item.sel{border-color:#F2580F88}
+.btn{border:1px solid #333;border-radius:6px;padding:2px 8px;font-size:11px;white-space:nowrap}.btn.p{background:#F2580F;color:#0E0E10;border-color:#F2580F}
+.who{display:flex;gap:4px}.av{width:18px;height:18px;border-radius:50%;background:#2a2a2e;font-size:8px;display:flex;align-items:center;justify-content:center}.av.ag{border-radius:5px;border:1px solid #44444a}
+.ask{border:1px solid #2e2e33;border-radius:10px;padding:10px 12px;color:#77777C}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{border:1px solid #2e2e33;border-radius:99px;padding:2px 9px;font-size:11px;color:#a0a0a5;cursor:pointer}.chip:hover{color:#F4F4F1}
+.side .c{margin-bottom:8px}.k{border-left:2px solid #F2580F;padding-left:8px;margin:6px 0}
+.fade{animation:f .25s ease}@keyframes f{from{opacity:0;transform:translateY(3px)}to{opacity:1}}
+table{width:100%;border-collapse:collapse;margin-top:6px}td,th{padding:5px 4px;border-bottom:1px solid var(--border,#e5e5e5);text-align:left}
+</style></head><body>
+<div class="app">
+ <div class="nav" id="nav">
+  <div class="brief">+ Brief the team</div>
+  <div data-r="today" class="a">Today <span class="n o">3</span></div>
+  <div class="cap">Departments</div>
+  <div data-r="sales">Sales <span class="n">2</span></div>
+  <div data-r="marketing">Marketing <span class="n o">1</span></div>
+  <div data-r="design">Design <span class="n"></span></div>
+  <div data-r="dev">Development <span class="n o">1</span></div>
+  <div class="cap">Company</div>
+  <div data-r="team">Team</div>
+  <div data-r="book">Playbook</div>
+ </div>
+ <div class="g" style="align-content:start" id="main"></div>
+ <div class="side" id="side"></div>
+</div>
+<p class="note">Click the departments on the left and the items in the middle. The right column changes to show the knowledge that item needs, such as pricing terms when reviewing a proposal or brand rules when approving a post.</p>
+
+<table>
+<tr><th>What it says now</th><th>What people see</th></tr>
+<tr><td>Threads / DMs</td><td>Conversations</td></tr>
+<tr><td>Issues</td><td>Tasks</td></tr>
+<tr><td>PR #41, preview deploy, merge</td><td>"Website change ready: pricing card on mobile" · See it · Publish</td></tr>
+<tr><td>Routines / Workflows</td><td>Every day / every week · Playbooks</td></tr>
+<tr><td>Skills / Knowledge / Files</td><td>Playbook (how we work, brand, offer) · Files</td></tr>
+<tr><td>Agents, models, effort, usage</td><td>Team members · technical details on the agent's card only</td></tr>
+</table>
+
+<script>
+const D={
+today:{t:'<span>Thursday.</span> 3 things need a yes.',s:'Across every department, oldest first.',items:[
+ {x:'3 LinkedIn posts for this week',m:'Marketing · Writer',w:['Wr'],b:'Approve',k:'post'},
+ {x:'Proposal for Northbay Tech',m:'Sales · Scout + Malik',w:['Sc','MA'],b:'Review',k:'proposal'},
+ {x:'Website change: pricing card on mobile',m:'Development · Builder',w:['Bu'],b:'See it',k:'web'}],
+ ch:['What happened yesterday?','Who is waiting on me?','How many launches this month?']},
+sales:{t:'<span>Sales.</span> 9 leads, 2 calls this week.',s:'Malik · Scout',items:[
+ {x:'Proposal for Northbay Tech',m:'ready for review',w:['Sc','MA'],b:'Review',k:'proposal'},
+ {x:'Call prep: Pine Café, Thu 15:00',m:'Scout made notes',w:['Sc'],b:'Open',k:'call'},
+ {x:'Follow up 4 quiet leads',m:'drafts waiting, nothing sent',w:['Sc'],b:'Check',k:'follow'}],
+ ch:['@Scout find 10 dental clinics in Austin','Draft a proposal for…','Who hasn\'t replied?']},
+marketing:{t:'<span>Marketing.</span> 12 posts planned this week.',s:'Malik · Writer',items:[
+ {x:'3 LinkedIn posts for this week',m:'scored 8.2 / 10',w:['Wr'],b:'Approve',k:'post'},
+ {x:'Friday slot is empty',m:'ask Writer for a reveal post',w:['Wr'],b:'Fill',k:'post'}],
+ ch:['@Writer a post about our 5-day guarantee','What worked last week?']},
+design:{t:'<span>Design.</span> 2 briefs in progress.',s:'Usama · Designer',items:[
+ {x:'Hero for the local business page',m:'3 directions to pick from',w:['US','De'],b:'Pick',k:'design'},
+ {x:'LinkedIn banner for Malik',m:'on brand ✓',w:['De'],b:'Approve',k:'design'}],
+ ch:['@Designer a square post for the offer','Show me last month\'s assets']},
+dev:{t:'<span>Development.</span> 1 change ready to publish.',s:'Muzamil · Builder · Reviewer',items:[
+ {x:'Website change: pricing card on mobile',m:'checked by Reviewer',w:['Bu','Rv'],b:'See it',k:'web'},
+ {x:'Speed up the homepage',m:'Builder is working',w:['Bu'],b:'Watch',k:'web'}],
+ ch:['@Builder change the headline on /start','Is the website healthy?']},
+team:{t:'<span>Team.</span> 4 people, 6 agents.',s:'Grouped by department.',items:[
+ {x:'Sales: Malik, Scout',m:'Scout working',w:['MA','Sc'],b:'Open',k:'team'},
+ {x:'Development: Muzamil, Builder, Reviewer',m:'Builder working',w:['MU','Bu','Rv'],b:'Open',k:'team'}],ch:['Add a team member','Give Writer a new job']},
+book:{t:'<span>Playbook.</span> How MuzMesh works.',s:'Agents read this too.',items:[
+ {x:'Brand v2',m:'colours, type, voice, banned words',w:[],b:'Open',k:'post'},
+ {x:'The Launch Kit offer',m:'$500 + $200/mo, three guarantees',w:[],b:'Open',k:'proposal'},
+ {x:'How we write posts',m:'three formats, rubric',w:[],b:'Open',k:'post'}],ch:['What do we promise clients?','What words do we never use?']}};
+const K={
+post:['Brand voice','Short and true, founder to founder. Studio line: "AI-assisted, built on brand".','Never say','unlock, seamless, elevate, game-changer…','Checks','On brand ✓ · rubric 8.2 / 10 · no emoji'],
+proposal:['The offer','5-Day Launch Kit: $500 setup + $200/month. Founding price: 7 of 10 spots left.','Guarantees','Live in 5 days or first month free · redesign or refund · cancel any time','Capacity','4 of 6 launches booked this month'],
+call:['About Pine Café','Local business · found via Maps · no website yet','Say','We write your copy. Live in 5 days.','Ask','Business type → /for/local-business'],
+follow:['Rule','Agents draft, people send. Nothing leaves without a yes.','Last touch','4 leads quiet for 6+ days'],
+design:['Brand','Black, bone text, one orange accent, Inter Tight','Sizes','LinkedIn banner 1584×396 · post 1080×1350','Approved extras','Horizon curve, dotted workbench, copper curtain'],
+web:['In plain words','The price card overlapped on phones. Fixed and checked on 3 screen sizes.','Before you publish','Preview link · Reviewer approved','Technical details','PR #41 · 2 files ▸ (hidden until opened)'],
+team:['Who does what','Department leads approve their area. Owner approves money.','Agents','Each agent has one department and a plain job description']};
+let room='today',sel=0;
+function render(){const r=D[room];
+ document.querySelectorAll('#nav [data-r]').forEach(n=>n.classList.toggle('a',n.dataset.r==room));
+ main.innerHTML=`<div class="fade"><p class="h">${r.t}</p><div class="d" style="margin-bottom:10px">${r.s}</div><div class="g">${r.items.map((i,n)=>`<div class="item ${n==sel?'sel':''}" data-i="${n}"><div><div>${i.x}</div><div class="d">${i.m}</div></div><div style="display:flex;gap:8px;align-items:center"><div class="who">${i.w.map(w=>`<div class="av ${w.length==2&&w[1]==w[1].toLowerCase()?'ag':''}">${w}</div>`).join('')}</div><span class="btn ${i.b=='Approve'?'p':''}">${i.b}</span></div></div>`).join('')}</div>
+ <div class="ask" style="margin-top:10px">Ask or brief ${room=='today'?'anyone':'the '+(room=='book'?'team':room)}…  <span style="float:right">@ to add someone</span><div class="chips">${r.ch.map(c=>`<span class="chip">${c}</span>`).join('')}</div></div></div>`;
+ const k=K[r.items[sel]?.k]||[];let h='<div class="c fade"><div class="lab s">Right now you need</div>';for(let i=0;i<k.length;i+=2)h+=`<div class="k"><div class="d" style="font-size:10px">${k[i]}</div>${k[i+1]}</div>`;
+ side.innerHTML=h+'</div><div class="c"><div class="lab">From the Playbook</div><span class="d">Opened automatically for this item</span></div>';
+ main.querySelectorAll('.item').forEach(e=>e.onclick=()=>{sel=+e.dataset.i;render()});}
+nav.querySelectorAll('[data-r]').forEach(n=>n.onclick=()=>{room=n.dataset.r;sel=0;render()});render();
+</script></body></html>

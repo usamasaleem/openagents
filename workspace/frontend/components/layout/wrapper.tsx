@@ -6,6 +6,7 @@ import { resourcePath } from '@/lib/resource-link';
 import { threadPath, messagePath, requestedThreadId, requestedMessageId } from '@/lib/thread-link';
 import { desktopHost } from '@/lib/desktop-host';
 import { Activity, useEffect, useRef, useState } from 'react';
+import { ExtensionViews } from '@/muzmesh/hooks';
 import { useDesktopWorkspaceState } from './use-desktop-workspace-state';
 import { useSignalNotifications } from './use-signal-notifications';
 import { useLandingNote } from './use-landing-note';
@@ -302,6 +303,7 @@ export function Wrapper() {
               {visitedViews.current.has('skills') && <Activity mode={viewMode === 'skills' ? 'visible' : 'hidden'}><SkillsView /></Activity>}
               {visitedViews.current.has('agents') && <Activity mode={viewMode === 'agents' ? 'visible' : 'hidden'}><AgentDirectoryView /></Activity>}
               {visitedViews.current.has('knowledge') && <Activity mode={viewMode === 'knowledge' ? 'visible' : 'hidden'}><KnowledgeView /></Activity>}
+              <ExtensionViews viewMode={viewMode} visited={visitedViews.current} />{/* Muzmesh */}
 
               {/* Agent profile slide-over (non-chat views keep the overlay) */}
               {isAgentPanelOpen && viewMode !== 'threads' && <AgentProfilePanel />}

@@ -48,6 +48,7 @@ export function HandoffCard({ handoff, agents, agentNames, agentLabels }: {
           <p className="text-xs font-medium text-muted-foreground">{t('collab.handoff.request')}</p>
           <MarkdownContent content={handoff.request} agentNames={agentNames} agentLabels={agentLabels} />
         </div>
+        {handoff.expected && <p className="text-xs text-muted-foreground">{t('teamwork.expected', { text: handoff.expected })}</p>}{/* Muzmesh */}
         {handoff.context && <HandoffSection title={t('collab.handoff.context')} body={handoff.context} />}
         {handoff.output && <HandoffSection title={t('collab.handoff.output')} body={handoff.output} />}
       </CardContent>

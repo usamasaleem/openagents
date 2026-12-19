@@ -6,6 +6,7 @@ import { workspaceApi } from './api';
 import {
   clearWorkspaceSession, loadWorkspaceSession, renewWorkspaceSession, sessionNeedsRenewal, type WorkspaceSession,
 } from './workspace-session';
+import { fetchAccessSession, isAccessHost } from '@/muzmesh/access/cloudflare-login'; // Muzmesh
 
 /** How often a page on a workspace session checks whether to renew it. */
 const SESSION_CHECK_MS = 60 * 60 * 1000;
@@ -62,7 +63,7 @@ export function OpenAgentsAuthProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-    const isDomain = OPENAGENTS_HOSTNAMES.includes(hostname);
+    const isDomain = OPENAGENTS_HOSTNAMES.includes(hostname) || isAccessHost(hostname); // Muzmesh: Cloudflare Access hosts
     setIsOpenAgentsDomain(isDomain);
 
     if (!isDomain) {
@@ -84,6 +85,21 @@ export function OpenAgentsAuthProvider({ children }: { children: React.ReactNode
       setSession(stored);
       setLoading(false);
       return;
+    }
+
+    // Muzmesh: behind Cloudflare Access the person is already authenticated; trade that for a session.
+    if (isAccessHost(hostname)) {
+      let cancelled = false;
+      void fetchAccessSession().then((accessSession) => {
+        if (cancelled) return;
+        if (accessSession) {
+          setUser({ email: accessSession.email, displayName: accessSession.displayName || accessSession.email, photoURL: null });
+          setIdToken(accessSession.token);
+          setSession(accessSession);
+        }
+        setLoading(false);
+      });
+      return () => { cancelled = true; };
     }
 
     if (desktopHost()) { setLoading(false); return; }

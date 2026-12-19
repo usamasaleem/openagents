@@ -158,7 +158,7 @@ BROWSER_LOGIN_METHODS = {
     "cursor": {"default"},
     "opencode": {"chatgpt", "copilot"},
 }
-ALLOWED_COMMAND_ACTIONS = {"login_start", "login_status", "login_input", "login_cancel", "credential_key", "create_agent", "configure_agent", "start_agent", "stop_agent", "remove_agent", "detect_runtimes", "list_dir", "probe_agent", "list_models", "list_local_sessions", "import_local_session"}
+ALLOWED_COMMAND_ACTIONS = {"login_start", "login_status", "login_input", "login_cancel", "credential_key", "create_agent", "configure_agent", "start_agent", "stop_agent", "remove_agent", "detect_runtimes", "list_dir", "probe_agent", "list_models", "list_local_sessions", "import_local_session", "usage_refresh", "development_report"}  # Muzmesh
 # Local CLI sessions a device owner may import as threads
 # (app/routers/imported_sessions.py).
 IMPORTABLE_SESSION_TYPES = {"claude", "codex", "opencode", "hermes"}
@@ -179,7 +179,7 @@ _CREATE_DRAFT_FIELDS = ("name", "type", "workingDir", "model", "codexWireApi")
 # Commands whose results hold the device owner's private session titles: only
 # the signed-in owner reads them back, never the device's credential (which
 # every agent on the device holds).
-_PRIVATE_RESULT_ACTIONS = {"list_local_sessions", "import_local_session"}
+_PRIVATE_RESULT_ACTIONS = {"development_report", "list_local_sessions", "import_local_session"}
 
 
 def _signed_in_owner(db, workspace, node, token, authorization) -> bool:
@@ -485,6 +485,11 @@ def enqueue_command(
         return json_response(ResponseCode.FORBIDDEN, "Only the connection owner can manage its agents")
 
     args = dict(body.args or {})
+    if action == "development_report":  # Muzmesh: read an owner-exported snapshot only.
+        if node.scope_channel or not _signed_in_owner(db, workspace, node, x_workspace_token, authorization):
+            return json_response(ResponseCode.FORBIDDEN, "Only the signed-in device owner can read reports")
+        if args:
+            return json_response(ResponseCode.BAD_REQUEST, "Reports accept no parameters")
     if "encryptedCredentials" in args:
         if action not in {"create_agent", "configure_agent", "login_input", "list_models"} or any(k in args for k in ("apiKey", "config", "modelAccessId")):
             return json_response(ResponseCode.BAD_REQUEST, "Encrypted credentials cannot be mixed with server-managed credentials")

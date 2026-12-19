@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from 'react';
 import type { Workspace, WorkspaceMe, WorkspaceRole } from '@/lib/types';
+import { muzmesh } from '@/muzmesh';
 
 /**
  * Context for the /{workspaceId}/settings/* admin dashboard.
@@ -35,6 +36,7 @@ export function canAdminister(me: WorkspaceMe | null): boolean {
 }
 
 export function canAccessSettingsSection(me: WorkspaceMe | null, section: string): boolean {
+  if (muzmesh.findSettings(section)?.access === 'member') return !!me; // Muzmesh extension sections
   return !!me && (['profile', 'connected-apps', 'preferences'].includes(section) || canAdminister(me));
 }
 

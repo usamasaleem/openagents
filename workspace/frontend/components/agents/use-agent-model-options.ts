@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { workspaceApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { curatedModelsFitEndpoint } from '@/lib/model-picker';
+import { modelChangeExtras } from '@/muzmesh/model-fields';
 import type { CloudAgentConfig, AgentCatalogModel, NodeCommand, WorkspaceAgent, WorkspaceNode } from '@/lib/types';
 
 /**
@@ -184,7 +185,7 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
         const configs = await workspaceApi.listCloudAgents();
         setCloudConfig(configs.find((c) => c.agentName === agent.agentName) || null);
       } else {
-        await workspaceApi.updateMember(agent.agentName, { model: value });
+        await workspaceApi.updateMember(agent.agentName, { model: value, ...modelChangeExtras(agent, accountModels, value) }); // Muzmesh
         await refreshWorkspace();
       }
       toast.success(t('agents.modelSaved'));
@@ -193,9 +194,10 @@ export function useAgentModelOptions({ agent, isCloud, cloudConfig, setCloudConf
     } finally {
       setSavingModel(false);
     }
-  }, [agent, isCloud, refreshWorkspace, t]);
+  }, [agent, isCloud, accountModels, refreshWorkspace, t]);
 
   return {
+    agent, refreshWorkspace, // Muzmesh: model field extensions
     isCloud, cloudConfig, currentModel, modelDraft, setModelDraft, pickerOptions, modelLoading, typeModel,
     savingModel, modelApplies, endpointHost, catalogFits, liveModels, liveLoading, liveError,
     accountModels, setManualEntry, modelLoadError, reload: () => setModelReload((value) => value + 1),

@@ -5,7 +5,7 @@ import * as React from 'react';
 import Image from 'next/image';
 import {
 BookOpen,Bot,CircleDot,CalendarClock,FileText,Globe,
-Inbox,Mail,MessageSquare,Sparkles,Waypoints
+Inbox,Mail,MessageSquare,Sparkles,SquarePen,Waypoints
 } from 'lucide-react';
 import {
 Sidebar,
@@ -13,7 +13,6 @@ SidebarContent,
 SidebarFooter,
 SidebarGroup,
 SidebarGroupContent,
-SidebarGroupLabel,
 SidebarHeader,
 SidebarMenu,
 SidebarMenuButton,
@@ -38,6 +37,12 @@ import { UserMenu } from './user-menu';
 import { SidebarMembers } from './sidebar-members';
 import { RailEdge } from './rail-edge';
 import { RailAgents } from './rail-agents';
+import { useExtensionNavItems } from '@/muzmesh/hooks';
+import { ExtensionSlot } from '@/muzmesh/hooks';
+import { CompanyNav, GroupedRailNav } from '@/muzmesh/rail/grouped-nav'; // Muzmesh
+import { StudioRail } from '@/muzmesh/rail/studio-rail'; // Muzmesh
+import { StudioMembers } from '@/muzmesh/rail/studio-members'; // Muzmesh
+import { AgentSections } from '@/muzmesh/rail/agent-sections'; // Muzmesh
 
 interface RailItem {
   mode: ViewMode;
@@ -56,7 +61,7 @@ interface RailItem {
  */
 export function NavRail() {
   const {
-    viewMode, railViewMode, openView, setSelectedAgentName, isRailExpanded, setThreadFilter, openMobileDetail,
+    viewMode, railViewMode, openView, openNewThread, setSelectedAgentName, isRailExpanded, setThreadFilter, openMobileDetail,
     setPendingIssueId,
   } = useLayout();
   const {
@@ -79,6 +84,7 @@ export function NavRail() {
 
   // Unread threads, @mentions and DMs — only what the Threads view lists.
 
+  const extensionItems = useExtensionNavItems({ hasAgents: true }); // Muzmesh
   const items: RailItem[] = [
     {
       mode: 'threads',
@@ -108,6 +114,7 @@ export function NavRail() {
     { mode: 'workflows', label: t('views.workflows'), icon: <Waypoints /> },
     // v1.1 M2: team specialists directory
     { mode: 'agents', label: t('collab.viewAgents'), icon: <Bot /> },
+    ...extensionItems,
   ];
 
   const onboarding = useOnboardingSurface();
@@ -119,12 +126,16 @@ export function NavRail() {
   const connectLabel = hasConnectedAgents ? t('nav.manageAgents') : t('nav.connectAgent');
   const workspaceLabel = workspace?.name || t('nav.workspaceFallback');
 
+  const openItem = (item: RailItem) => { if (item.mode === 'threads') { if (onboarding) dismissOnboarding?.(); setThreadFilter('all'); } openView(item.mode); };
+
   const showLabels = isRailExpanded;
+  const studio = hasConnectedAgents && !onboarding && !welcomeNavigation.available; // Muzmesh: open and collapsed
   // Expanded, Inbox is the envelope beside Manage Agents (shadcn dashboard-01's
   // Quick Create row); collapsed there is no room beside it, so it stays a
   // regular rail item.
   const navItems = showLabels ? items.filter((item) => item.mode !== 'inbox') : items;
   const inboxActive = !onboarding && railViewMode === 'inbox';
+  const railNavItems = items.filter((item) => item.mode !== 'agents' || workspace?.settings?.services_enabled === true); // Muzmesh
 
   return (
     /* No trailing border: the list and detail panes beside the rail form an
@@ -136,6 +147,7 @@ export function NavRail() {
         'relative w-[calc(var(--sidebar-width-icon)+1px)]! shrink-0',
         'transition-[width] duration-200 ease-linear',
       )}
+      style={studio ? ({ '--sidebar': '#000' } as React.CSSProperties) : undefined} /* Muzmesh: workspace brand black */
     >
       {/* Brand, sized as shadcn dashboard-01's: a 20px mark and the name in
           text-base. Expanding and collapsing is the trailing edge's job
@@ -190,18 +202,24 @@ export function NavRail() {
 
       {/* View nav + agents */}
       <SidebarContent>
+        {studio ? <StudioRail items={railNavItems} activeMode={railViewMode} onOpen={openItem} compact={!showLabels} /> : <>
         {/* The primary action, as dashboard-01's Quick Create row: Manage
             Agents, with Inbox beside it while there is room. */}
         <SidebarGroup className="px-1.5 pb-0">
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-2" data-tour="manage-agents">
+              {/* Muzmesh: New task leads once agents are connected */}
+              {showLabels && hasConnectedAgents && !onboarding ? (
+                <Button className="flex-1 justify-start" onClick={openNewThread}><SquarePen />{t('rail.newTask')}</Button>
+              ) : (
               <ConnectAgentButton
                 label={connectLabel}
                 active={isConnectActive}
                 showLabels={showLabels}
                 onClick={() => openConnect ? openConnect() : openView('connect')}
               />
-              {showLabels && (
+              )}
+              {showLabels && !(hasConnectedAgents && !onboarding) && ( /* Muzmesh: Needs you replaces the envelope */
                 <WithTooltip label={t('views.inbox')}><Button
                       variant="outline"
                       size="icon"
@@ -229,7 +247,7 @@ export function NavRail() {
           {/* Group labels only make sense once there is room for them — the
               collapsed rail is icon-only, and a 52px column has nowhere to put
               a caption. */}
-          {showLabels && <SidebarGroupLabel className="px-2">{t('nav.collaboration')}</SidebarGroupLabel>}
+          {/* Muzmesh: the grouped rail captions its own sections. */}
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
               {welcomeNavigation.available && (
@@ -241,60 +259,35 @@ export function NavRail() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )}
-              {navItems.filter((item) => item.mode !== 'agents' || workspace?.settings?.services_enabled === true).map((item) => (
-                <SidebarMenuItem key={item.mode} data-tour={`view-${item.mode}`}>
-                  <SidebarMenuButton
-                    className={cn('relative', !showLabels && 'justify-center!')}
-                    aria-label={item.label}
-                    tooltip={{ children: item.label, hidden: showLabels }}
-                    isActive={!onboarding && railViewMode === item.mode}
-                    onClick={() => { if (item.mode === 'threads') { if (onboarding) dismissOnboarding?.(); setThreadFilter('all'); } openView(item.mode); }}
-                  >
-                    {item.icon}
-                    {showLabels && <span className="truncate">{item.label}</span>}
-                    {/* Collapsed, the badge sits inside the button's corner: the button
-                        (and the scrolling rail) clip overflow, so a negative
-                        offset cut it in half. */}
-                    {!!item.count && ((item.urgent || item.mode === 'inbox' || item.mode === 'threads') ? (
-                      <UnreadBadge
-                        count={item.count}
-                        size={showLabels ? 'default' : 'corner'}
-                        className={cn(showLabels ? 'ml-auto' : 'absolute right-0 top-0', item.mode === 'issues' && 'cursor-pointer hover:ring-2 hover:ring-destructive/30')}
-                        aria-label={t('nav.unreadCount', { count: item.count })}
-                        {...(item.mode === 'issues' ? { title: t('nav.openLatestUnreadIssue'), onClick: openLatestUnreadIssue } : {})}
-                      />
-                    ) : (
-                      <Badge
-                        variant="secondary"
-                        className={cn('justify-center tabular-nums', showLabels ? 'ml-auto h-4 min-w-4 px-1' : 'absolute right-0 top-0 h-3.5 min-w-3.5 px-0.5 leading-none', item.mode === 'issues' && 'cursor-pointer hover:ring-2 hover:ring-destructive/30')}
-                        aria-label={t('nav.unreadCount', { count: item.count })}
-                        {...(item.mode === 'issues' ? { title: t('nav.openLatestUnreadIssue'), onClick: openLatestUnreadIssue } : {})}
-                      >
-                        {item.count > 99 ? '99+' : item.count}
-                      </Badge>
-                    ))}
-
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {/* Muzmesh: four destinations (muzmesh/rail, Studio Floor step 1) */}
+              <GroupedRailNav
+                items={railNavItems}
+                showLabels={showLabels}
+                activeMode={onboarding ? '' : railViewMode}
+                onOpen={openItem}
+              />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <RailAgents showLabels={showLabels} />
-
-        <SidebarMembers showLabels={showLabels} />
+        {showLabels ? <><AgentSections /><CompanyNav items={railNavItems} activeMode={onboarding ? '' : railViewMode} onOpen={openItem} /></> : <RailAgents showLabels={showLabels} />}{/* Muzmesh: Departments, Company */}
+        </>}
+        {studio ? <StudioMembers showLabels={showLabels} /> : <SidebarMembers showLabels={showLabels} />}
       </SidebarContent>
 
       {/* Notification permission stays inside the rail, above the global tools. */}
       <SidebarFooter className={cn('gap-1 px-1.5 pb-3', !showLabels && 'items-center')}>
         <DesktopNotificationPrompt hidden={!showLabels} />
+        {/* Muzmesh: pinned here so it stays on screen; scrolls on short windows. */}
+        <div className="max-h-[40vh] w-full overflow-y-auto empty:hidden">
+          <ExtensionSlot name="nav-rail-footer" props={{ showLabels }} />
+        </div>
         {/* dashboard-01's footer: secondary nav (the desktop app offer, then
             Search) above the NavUser row — avatar, name and email, opening the
             account menu. Collapsed, all shrink to their icons. */}
         <SidebarMenu>
           <DesktopAppOffer iconOnly={!showLabels} />
-          <SearchMenu iconOnly={!showLabels} />
+          <SearchMenu iconOnly={!showLabels} trigger={!studio} />{/* Muzmesh: studio keeps the palette; its rail has the button */}
         </SidebarMenu>
         <UserMenu variant={showLabels ? 'row' : 'icon'} side="right" align="end" />
 

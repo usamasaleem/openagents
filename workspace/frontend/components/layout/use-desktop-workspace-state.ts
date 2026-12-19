@@ -7,6 +7,8 @@ import { useOpenAgentsAuth } from '@/lib/openagents-auth-context';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useLayout, type ViewMode } from './layout-context';
 
+import { isExtensionViewMode } from '@/muzmesh/registry'; // Muzmesh: extension views restore too
+
 const VIEWS: ViewMode[] = ['threads', 'files', 'knowledge', 'browser', 'issues', 'workflows', 'routines', 'inbox', 'connect', 'skills', 'agents'];
 
 /** Desktop restore state only; web layout, data loading, and UI stay shared. */
@@ -23,7 +25,7 @@ export function useDesktopWorkspaceState(): void {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || 'null');
       if (new URLSearchParams(window.location.search).has('issue')) openView('issues');
-      else if (saved && VIEWS.includes(saved.view)) openView(saved.view);
+      else if (saved && (VIEWS.includes(saved.view) || isExtensionViewMode(saved.view))) openView(saved.view);
       if (typeof saved?.thread === 'string' && sessions.some(s => s.sessionId === saved.thread)) {
         setCurrentSessionId(saved.thread, { skipFocus: true });
       }

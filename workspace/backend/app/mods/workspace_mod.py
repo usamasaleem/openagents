@@ -508,7 +508,7 @@ async def _handle_channel_create(event: Event, ctx: PipelineContext) -> Optional
     # thread unless everyone who will be in the new thread is already inside
     # that private thread. Otherwise a teammate's shared request would start
     # from the owner's private context.
-    _guard_private_resume(db, workspace, event, payload, _creator_email)
+    _guard_private_resume(db, workspace, event, payload, _creator_email, _vis, _owner)
     channel = Channel(
         workspace_id=workspace.id,
         name=payload.get("name", f"channel-{event.id[:8]}"),
@@ -608,10 +608,11 @@ async def _handle_channel_create(event: Event, ctx: PipelineContext) -> Optional
     return event
 
 
-def _guard_private_resume(db, workspace, event: Event, payload: dict, creator_email: Optional[str]) -> None:
+def _guard_private_resume(db, workspace, event: Event, payload: dict, creator_email: Optional[str],
+                          visibility: str, owner: Optional[str]) -> None:
     """Raise EventRejected("private_resume") when `payload.resume_from` names
-    a private thread and the new thread would include a human who is not in
-    that thread's ACL (creator + human_participants). Unknown or non-private
+    a private thread and the destination is public or adds a human outside
+    the source ACL (including its new owner). Unknown or non-private
     sources pass. A human creator we cannot identify is refused too: the
     guard cannot vouch for them."""
     from app.models import Channel
@@ -632,7 +633,10 @@ def _guard_private_resume(db, workspace, event: Event, payload: dict, creator_em
     if source_channel is None or (source_channel.visibility or "workspace") != "private":
         return
 
-    humans = set()
+    # Muzmesh: public readers and the implicit owner bypass the invite list.
+    if visibility != "private":
+        raise EventRejected("workspace_mod", "private_resume")
+    humans = {owner} if owner else set()
     if creator_email:
         humans.add(creator_email)
     elif (event.source or "").startswith("human:"):
@@ -1288,6 +1292,60 @@ Decision (next:<agent_name>, stop, or ask):
 """
 
 
+def _continuity_target(db, channel, workspace, event, candidates):
+    """Rule-based follow-up routing for when no routing model is available (no AI call).
+
+    A message with no @mention goes to an agent only when the same person's last request in this
+    thread was answered by exactly one candidate agent, recently. It never inherits another
+    person's task from recency, and never guesses between agents: anything else returns None and
+    the sender is asked to choose, as before. This is a convenience for a conversation already
+    under way, not a replacement for the LLM router, which still wins whenever one is configured.
+    """
+    from app.models import EventRecord
+    from app.services.message_identity import human_sender_email
+    sender = human_sender_email(event.payload or {}, event.metadata)
+    if not sender or not candidates:
+        return None
+    sender = sender.lower()
+    rows = db.execute(
+        select(EventRecord)
+        .where(
+            EventRecord.network_id == workspace.id,
+            EventRecord.target == f"channel/{channel.name}",
+            EventRecord.type == "workspace.message.posted",
+            EventRecord.id != event.id,
+            EventRecord.timestamp < event.timestamp,
+            (EventRecord.source.like("human:%") | EventRecord.source.like("openagents:%")),
+            func.coalesce(EventRecord.payload["message_type"].as_string(), "chat") == "chat",
+            func.coalesce(EventRecord.metadata_["recalled"].as_boolean(), False).is_(False),
+        )
+        .order_by(EventRecord.timestamp.desc(), EventRecord.id.desc())
+        .limit(12)
+    ).scalars().all()
+    rows.reverse()  # oldest first
+    last_request = None
+    for i in range(len(rows) - 1, -1, -1):
+        row = rows[i]
+        if not (row.source or "").startswith("human:"):
+            continue
+        who = human_sender_email(row.payload or {}, row.metadata_ or {}) or row.source[len("human:"):]
+        if (who or "").strip().lower() == sender:
+            last_request = i
+            break
+    if last_request is None:
+        return None
+    window_ms = 60 * 60 * 1000
+    answered = []
+    for row in rows[last_request + 1:]:
+        src = row.source or ""
+        if src.startswith("openagents:"):
+            name = src[len("openagents:"):]
+            if name in candidates and event.timestamp - row.timestamp <= window_ms:
+                answered.append(name)
+    answered = list(dict.fromkeys(answered))
+    return answered[0] if len(answered) == 1 else None
+
+
 def _routing_choice(event, candidates):
     """Persist a pending choice on the original message; no agent is woken."""
     from app.services.message_identity import human_sender_email
@@ -1358,6 +1416,10 @@ async def _conversation_targets(event, channel, db, workspace, known_agents):
         return [lead] if lead and lead != sender else []
     if not (event.source or "").startswith("human:"):
         return None
+    from app.muzmesh.collab.team_wide import everyone  # Muzmesh: @agents
+    team = everyone(content, channel, known_agents)
+    if team is not None:
+        return team
     if lead:
         # Consecutive leading mentions address multiple agents in either mode.
         targets = []
@@ -1412,7 +1474,19 @@ async def _conversation_targets(event, channel, db, workspace, known_agents):
         event.metadata["routing_decision"] = "assign"
         return [named]
     from app.config import config
-    if not config.ROUTER_LLM_ENABLED:
+    if not config.ROUTER_LLM_ENABLED or not _routing_model_configured():
+        # No routing model (disabled, or no key: subscription-only setups). Continue a conversation
+        # that is already under way; otherwise ask the sender, as before.
+        picked = _continuity_target(db, channel, workspace, event, candidates)
+        if picked:
+            event.metadata["routing_decision"] = "continuity"
+            return [picked]
+        # Muzmesh: a chosen default agent answers instead of asking.
+        from app.muzmesh.default_agent import default_agent
+        picked = default_agent(candidates)
+        if picked:
+            event.metadata["routing_decision"] = "default"
+            return [picked]
         event.metadata["router_unavailable"] = True
         return _routing_choice(event, candidates)
     targets = await _route_with_llm(
@@ -2598,6 +2672,9 @@ async def _handle_message_posted(event: Event, ctx: PipelineContext) -> Optional
             targets = _fallback_targets(event, channel, mentions, online_names)
 
     targets = [name for name in targets if name not in protected]
+    if event.source.startswith("openagents:"):  # Muzmesh: agents can't wake each other without end.
+        from app.muzmesh.collab.guard import bound
+        targets = bound(db, workspace, channel, event, targets, _post_system_notice)
 
     # ALWAYS set target_agents, even when nobody should respond.
     #

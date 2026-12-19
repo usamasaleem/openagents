@@ -833,6 +833,11 @@ async def network_manifest():
     }
 
 
+# Muzmesh extensions (muzmesh/ARCHITECTURE.md). Must stay before the route index.
+from app.muzmesh import register as register_muzmesh  # noqa: E402
+
+register_muzmesh(app)
+
 # Keep last: exact-path routing shortcut (see app/route_index.py). Routes added
 # later are picked up automatically; behaviour matches Starlette's own matching.
 from app.route_index import install_static_route_index  # noqa: E402

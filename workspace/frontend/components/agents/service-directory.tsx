@@ -21,6 +21,7 @@ import { SelectGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectVa
 import { Textarea } from '@/components/ui/textarea';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Dialog, DialogContent, DialogBody, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/responsive-dialog';
+import { ExtensionSlot } from '@/muzmesh/hooks';
 
 /** Radix rejects '' as an item value, so "no approval" needs a sentinel. */
 const NO_APPROVER = '__none__';
@@ -64,6 +65,7 @@ export function ServiceDirectory() {
     </div>} />
     <div className="flex flex-col gap-3 border-b px-5 py-3">
       <p className="text-sm text-muted-foreground">{t('services.subtitle')}</p>
+      <ExtensionSlot name="agent-directory" props={{}} />{/* Muzmesh */}
       <Badge variant="warning" className="self-start"><FlaskConical data-icon="inline-start" />{t('services.experimental')}</Badge>
       <InputGroup className="max-w-sm"><InputGroupAddon><Search /></InputGroupAddon><InputGroupInput aria-label={t('services.search')} placeholder={t('services.search')} value={search} onChange={event => setSearch(event.target.value)} /></InputGroup>
     </div>

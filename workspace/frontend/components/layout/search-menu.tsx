@@ -31,6 +31,8 @@ import { useModKey } from '@/hooks/use-mod-key';
 import { Kbd } from '@/components/ui/kbd';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useLayout } from './layout-context';
+import { useExtensionNavItems } from '@/muzmesh/hooks';
+import { PaletteActions } from '@/muzmesh/palette';
 
 /** Other words people search a setting by, in both UI languages. */
 const SETTING_KEYWORDS: Record<string, string[]> = {
@@ -43,7 +45,7 @@ const SETTING_KEYWORDS: Record<string, string[]> = {
  * sidebar nav item (icon, "Search", ⌘K hint), not an input look-alike: it opens
  * the palette rather than taking typing in place. Icon-only on the collapsed
  * rail, where the tooltip carries the label. */
-export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
+export function SearchMenu({ iconOnly = false, trigger = true }: { iconOnly?: boolean; trigger?: boolean } = {}) { // Muzmesh: trigger={false} = palette only (studio rail and phone have their own button)
   const [open, setOpen] = useState(false);
   const { workspace, sessions, files, agents, setCurrentSessionId, setSelectedFileId } = useWorkspace();
   const { openView, setSelectedAgentName, openMobileDetail } = useLayout();
@@ -68,6 +70,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
   const threads = useMemo(() => searchMenuThreads(sessions), [sessions]);
   const recentAgents = agents.filter(isRecentAgent);
 
+  const extensionPages = useExtensionNavItems({ hasAgents: true }); // Muzmesh
   // The rail's views, in its order, plus Manage Agents.
   const pages: { mode: ViewMode; label: string; icon: React.ReactNode }[] = [
     { mode: 'connect', label: agents.some((a) => !a.builtin) ? t('nav.manageAgents') : t('nav.connectAgent'), icon: <Bot /> },
@@ -83,6 +86,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
     ...(workspace?.settings?.services_enabled === true
       ? [{ mode: 'agents' as const, label: t('collab.viewAgents'), icon: <Users /> }]
       : []),
+    ...extensionPages, // Muzmesh
   ];
   const settings = SETTINGS_GROUPS.flatMap((group) => group.sections)
     .filter(({ slug }) => canAccessSettingsSection(me, slug));
@@ -94,7 +98,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
 
   return (
     <>
-      <SidebarMenuItem data-tour="search">
+      {trigger && <SidebarMenuItem data-tour="search">
         <SidebarMenuButton
           onClick={() => setOpen(true)}
           aria-label={t('search.trigger', { shortcut })}
@@ -109,7 +113,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
             </>
           )}
         </SidebarMenuButton>
-      </SidebarMenuItem>
+      </SidebarMenuItem>}
 
       <CommandDialog
         open={open}
@@ -164,6 +168,8 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
                 ))}
               </CommandGroup>
             )}
+
+            <PaletteActions run={run} />{/* Muzmesh */}
 
             {/* Pages and settings, so a control seen once can be found again
                 by name instead of by hunting through the rail. */}

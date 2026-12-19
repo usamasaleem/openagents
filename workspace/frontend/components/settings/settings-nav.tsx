@@ -9,8 +9,9 @@ import { canAccessSettingsSection } from '@/components/settings/admin-context';
 import type { WorkspaceMe } from '@/lib/types';
 import { useT, type MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useExtensionSettingsSections } from '@/muzmesh/hooks';
 
-type Section = { slug: string; labelKey: MessageKey; icon: LucideIcon };
+type Section = { slug: string; labelKey: MessageKey; icon: LucideIcon; label?: string /* Muzmesh: pre-localized */ };
 
 /** Personal settings first (every member has them), then the workspace's own,
  * which only owners and admins see. The search palette lists them too. */
@@ -50,7 +51,11 @@ export function SettingsNav({
   query: string;
 }) {
   const t = useT();
+  const extensionSections = useExtensionSettingsSections(canAccessSettingsSection(me, 'general')); // Muzmesh
   const groups = SETTINGS_GROUPS
+    .map((group, i) => ({ ...group, sections: [...group.sections, ...extensionSections
+      .filter((s) => s.group === (i === 0 ? 'personal' : 'workspace'))
+      .map((s) => ({ ...s, labelKey: group.labelKey }))] }))
     .map((group) => ({ ...group, sections: group.sections.filter(({ slug }) => canAccessSettingsSection(me, slug)) }))
     .filter((group) => group.sections.length > 0);
 
@@ -59,7 +64,7 @@ export function SettingsNav({
       {groups.map((group) => (
         <div key={group.labelKey} className="flex shrink-0 gap-1 md:flex-col">
           <p className="hidden px-3 pb-1 text-xs font-medium text-muted-foreground md:block">{t(group.labelKey)}</p>
-          {group.sections.map(({ slug, labelKey, icon: Icon }) => {
+          {group.sections.map(({ slug, labelKey, label, icon: Icon }) => {
             const active = pathname?.endsWith(`/settings/${slug}`);
             return (
               <Link
@@ -74,7 +79,7 @@ export function SettingsNav({
                 )}
               >
                 <Icon className="size-4" />
-                {t(labelKey)}
+                {label ?? t(labelKey)}
               </Link>
             );
           })}

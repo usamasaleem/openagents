@@ -40,7 +40,7 @@ it.each([true, false])('creates a thread with the selected teammate, with agents
   await act(async () => button('newThread.start').click());
   expect(send).toHaveBeenCalledWith(expect.objectContaining({
     type: 'network.channel.create',
-    payload: { participants: withAgent ? ['helper'] : [], human_participants: ['priya@example.com'], visibility: 'private' },
+    payload: { participants: withAgent ? ['helper'] : [], human_participants: ['priya@example.com'], visibility: 'public' },
   }));
   expect(close).toHaveBeenCalledWith(false);
 });
@@ -82,7 +82,7 @@ it('searches a large roster and preserves selections across filters', async () =
   await act(async () => button('Person 29').click());
   expect(document.querySelectorAll('[role="checkbox"]')).toHaveLength(1);
   await act(async () => button('newThread.start').click());
-  expect(create).toHaveBeenCalledWith({ participants: ['agent-14'], humanParticipants: [], resumeFrom: undefined, visibility: 'private', asChannel: false });
+  expect(create).toHaveBeenCalledWith({ participants: ['agent-14'], humanParticipants: [], resumeFrom: undefined, visibility: 'public', asChannel: false });
 });
 
 vi.mock('@/hooks/use-team-roster', () => ({ useTeamRoster: () => [] }));
@@ -113,4 +113,12 @@ it('excludes the built-in assistant from new thread participants', async () => {
     ], teammates, onCreateThread: vi.fn(),
   })));
   expect(document.body.textContent).not.toContain('yumi');
+});
+
+it('allows an explicit private team thread', async () => {
+  const create = vi.fn();
+  await render([agent], create);
+  await act(async () => document.getElementById('new-thread-visibility-private')!.click());
+  await act(async () => button('newThread.start').click());
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'private' }));
 });

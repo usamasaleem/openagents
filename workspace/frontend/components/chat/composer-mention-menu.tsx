@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen, Users } from 'lucide-react';
+import { BookOpen, Bot, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Separator } from '@/components/ui/separator';
@@ -16,11 +16,20 @@ import type { MentionPerson } from '@/lib/people-mentions';
 import { HumanAvatar } from './human-avatar';
 import type { MentionItem } from './use-composer-mentions';
 import { WithTooltip } from '@/components/ui/with-tooltip';
+import { AgentRoomBadge } from '@/muzmesh/usage/best-available-badge'; // Muzmesh
+import type { AgentHeadroom, BestPick } from '@/muzmesh/usage/best-available';
 
 interface ComposerMentionMenuProps {
   offerAll: boolean;
+  /** Muzmesh: offer @agents. */
+  offerAgents?: boolean;
   people: MentionPerson[];
   agents: WorkspaceAgent[];
+  /** Muzmesh: agents not in the thread yet; picking one adds it. */
+  addable?: Set<string>;
+  /** Muzmesh: subscription room per agent and the best pick per runtime. */
+  headroom?: Record<string, AgentHeadroom>;
+  best?: Map<string, BestPick>;
   knowledge: KnowledgeEntry[];
   sessions: WorkspaceSession[];
   /** Index into the flat [all, ...people, ...agents, ...knowledge] list. */
@@ -53,9 +62,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** The @ autocomplete above the composer; keyboard navigation stays in the textarea. */
-export function ComposerMentionMenu({ offerAll, people, agents, knowledge, sessions, activeIndex, availabilityOf, onPick }: ComposerMentionMenuProps) {
+export function ComposerMentionMenu({ offerAll, offerAgents, people, agents, addable, headroom, best, knowledge, sessions, activeIndex, availabilityOf, onPick }: ComposerMentionMenuProps) {
   const t = useT();
-  const peopleStart = offerAll ? 1 : 0;
+  const peopleStart = (offerAll ? 1 : 0) + (offerAgents ? 1 : 0);
   const agentsStart = peopleStart + people.length;
   const knowledgeStart = agentsStart + agents.length;
 
@@ -67,6 +76,15 @@ export function ComposerMentionMenu({ offerAll, people, agents, knowledge, sessi
           <ItemContent className="min-w-0">
             <ItemTitle>@all</ItemTitle>
             <ItemDescription className="line-clamp-1">{t('peopleMessaging.mentionAllHint')}</ItemDescription>
+          </ItemContent>
+        </MentionRow>
+      )}
+      {offerAgents && (
+        <MentionRow active={activeIndex === (offerAll ? 1 : 0)} onPick={() => onPick({ type: 'agents' })}>
+          <ItemMedia><Bot className="size-6" /></ItemMedia>
+          <ItemContent className="min-w-0">
+            <ItemTitle>@agents</ItemTitle>
+            <ItemDescription className="line-clamp-1">{t('teamwork.mentionAgentsHint')}</ItemDescription>
           </ItemContent>
         </MentionRow>
       )}
@@ -108,7 +126,10 @@ export function ComposerMentionMenu({ offerAll, people, agents, knowledge, sessi
               {label !== agent.agentName && <ItemDescription className="truncate">@{agent.agentName}</ItemDescription>}
             </ItemContent>
             <ItemActions>
-              <Badge variant={agent.role === 'master' ? 'warning' : 'secondary'}>{agent.role}</Badge>
+              <AgentRoomBadge agentName={agent.agentName} room={headroom?.[agent.agentName]} best={best?.get(agent.agentName)} />{/* Muzmesh */}
+              {addable?.has(agent.agentName)
+                ? <Badge variant="outline">{t('threadAccess.addAgent')}</Badge>
+                : <Badge variant={agent.role === 'master' ? 'warning' : 'secondary'}>{agent.role}</Badge>}
               {availability !== 'waiting' && (
                 <span className={cn('inline-flex items-center gap-1.5 text-xs lowercase', unreachable ? 'text-muted-foreground/70' : 'text-muted-foreground')}>
                   <span className={cn('size-2 rounded-full', availabilityDotClass(availability))} />
