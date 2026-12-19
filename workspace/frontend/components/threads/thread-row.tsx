@@ -13,23 +13,30 @@ import { WithTooltip } from '@/components/ui/with-tooltip';
 function AvatarStack({ agents, session, max = 3 }: { agents: WorkspaceAgent[]; session: WorkspaceSession; max?: number }) {
   const t = useT();
   if (session.icon) return <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-lg" aria-label={t('threadSettings.icon')}>{session.icon}</span>;
-  const withPeople = (session.humanCount || 0) > 1 || ((session.humanCount || 0) > 0 && agents.length > 0);
-  // Muzmesh: agents show as the same stones as the sidebar, side by side; a
-  // small people badge says a person is in the thread too.
+  // The count includes the owner: more than one means other people are here.
+  const people = session.humanCount || 0;
+  const group = people > 1;
+  // Muzmesh: a group thread reads at a glance. The agents show as the same
+  // stones as the sidebar, side by side, followed by a "people · N" chip.
   if (agents.length > 0) {
-    const size = agents.length === 1 ? 28 : 22;
+    const size = agents.length === 1 && !group ? 28 : 24;
     return (
-      <WithTooltip label={t(withPeople ? 'threadSettings.peopleAndAgents' : 'threadSettings.groupThread')}>
-        <span className="relative flex shrink-0">
+      <WithTooltip label={t(group ? 'threadSettings.peopleAndAgents' : 'threadSettings.groupThread')}>
+        <span className="flex shrink-0 items-center">
           <AgentAvatarStack names={agents.map((a) => a.agentName)} size={size} max={max} />
-          {withPeople && <Users className="absolute -right-1.5 -bottom-1 size-3.5 rounded-full bg-background p-0.5 text-muted-foreground ring-1 ring-border" />}
+          {group && (
+            <span className="-ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] font-medium text-foreground/80 ring-2 ring-background"
+              style={{ height: size }} aria-label={t('threadSettings.groupThread')}>
+              <Users className="size-3" aria-hidden="true" />{people}
+            </span>
+          )}
         </span>
       </WithTooltip>
     );
   }
-  if (withPeople) {
-    return <WithTooltip label={t('threadSettings.groupThread')}><span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-      <Users className="size-4" />
+  if (group) {
+    return <WithTooltip label={t('threadSettings.groupThread')}><span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-muted px-2 text-xs font-medium text-foreground/80">
+      <Users className="size-3.5" aria-hidden="true" />{people}
     </span></WithTooltip>;
   }
   return (
