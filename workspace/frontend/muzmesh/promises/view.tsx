@@ -1,9 +1,8 @@
 'use client';
 import * as React from 'react';
 import { ArrowUpRight, Check, Plus } from 'lucide-react';
-import { workspaceApi } from '@/lib/api';
 import { PersonStone } from '../bots/person';
-import { useTasks } from './tasks';
+import { keepPromise, useTasks } from './tasks';
 import { isIdea } from '../bots/ideas';
 import { resourcePath, issueLinkId } from '@/lib/resource-link';
 import { useWorkspace } from '@/lib/workspace-context';
@@ -69,7 +68,7 @@ export function PromisesView() {
   const keep = async (p: Promise_) => {
     setBusy(p.issue.id);
     try {
-      await workspaceApi.updateIssue(p.issue.id, { status: 'closed', source: `human:${currentUser.id}`, source_name: currentUser.name });
+      await keepPromise(p.issue.id, currentUser);
       reload();
     } finally { setBusy(null); }
   };

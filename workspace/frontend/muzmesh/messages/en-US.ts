@@ -570,4 +570,12 @@ export const muzmeshMessagesEnUS = {
     enable: "Let agents use the browser",
   },
   work: { title: "Work", tasks: "Tasks", projects: "Projects", promises: "What we owe" },
+  needsYou: {
+    title: "Needs you", empty: "Nothing needs you. The team is on it.",
+    othersWaiting: { one: "{count} approval is waiting on someone else.", other: "{count} approvals are waiting on someone else." },
+    moreApprovals: { one: "+{count} more in the inbox", other: "+{count} more in the inbox" },
+    asking: "{name} is waiting on your answer", aBot: "A bot", answer: "Answer",
+    owedTo: "Owed to {name}", open: "Open", keep: "Mark kept",
+    unread: { one: "{count} unread in the inbox", other: "{count} unread in the inbox" }, openInbox: "Open inbox",
+  },
 };

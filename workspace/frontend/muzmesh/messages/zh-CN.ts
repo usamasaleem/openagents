@@ -568,4 +568,12 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     enable: "允许智能体使用浏览器",
   },
   work: { title: "工作", tasks: "任务", projects: "项目", promises: "我们的承诺" },
+  needsYou: {
+    title: "待你处理", empty: "没有需要你处理的事。团队在跟进。",
+    othersWaiting: { one: "{count} 个审批在等其他人处理。", other: "{count} 个审批在等其他人处理。" },
+    moreApprovals: { one: "收件箱里还有 {count} 个", other: "收件箱里还有 {count} 个" },
+    asking: "{name} 在等你的回答", aBot: "一个机器人", answer: "回答",
+    owedTo: "承诺给 {name}", open: "打开", keep: "标记为已兑现",
+    unread: { one: "收件箱有 {count} 条未读", other: "收件箱有 {count} 条未读" }, openInbox: "打开收件箱",
+  },
 };

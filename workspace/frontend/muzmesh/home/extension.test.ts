@@ -16,6 +16,8 @@ vi.mock('../usage/store', () => ({ useUsageWidget: () => ({ widget: null, loadin
 vi.mock('../execution/composer-chip', () => ({ ExecutionComposerChip: () => null }));
 vi.mock('../business/api', () => ({ bizRequest: vi.fn(() => new Promise(() => {})) }));
 vi.mock('../team/api', () => ({ teamRequest: vi.fn(() => new Promise(() => {})) }));
+vi.mock('@/hooks/use-me', () => ({ useMe: () => null }));
+vi.mock('@/muzmesh/promises/tasks', () => ({ useTasks: () => ({ issues: [], error: '', reload: () => {} }), keepPromise: vi.fn() }));
 vi.stubGlobal('React', React);
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -29,7 +31,7 @@ async function mount(el: React.ReactElement) {
   await act(async () => createRoot(host).render(el));
   return host;
 }
-const titles = (host: HTMLElement) => [...host.querySelectorAll('h2')].map(h => h.textContent);
+const titles = (host: HTMLElement) => [...host.querySelectorAll('[data-card] h2')].map(h => h.textContent);
 const click = (host: HTMLElement, label: string, nth = 0) =>
   act(async () => (host.querySelectorAll(`[aria-label="${label}"]`)[nth] as HTMLButtonElement).click());
 

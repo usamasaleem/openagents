@@ -19,6 +19,7 @@ import { BotIcon } from '../bots/bot-icon';
 import { sortBots } from '../bots/jobs';
 import s from './today.module.css';
 import { DotDigits } from '../theme/dot-digits';
+import { NeedsYou } from './needs-you';
 
 const card = s.panel;
 const heading = s.heading;
@@ -81,6 +82,7 @@ export function Home({ storageKey }: { storageKey: string }) {
             <SlidersHorizontal size={15} />{t(editing ? 'home.done' : 'home.customize')}</Button>
         </div>
       </header>
+      <NeedsYou />
       <Pulse />
       <ProjectQueue />
       {shown.length === 0 && <p className="text-muted-foreground">{t('home.allHidden')}</p>}

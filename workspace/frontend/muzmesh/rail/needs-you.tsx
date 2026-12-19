@@ -4,13 +4,14 @@ import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { UnreadBadge } from '@/components/ui/unread-badge';
 import { useLayout } from '@/components/layout/layout-context';
 import { useT } from '@/lib/i18n';
-import { useWorkspace } from '@/lib/workspace-context';
+import { useNeedsYouBasics, useUrgentPromises } from '../home/needs-you';
 
-/** Approvals agents are waiting on plus unread notifications. */
+/** Today's count, the same items as Today's "Needs you" list: approvals this person can decide,
+ * tasks waiting on an answer, late or due-today promises, unread inbox items. */
 export function useNeedsYouCount() {
-  const { pendingApprovalsByAgent, unreadNotificationCount } = useWorkspace();
-  const approvals = Object.values(pendingApprovalsByAgent ?? {}).reduce((n, c) => n + c, 0);
-  return approvals + (unreadNotificationCount ?? 0);
+  const { approvals, asking, unread } = useNeedsYouBasics();
+  const { promises } = useUrgentPromises();
+  return approvals.length + asking.length + promises.length + unread;
 }
 
 /**

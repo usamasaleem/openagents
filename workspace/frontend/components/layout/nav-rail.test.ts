@@ -15,6 +15,8 @@ vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({
   currentUser: { id: 'sam@example.com' }, tasks: [], onlineUsers: [], pendingApprovalsByAgent: {}, unreadDmCounts: {},
 }) }));
 vi.mock('@/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('@/hooks/use-me', () => ({ useMe: () => null }));
+vi.mock('@/muzmesh/promises/tasks', () => ({ useTasks: () => ({ issues: [], error: '', reload: () => {} }), keepPromise: vi.fn() }));
 vi.mock('@/components/ui/sidebar', () => {
   const wrap = ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children);
   return Object.fromEntries(['Sidebar', 'SidebarContent', 'SidebarFooter', 'SidebarGroup', 'SidebarGroupContent', 'SidebarGroupLabel', 'SidebarHeader', 'SidebarMenu', 'SidebarMenuItem', 'SidebarMenuAction'].map(k => [k, wrap]).concat([
