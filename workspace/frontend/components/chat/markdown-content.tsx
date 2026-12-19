@@ -257,7 +257,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
 
     // Inline
     img: ({ src, alt, title }) => (
-      textOnlyImages ? (alt || null) : <MarkdownImage src={src} alt={alt} title={title} className="max-w-full h-auto rounded-md" />
+      textOnlyImages ? (alt || null) : <MarkdownImage src={src} alt={alt} title={title} className="max-h-80 max-w-full sm:max-w-[480px] w-auto h-auto object-contain rounded-xl" />
     ),
     strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
     del: ({ children }) => <del className="text-muted-foreground">{children}</del>,
