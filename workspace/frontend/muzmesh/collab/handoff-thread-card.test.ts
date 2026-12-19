@@ -16,5 +16,7 @@ describe('hand-off side threads', () => {
   it('tells a hand-off thread from an ordinary one', () => {
     expect(isHandoffSession({ sessionId: 'handoff-ab12cd34ef' })).toBe(true);
     expect(isHandoffSession({ sessionId: 'session-1' })).toBe(false);
+    expect(isHandoffSession({ sessionId: 'channel-x', title: 'A person asked: "when was the website last updated"' })).toBe(true);
+    expect(isHandoffSession({ sessionId: 'channel-y', title: 'Website plan' })).toBe(false);
   });
 });

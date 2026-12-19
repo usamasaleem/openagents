@@ -55,8 +55,9 @@ export function channelSessions(sessions: WorkspaceSession[]) {
 
 /** A side thread a hand-off opened from a direct chat (`handoff-` is set by the
  * connector). It shows as a card in that chat, not as a row of its own. */
-export function isHandoffSession(session: Pick<WorkspaceSession, 'sessionId'>): boolean {
-  return session.sessionId.startsWith('handoff-');
+export function isHandoffSession(session: Pick<WorkspaceSession, 'sessionId'> & { title?: string | null }): boolean {
+  // Older hand-off threads were titled by how the request arrived, not named.
+  return session.sessionId.startsWith('handoff-') || /^a person asked\b/i.test(session.title || '');
 }
 
 /** Dedicated routine queues belong in Routines, even while one is open. */

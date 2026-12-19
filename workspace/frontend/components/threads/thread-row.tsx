@@ -3,7 +3,7 @@
 import { Bot, CheckCircle2, Hash, Lock, MessageSquare, Pin, Star, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
-import { AgentAvatar } from '@/components/agents/agent-avatar';
+import { AgentAvatarStack } from '@/muzmesh/bots/avatar-stack'; // Muzmesh
 import { DmUnreadBadge } from '@/components/layout/dm-unread-badge';
 import { Kbd } from '@/components/ui/kbd';
 import type { WorkspaceAgent, WorkspaceSession } from '@/lib/types';
@@ -13,38 +13,28 @@ import { WithTooltip } from '@/components/ui/with-tooltip';
 function AvatarStack({ agents, session, max = 3 }: { agents: WorkspaceAgent[]; session: WorkspaceSession; max?: number }) {
   const t = useT();
   if (session.icon) return <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-lg" aria-label={t('threadSettings.icon')}>{session.icon}</span>;
-  if ((session.humanCount || 0) > 1 || ((session.humanCount || 0) > 0 && agents.length > 0)) {
-    return <WithTooltip label={t(agents.length ? 'threadSettings.peopleAndAgents' : 'threadSettings.groupThread')}><span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-      <Users className="size-4" />{agents.length > 0 && <Bot className="absolute -right-1 -bottom-1 size-3.5 rounded bg-background p-0.5 ring-1 ring-border" />}
-    </span></WithTooltip>;
-  }
-  const shown = agents.slice(0, max);
-  const extra = agents.length - max;
-
-  if (shown.length === 0) {
+  const withPeople = (session.humanCount || 0) > 1 || ((session.humanCount || 0) > 0 && agents.length > 0);
+  // Muzmesh: agents show as the same stones as the sidebar, side by side; a
+  // small people badge says a person is in the thread too.
+  if (agents.length > 0) {
+    const size = agents.length === 1 ? 28 : 22;
     return (
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
-        <MessageSquare className="size-3.5 text-muted-foreground" />
-      </div>
+      <WithTooltip label={t(withPeople ? 'threadSettings.peopleAndAgents' : 'threadSettings.groupThread')}>
+        <span className="relative flex shrink-0">
+          <AgentAvatarStack names={agents.map((a) => a.agentName)} size={size} max={max} />
+          {withPeople && <Users className="absolute -right-1.5 -bottom-1 size-3.5 rounded-full bg-background p-0.5 text-muted-foreground ring-1 ring-border" />}
+        </span>
+      </WithTooltip>
     );
   }
-
-  if (shown.length === 1) {
-    return <AgentAvatar name={shown[0].agentName} size={28} />;
+  if (withPeople) {
+    return <WithTooltip label={t('threadSettings.groupThread')}><span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <Users className="size-4" />
+    </span></WithTooltip>;
   }
-
   return (
-    <div className="flex shrink-0 *:not-first:-ml-1.5">
-      {shown.map((agent) => (
-        <div key={agent.agentName} className="rounded-full ring-2 ring-background">
-          <AgentAvatar name={agent.agentName} size={18} />
-        </div>
-      ))}
-      {extra > 0 && (
-        <div className="flex size-4.5 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground ring-2 ring-background">
-          +{extra}
-        </div>
-      )}
+    <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
+      <MessageSquare className="size-3.5 text-muted-foreground" />
     </div>
   );
 }
