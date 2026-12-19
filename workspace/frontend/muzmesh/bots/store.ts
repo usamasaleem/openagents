@@ -41,9 +41,9 @@ export function useBots(workspaceId: string) {
     ...snap,
     setDelegating: (delegating: boolean) => workspaceId && set(workspaceId, { delegating }),
     setSections: (sections: SectionState) => workspaceId && set(workspaceId, { sections }),
-    setIcon: (agentName: string, icon: JobIcon) => workspaceId && set(workspaceId, { icons: { ...snap.icons, [agentName]: icon } }),
+    setIcon: (agentName: string, icon: JobIcon) => workspaceId && set(workspaceId, { icons: { ...get(workspaceId).icons, [agentName]: icon } }),
     /** Make a bot the manager of a department, or set who owns it. */
-    setLead: (dept: string, lead: Lead) => workspaceId && set(workspaceId, { leads: { ...snap.leads, [dept]: { ...snap.leads[dept], ...lead } } }),
+    setLead: (dept: string, lead: Lead) => workspaceId && set(workspaceId, { leads: { ...get(workspaceId).leads, [dept]: { ...get(workspaceId).leads[dept], ...lead } } }), // live store: several calls in one tick all land
     /** The department the Departments page shows; null shows them all. */
     setOpen: (open: string | null) => workspaceId && set(workspaceId, { open }),
   };

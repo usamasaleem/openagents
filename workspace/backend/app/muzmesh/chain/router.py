@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Read and save the chain of command. Members and above may save it."""
+"""Read and save the chain of command. Signed-in members and above may save it;
+machine and agent credentials may only read it (alignment decision D6)."""
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -44,12 +45,15 @@ def read(network: str, db=Depends(get_db), x_workspace_token: str | None = Heade
 @router.put("")
 def write(body: OrgIn, db=Depends(get_db), x_workspace_token: str | None = Header(None), authorization: str | None = Header(None)):
     ctx = ctx_for(db, body.network, x_workspace_token, authorization)
+    # D6: a bot or a bare workspace token must not rewrite who reports to whom.
+    if ctx.viewer.kind in ("machine", "agent"):
+        raise HTTPException(403, "Sign in to change the chain of command")
     if not role_at_least(ctx.role, "member"):
         raise HTTPException(403)
     for unit in body.units.values():
         if unit.manager and unit.manager not in unit.team:
             raise HTTPException(400, "The manager must be in its department")
-    actor = f"human:{ctx.viewer.email}" if getattr(ctx.viewer, "email", None) else "system:org"
+    actor = f"human:{ctx.viewer.email}"
     units = store.save(db, ctx.wid, {k: v.model_dump() for k, v in body.units.items()}, actor)
     db.commit()
     return success_response({"units": units})

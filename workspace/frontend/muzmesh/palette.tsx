@@ -1,18 +1,19 @@
 'use client';
 
-import { LayoutDashboard, Plus } from 'lucide-react';
+import { Plus, Sun } from 'lucide-react';
 import { CommandGroup, CommandItem } from '@/components/ui/command';
-import { useLayout } from '@/components/layout/layout-context';
 import { useT } from '@/lib/i18n';
+import { useDirectory } from './bots/directory';
 import { openExtensionView } from './navigation';
 
 /** "Actions" group in the ⌘K palette: things to do, beside the core places to go. */
 export function PaletteActions({ run }: { run: (fn: () => void) => void }) {
   const t = useT();
-  const { openNewThread } = useLayout();
+  const { briefTeam } = useDirectory();
   const actions = [
-    { id: 'new-thread', label: t('palette.newThread'), icon: <Plus />, fn: openNewThread },
-    { id: 'home', label: t('palette.home'), icon: <LayoutDashboard />, fn: () => { openExtensionView('home'); } },
+    // Same flow as the rail's "Brief the team" (alignment D3/D4), not a blank thread.
+    { id: 'brief', label: t('palette.newThread'), icon: <Plus />, fn: briefTeam },
+    { id: 'today', label: t('palette.home'), icon: <Sun />, fn: () => { openExtensionView('home'); } },
   ];
   return (
     <CommandGroup heading={t('palette.actions')}>

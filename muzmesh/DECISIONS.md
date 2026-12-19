@@ -2,6 +2,22 @@
 
 Short records of architecture decisions: what was decided, why, and what would change it. Newest first. Status is one of: built, boundary (the seam exists, the system does not), rejected.
 
+## D8. Workspace alignment: Work-first navigation and server-owned structure (2026-12-19) — in progress
+
+**Decided** (the alignment brief's D1-D8, approved together; progress in `STUDIO-FLOOR-PLAN.md`):
+navigation Option A "Work first" (Today, Chats, Work = Tasks/Projects/What we owe, Departments, Company, More; phone tabs Today/Chats/Work/Team);
+departments stored on the server (migration with a backup first, after a frontend org-sync stop-gap);
+a brief goes to the department thread with its manager bot by default, a private DM is the option;
+one white primary per screen (the rail's "Brief the team");
+house rules worded as advisory until enforcement exists;
+machine and agent credentials may not write the chain of command (`PUT /v1/muzmesh/org` returns 403; built);
+browser-only projects removed, guests are told to sign in;
+Business and Dev tools stay under More. The app is dark only.
+
+**Why.** The audit found about 24 sidebar entries, decisions spread over Inbox, What we owe and chats, a palette that did nothing in studio mode, and an org sync that could replace the server's chain of command with one browser's copy.
+
+**What would change it.** Option B (department-first feeds) can become the content of the department pages later without undoing A.
+
 ## D7. Cloud production on Cloudflare Containers; the Mac stays for development (2026-12-17) — built, not yet live
 
 **Decided.** Production moves off the Mac so the team has it 24/7. One Worker fronts two Containers (backend, frontend), with external managed Postgres, R2 for files and backups, Cloudflare Access for sign-in. Details, costs and acceptance tests: `CLOUD.md`. Local development is unchanged and the local stable environment plus its tunnel stay as the rollback until cutover.

@@ -91,7 +91,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
       pickTitle: '还没有经理机器人', pickSub: '选一个机器人来管理这个团队，并向你们其中一位汇报。',
       quiet: '一切平静', allOffline: '全部离线',
       make: '设为{name}经理', unmake: '取消经理',
-      runsVia: '{name}，经由 {bot}', runsDirect: '{name}，还没有经理', syncError: '指挥链未能保存，机器人还不知道自己的角色。下次修改时会重试。',
+      runsVia: '{name}，经由 {bot}', runsDirect: '{name}，还没有经理', syncError: '指挥链未能保存，机器人还不知道自己的角色。下次修改时会重试。', syncLoadError: '未能读取已保存的指挥链，因此这里的修改不会保存。请刷新重试。', syncWipeBlocked: '未保存：这会把所有机器人移出部门。请刷新查看已保存的指挥链。', syncSignIn: '登录后才能修改指挥链。在此之前，修改只保存在这个浏览器里。',
     },
     desk: {
       help: '现在最有帮助的事', openOwe: '打开我们的承诺', brief: '交代给 {name}', setRules: '团队规则', openBot: '打开 {name}',
@@ -143,8 +143,8 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
   studio: { unassigned: '未分配', search: '搜索或跳转', chats: '对话', tasks: '任务', teams: '你的团队', seeAll: '全部', quiet: '一切正常', empty: '还没有机器人', open: '打开{name}', add: '添加', addBot: '添加机器人', addDept: '新建部门', bots: { one: '{count} 个机器人', other: '{count} 个机器人' }, working: { one: '{count} 个工作中', other: '{count} 个工作中' }, needs: { one: '{count} 个待你处理', other: '{count} 个待你处理' }, people: '成员' },
   byNeed: { needs: '待你处理', working: '机器人工作中', week: '本周', earlier: '更早' },
   projectChats: { title: '对话', none: '还没有关联的对话。', nothing: '没有可关联的对话。先新建一个对话，再回来关联。', link: '关联对话', pick: '选择对话', unlink: '取消关联 {name}', needs: '待你处理', working: '工作中' },
-  rail: { needsYou: "待你处理", working: "工作中", waiting: "待你处理", sectionSummary: "{working} 个工作中",  today: "今天", floor: "工作台", spaces: "空间", library: "资料库", newTask: "给团队布置任务", more: "更多", agents: "智能体 {online}/{total}", newSection: "新建部门", sectionName: "部门名称，例如 运营", moveTo: "移动到", unsorted: "未分部门", agentSettings: "智能体设置", agentMenu: "{name} 的选项", moreIn: '{group} 中的更多', company: '公司', team: '成员', yourTeam: '你的团队', lead: '负责人', moreWaiting: '今天还有 {count} 个', offline: '离线', needsDot: '{name}，待你处理', playbook: '手册', departments: '部门', deptEmpty: '还没有机器人。', needsYouCount: '{count} 项需要你', toggleDept: '显示或隐藏{name}', dept: { sales: '销售', marketing: '市场', design: '设计', dev: '开发' } },
-  palette: { actions: "操作", newThread: "新建会话", home: "打开主页" },
+  rail: { needsYou: "待你处理", working: "工作中", waiting: "待你处理", sectionSummary: "{working} 个工作中",  today: "今天", floor: "工作台", spaces: "空间", library: "资料库", newTask: "给团队布置任务", more: "更多", agents: "智能体 {online}/{total}", newSection: "新建部门", sectionName: "部门名称，例如 运营", moveTo: "移动到", unsorted: "未分部门", agentSettings: "智能体设置", agentMenu: "{name} 的选项", moreIn: '{group} 中的更多', company: '公司', team: '团队', yourTeam: '你的团队', lead: '负责人', moreWaiting: '今天还有 {count} 个', offline: '离线', needsDot: '{name}，待你处理', playbook: '手册', departments: '部门', deptEmpty: '还没有机器人。', needsYouCount: '{count} 项需要你', toggleDept: '显示或隐藏{name}', dept: { sales: '销售', marketing: '市场', design: '设计', dev: '开发' } },
+  palette: { actions: "操作", newThread: "新建会话", home: "打开今天" },
   bestAvailable: {
     best: "最佳",
     leftFiveHour: "剩余 {percent}%（5 小时）",
@@ -567,4 +567,5 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     hint: "智能体可以在工作区浏览器中打开和操作网页。在智能体的新会话中生效。",
     enable: "允许智能体使用浏览器",
   },
+  work: { title: "工作", tasks: "任务", projects: "项目", promises: "我们的承诺" },
 };

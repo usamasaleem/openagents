@@ -47,7 +47,8 @@ Steps: 1 shared foundation, 2 navigation, 3 Today, 4 Departments, 5 Chats, 6 Wor
 | Step | State |
 |---|---|
 | 1 Shared foundation | Done, uncommitted. Dark only app-wide (phones rendered light before); `muzmesh/theme/app.css` maps shadcn variables to workspace tokens and loads Figtree once; pill buttons; page CTAs secondary so each screen has one white primary; Moonstone hexes replaced by `--ws-*` tokens; theme picker removed from the user menu and ⌘K; unused `bots/ideas-view.tsx` deleted. Checks: tsc clean, affected frontend tests 254/254 with no new failures, 0 low-contrast text and no 390px overflow in the captures |
-| 2 Navigation | Next: ⌘K in studio mode, Option A rail, wording, org-sync safety |
+| 2 Navigation | Done, uncommitted. ⌘K works in studio mode on desktop and phones, and "Brief the team" in it runs the rail's brief flow; rail is Option A (Today, Chats, Work, Departments, Company: Team incl. Manage agents, Playbook; More: Files, Inbox, Business, Dev tools, Browser, Usage); Work = Tasks / Projects / What we owe as header tabs, remembering the last one; phone tabs Today / Chats / Work / Team. Org sync: no save after a failed load, opening the page never saves, an emptying save is refused, several server leads adopt at once (store fix); D6: `PUT /v1/muzmesh/org` refuses machine and agent credentials (403, "Sign in to change the chain of command"). Tests: affected 260 frontend + 8 backend, 0 new failures |
+| 3 Today | Next: "Needs you" with actions |
 
 ## Principles
 

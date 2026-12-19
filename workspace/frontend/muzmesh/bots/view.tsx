@@ -129,7 +129,7 @@ export function DepartmentsView() {
         {tab === 'org' && <>
         <Deciders crew={crew} directory={directory} units={units} />
         <ChainOfCommand units={units} crew={crew} directory={directory} />
-        {sync.error && <p className={s.empty}>{t('bots.mgr.syncError')}</p>}
+        {sync.error && <p className={s.empty}>{t(sync.error === 'load' ? 'bots.mgr.syncLoadError' : sync.error === 'wipe' ? 'bots.mgr.syncWipeBlocked' : sync.error === 'signin' ? 'bots.mgr.syncSignIn' : 'bots.mgr.syncError')}</p>}
 
         <div className={s.seg} role="group" aria-label={t('rail.departments')}>
           <button type="button" aria-pressed={!active} onClick={() => bots.setOpen(null)}>{t('bots.all')}<span className={s.n}>{roster.length}</span></button>

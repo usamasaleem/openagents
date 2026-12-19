@@ -45,7 +45,7 @@ const SETTING_KEYWORDS: Record<string, string[]> = {
  * sidebar nav item (icon, "Search", ⌘K hint), not an input look-alike: it opens
  * the palette rather than taking typing in place. Icon-only on the collapsed
  * rail, where the tooltip carries the label. */
-export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
+export function SearchMenu({ iconOnly = false, trigger = true }: { iconOnly?: boolean; trigger?: boolean } = {}) { // Muzmesh: trigger={false} = palette only (studio rail and phone have their own button)
   const [open, setOpen] = useState(false);
   const { workspace, sessions, files, agents, setCurrentSessionId, setSelectedFileId } = useWorkspace();
   const { openView, setSelectedAgentName, openMobileDetail } = useLayout();
@@ -98,7 +98,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
 
   return (
     <>
-      <SidebarMenuItem data-tour="search">
+      {trigger && <SidebarMenuItem data-tour="search">
         <SidebarMenuButton
           onClick={() => setOpen(true)}
           aria-label={t('search.trigger', { shortcut })}
@@ -113,7 +113,7 @@ export function SearchMenu({ iconOnly = false }: { iconOnly?: boolean } = {}) {
             </>
           )}
         </SidebarMenuButton>
-      </SidebarMenuItem>
+      </SidebarMenuItem>}
 
       <CommandDialog
         open={open}

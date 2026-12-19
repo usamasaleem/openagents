@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import {
-  BookOpen, ChevronRight, CircleDot, Ellipsis, MessageSquare, MoreHorizontal, Plus, Search, SquarePen, Sun, Users,
+  Bot, BookOpen, ChevronRight, Ellipsis, ListChecks, MoreHorizontal, Plus, Search, SquarePen, Sun, Users,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
@@ -17,6 +17,7 @@ import { JOB_ICONS, sortBots, type JobIcon } from '../bots/jobs';
 import { useDirectory } from '../bots/directory';
 import { companyGroups, moreItems, type CompanyId } from './groups';
 import { useNeedsYouCount } from './needs-you';
+import { isWorkMode, lastWorkMode, WORK_MODES } from './work';
 import { addSection, moveAgent, toggleSection, UNSORTED } from './sections';
 import s from './studio-rail.module.css';
 
@@ -73,16 +74,18 @@ export function StudioRail<T extends Item>({ items, activeMode, onOpen, compact 
   const openDept = (id: string | null) => { bots.setOpen(id); openView('ext:departments'); };
   const search = () => { onNavigate?.(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true, bubbles: true })); };
   const byMode = (mode: string) => items.find((i) => i.mode === mode);
+  const chats = byMode('threads');
 
+  // Option A (alignment D1): Today, Chats, Work. Work opens the last of its tabs used.
   const work = [
-    { key: 'today', mode: 'ext:home', label: t('rail.today'), icon: <Sun />, count: needsYou, run: () => openView('ext:home') },
-    ...(['threads', 'issues', 'ext:projects', 'ext:promises'] as const).map((mode) => {
-      const i = byMode(mode);
-      return i && { key: mode, mode, label: mode === 'threads' ? t('studio.chats') : mode === 'issues' ? t('studio.tasks') : i.label,
-        icon: i.icon, count: mode === 'threads' ? i.count : undefined, run: () => open(i) };
-    }),
-  ].filter(Boolean) as { key: string; mode: string; label: string; icon: React.ReactNode; count?: number; run: () => void }[];
-  const workModes = new Set(work.map((w) => w.mode));
+    { key: 'today', label: t('rail.today'), icon: <Sun />, count: needsYou, active: activeMode === 'ext:home', run: () => openView('ext:home') },
+    chats && { key: 'threads', label: t('studio.chats'), icon: chats.icon, count: chats.count, active: activeMode === 'threads', run: () => open(chats) },
+    { key: 'work', label: t('work.title'), icon: <ListChecks />, active: isWorkMode(activeMode),
+      run: () => { const i = byMode(lastWorkMode()) ?? byMode('issues'); if (i) open(i); } },
+  ].filter(Boolean) as { key: string; label: string; icon: React.ReactNode; count?: number; active: boolean; run: () => void }[];
+  const workModes = new Set<string>(['ext:home', 'threads', ...WORK_MODES]);
+  // Manage agents sits under Team; the studio rail has no other way in (the upstream rail's button is hidden).
+  const withConnect = [...items, { mode: 'connect', label: t('nav.manageAgents'), icon: <Bot /> } as T];
 
   const waiting = sortBots(roster.filter((a) => stateOf(a) === 'needs-yes'), stateOf);
   const managerOf = (id: string) => bots.leads[id]?.manager;
@@ -181,7 +184,7 @@ export function StudioRail<T extends Item>({ items, activeMode, onOpen, compact 
   };
 
   const groups = [
-    ...companyGroups(items).map((g) => ({ id: g.id as CompanyId | 'more', label: t(`rail.${g.id}`), items: g.items })),
+    ...companyGroups(withConnect).map((g) => ({ id: g.id as CompanyId | 'more', label: t(`rail.${g.id}`), items: g.items })),
     { id: 'more' as const, label: t('rail.more'), items: moreItems(items).filter((i) => !workModes.has(i.mode) && i.mode !== 'ext:project-demo') },
   ].filter((g) => g.items.length > 0);
   const activeGroup = groups.find((g) => g.items.some((i) => i.mode === activeMode))?.id;
@@ -211,7 +214,7 @@ export function StudioRail<T extends Item>({ items, activeMode, onOpen, compact 
         <ul className={s.nav}>
           {work.map((w) => (
             <li key={w.key}>
-              <button type="button" onClick={w.run} data-active={activeMode === w.mode} aria-current={activeMode === w.mode ? 'page' : undefined}
+              <button type="button" onClick={w.run} data-active={w.active} aria-current={w.active ? 'page' : undefined}
                 aria-label={w.count ? (w.key === 'today' ? `${w.label}, ${t('studio.needs', { count: w.count })}` : t('nav.unreadCount', { count: w.count }).replace(/^/, `${w.label}, `)) : w.label} title={w.label}>
                 {w.icon}{!!w.count && <span className={s.dot} data-quiet={w.key !== 'today'} aria-hidden />}
               </button>
@@ -219,7 +222,7 @@ export function StudioRail<T extends Item>({ items, activeMode, onOpen, compact 
           ))}
         </ul>
         <hr className={s.rule} />
-        <ul className={s.nav} aria-label={t('rail.yourTeam')}>
+        <ul className={s.nav} aria-label={t('rail.departments')}>
           {teams.map(({ id, label, list }) => {
             const face = list.find((a) => a.agentName === managerOf(id)) ?? sortBots(list, stateOf)[0];
             const needs = list.some((a) => stateOf(a) === 'needs-yes');
@@ -286,7 +289,7 @@ export function StudioRail<T extends Item>({ items, activeMode, onOpen, compact 
       <ul className={s.nav}>
         {work.map((w) => (
           <li key={w.key}>
-            <button type="button" className={s.navItem} onClick={w.run} data-active={activeMode === w.mode} aria-current={activeMode === w.mode ? 'page' : undefined}>
+            <button type="button" className={s.navItem} onClick={w.run} data-active={w.active} aria-current={w.active ? 'page' : undefined}>
               {w.icon}<span className={s.navLabel}>{w.label}</span>
               {!!w.count && <span className={s.num} data-hot={w.key === 'today'}>{n(w.count)}</span>}
             </button>
@@ -295,7 +298,7 @@ export function StudioRail<T extends Item>({ items, activeMode, onOpen, compact 
       </ul>
 
       <div className={s.caption}>
-        <button type="button" className={s.captionLink} onClick={() => openDept(null)} data-active={activeMode === 'ext:departments' && !bots.open}>{t('rail.yourTeam')}</button>
+        <button type="button" className={s.captionLink} onClick={() => openDept(null)} data-active={activeMode === 'ext:departments' && !bots.open}>{t('rail.departments')}</button>
         {addMenu}
       </div>
       {adding && (

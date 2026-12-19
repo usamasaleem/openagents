@@ -287,7 +287,7 @@ export function NavRail() {
             account menu. Collapsed, all shrink to their icons. */}
         <SidebarMenu>
           <DesktopAppOffer iconOnly={!showLabels} />
-          {!studio && <SearchMenu iconOnly={!showLabels} />}
+          <SearchMenu iconOnly={!showLabels} trigger={!studio} />{/* Muzmesh: studio keeps the palette; its rail has the button */}
         </SidebarMenu>
         <UserMenu variant={showLabels ? 'row' : 'icon'} side="right" align="end" />
 

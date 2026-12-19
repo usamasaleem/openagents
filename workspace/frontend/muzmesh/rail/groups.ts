@@ -1,15 +1,15 @@
 /**
  * The sidebar's map of views (STUDIO-FLOOR-PLAN.md, "Direction update
- * 2026-12-18"). On the surface: Brief the team, Today, Departments and
- * Company (Team, Playbook). Every other view sits one level down, in a
+ * 2026-12-18", updated by alignment D1 Option A 2026-12-19). On the surface: Brief the team,
+ * Today, Chats, Work, Departments and Company (Team, Playbook). Every other view sits one level down, in a
  * Company row's menu or in More, and stays in the ⌘K palette.
  */
 export type CompanyId = 'team' | 'playbook';
 
 export const COMPANY: { id: CompanyId; modes: string[] }[] = [
   // The live agent wall (Floor) and the agents directory live under Team.
-  { id: 'team', modes: ['ext:team', 'agents', 'ext:floor'] },
-  { id: 'playbook', modes: ['knowledge', 'skills', 'workflows', 'routines', 'files'] },
+  { id: 'team', modes: ['ext:team', 'agents', 'ext:floor', 'connect'] },
+  { id: 'playbook', modes: ['workflows', 'skills', 'knowledge', 'routines'] },
 ];
 
 /** Opened by the Today row. */
@@ -19,7 +19,7 @@ export const TODAY_MODE = 'ext:home';
 const IN_SIDEBAR = new Set(['ext:departments']);
 
 /** Order of the More menu; views not listed follow in their rail order. */
-const MORE_ORDER = ['inbox', 'threads', 'issues', 'ext:home', 'ext:business', 'ext:development', 'browser', 'ext:usage'];
+const MORE_ORDER = ['files', 'inbox', 'ext:business', 'ext:development', 'browser', 'ext:usage'];
 
 export interface Grouped<T> { id: CompanyId; items: T[] }
 

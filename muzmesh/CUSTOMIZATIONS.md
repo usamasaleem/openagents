@@ -86,6 +86,10 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/chat/chat-view-empty.tsx` | when the user can start a thread, `<TeamStarter>` (`muzmesh/bots/team-starter`) replaces the empty state |
 | `frontend/components/chat/human-message-row.tsx` | `data-own-message` on the user's own messages (styled by `studio-chat.module.css`) |
 | `frontend/components/threads/thread-list.tsx` | the plain "all" list groups chats by need (`muzmesh/chats/by-need.ts`, `use-need.ts`); number shortcuts are off in that view |
+| `frontend/components/layout/search-menu.tsx` (2nd hook, 2026-12-19) | `trigger` prop (default true); `trigger={false}` mounts the ⌘K palette without its sidebar button |
+| `frontend/components/layout/nav-rail.tsx` (2026-12-19, step 2) | `<SearchMenu trigger={!studio} />`: the palette stays mounted in studio mode (⌘K was dead there); the studio rail has its own search button |
+| `frontend/components/layout/app-header.tsx` (2nd hook) | `useWorkTabs(viewMode)` (`muzmesh/rail/work.tsx`): on Tasks, Projects and What we owe the Work tabs replace the title, and the title slot is hidden so a view's portalled title can't cover them |
+| `frontend/components/layout/mobile-header.tsx` (step 2) | `<SearchMenu trigger={false} />` (⌘K on phones, opened by the drawer's search button); `useStudioTabs()` replaces the bottom tabs with Today, Chats, Work, Team once the team has bots; `useWorkTabs(viewMode, true)` takes the logo and name's place on Work views |
 | `frontend/components/chat/studio-chat.tsx`, `studio-chat.module.css` | Muzmesh files that sit in an upstream folder (chat stone, bot welcome, studio thread styles). Move to `muzmesh/chats/` when touched |
 
 ## Work in progress, preserved but not merged

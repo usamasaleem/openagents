@@ -11,14 +11,14 @@ export type MessageOverrides = DeepPartial<Messages>;
 
 export const muzmeshOverridesEnUS: MessageOverrides = {
   views: {
-    threads: 'Conversations',
+    threads: 'Chats', // one word with the rail and thread list (alignment step 2)
     issues: 'Tasks',
     workflows: 'Playbooks',
     routines: 'Schedules',
     knowledge: 'Knowledge',
     skills: 'Skills',
   },
-  search: { groupThreads: 'Conversations' },
+  search: { groupThreads: 'Chats' },
   palette: { newThread: 'Brief the team' },
   // Chat groups are personal folders; "Projects" means the shared launch work.
   threads: { title: 'Chats', newThread: 'New chat', sort: 'Sort chats' },

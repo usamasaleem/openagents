@@ -93,7 +93,7 @@ export const muzmeshMessagesEnUS = {
       pickTitle: 'No manager bot yet', pickSub: 'Pick one bot to run this team and report to one of you.',
       quiet: 'All quiet', allOffline: 'All offline',
       make: 'Make manager of {name}', unmake: 'Stop being manager',
-      runsVia: '{name} via {bot}', runsDirect: '{name}, no manager yet', syncError: 'Could not save the chain of command, so bots do not know their roles yet. It will retry on the next change.',
+      runsVia: '{name} via {bot}', runsDirect: '{name}, no manager yet', syncError: 'Could not save the chain of command, so bots do not know their roles yet. It will retry on the next change.', syncLoadError: 'Could not load the saved chain of command, so changes here are not saved. Reload to try again.', syncWipeBlocked: 'Not saved: this would take every bot out of its department. Reload to see the saved chain of command.', syncSignIn: 'Sign in to change the chain of command. Until then, changes stay in this browser.',
     },
     desk: {
       help: 'What would help right now', openOwe: 'Open What we owe', brief: 'Brief {name}', setRules: 'House rules', openBot: 'Open {name}',
@@ -145,8 +145,8 @@ export const muzmeshMessagesEnUS = {
   studio: { unassigned: 'Unassigned', search: 'Search or jump to', chats: 'Chats', tasks: 'Tasks', teams: 'Your teams', seeAll: 'See all', quiet: 'All quiet', empty: 'No bots yet', open: 'Open {name}', add: 'Add', addBot: 'Add a bot', addDept: 'New department', bots: { one: '{count} bot', other: '{count} bots' }, working: { one: '{count} working', other: '{count} working' }, needs: { one: '{count} needs you', other: '{count} need you' }, people: 'People' },
   byNeed: { needs: 'Needs you', working: 'Bots working', week: 'This week', earlier: 'Earlier' },
   projectChats: { title: 'Chats', none: 'No chats linked yet.', nothing: 'No other chats to link. Start one with New chat, then link it here.', link: 'Link a chat', pick: 'Pick a chat', unlink: 'Unlink {name}', needs: 'Needs you', working: 'Working' },
-  rail: { needsYou: 'Needs you', working: 'Working', waiting: 'Needs you', sectionSummary: '{working} working',  today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'Brief the team', more: 'More', agents: 'Agents {online}/{total}', newSection: 'New department', sectionName: 'Department name, e.g. Operations', moveTo: 'Move to', unsorted: 'Not in a department', agentSettings: 'Agent settings', agentMenu: 'Options for {name}', moreIn: 'More in {group}', company: 'Company', team: 'People', yourTeam: 'Your team', lead: 'lead', moreWaiting: '+{count} more on Today', offline: 'Offline', needsDot: '{name}, needs you', playbook: 'Playbook', departments: 'Departments', deptEmpty: 'No bots yet.', needsYouCount: '{count} need you', toggleDept: 'Show or hide {name}', dept: { sales: 'Sales', marketing: 'Marketing', design: 'Design', dev: 'Development' } },
-  palette: { actions: "Actions", newThread: "New thread", home: "Open Home" },
+  rail: { needsYou: 'Needs you', working: 'Working', waiting: 'Needs you', sectionSummary: '{working} working',  today: 'Today', floor: 'Floor', spaces: 'Spaces', library: 'Library', newTask: 'Brief the team', more: 'More', agents: 'Agents {online}/{total}', newSection: 'New department', sectionName: 'Department name, e.g. Operations', moveTo: 'Move to', unsorted: 'Not in a department', agentSettings: 'Agent settings', agentMenu: 'Options for {name}', moreIn: 'More in {group}', company: 'Company', team: 'Team', yourTeam: 'Your team', lead: 'lead', moreWaiting: '+{count} more on Today', offline: 'Offline', needsDot: '{name}, needs you', playbook: 'Playbook', departments: 'Departments', deptEmpty: 'No bots yet.', needsYouCount: '{count} need you', toggleDept: 'Show or hide {name}', dept: { sales: 'Sales', marketing: 'Marketing', design: 'Design', dev: 'Development' } },
+  palette: { actions: "Actions", newThread: "New thread", home: "Open Today" },
   bestAvailable: {
     best: "Best",
     leftFiveHour: "{percent}% left (5h)",
@@ -569,4 +569,5 @@ export const muzmeshMessagesEnUS = {
     hint: "Agents can open and use web pages in the workspace browser. Takes effect in new agent sessions.",
     enable: "Let agents use the browser",
   },
+  work: { title: "Work", tasks: "Tasks", projects: "Projects", promises: "What we owe" },
 };
