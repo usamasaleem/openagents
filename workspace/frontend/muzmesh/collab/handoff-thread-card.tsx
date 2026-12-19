@@ -31,7 +31,7 @@ export function HandoffThreadCard({ handoff, agents }: { handoff: HandoffThreadR
   const working = activeSessionIds.has(handoff.channel);
   const replied = !working && !!last?.isAgent && last.senderName === handoff.to && !last.isStatus;
   const status = working ? t('teamwork.handoffThread.working', { name }) : replied ? t('teamwork.handoffThread.answered', { name }) : t('teamwork.handoffThread.waiting', { name });
-  const preview = replied ? last?.content.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+  const preview = replied ? last?.content.replace(/\s+/g, ' ').trim().slice(0, 360) : '';
   return (
     <div className="flex max-w-xl flex-col gap-1.5 rounded-xl border bg-card/60 px-3 py-2.5 text-sm" data-handoff-thread={handoff.channel}>
       <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export function HandoffThreadCard({ handoff, agents }: { handoff: HandoffThreadR
         {working && <span className="size-2 shrink-0 animate-pulse rounded-full bg-success" aria-hidden="true" />}
       </div>
       <p className="text-xs text-muted-foreground">{status}</p>
-      {preview && <p className="line-clamp-2 text-xs text-foreground/80">{preview}</p>}
+      {preview && <p className="line-clamp-4 text-xs text-foreground/80">{preview}</p>}
       <Link href={`/${workspace?.workspaceId}/threads/${handoff.channel}`} className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline">
         {t('teamwork.handoffThread.open')}<ArrowUpRight className="size-3" aria-hidden="true" />
       </Link>

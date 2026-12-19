@@ -1,5 +1,8 @@
 'use strict';
 const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 /**
  * Roadmap v1.1 M3/M6 — presence detail + structured agent-to-agent hand-off.
  *
@@ -54,6 +57,25 @@ const defs = [
         deadline_minutes: { type: 'integer', description: 'Show the task as overdue after this many minutes (default 60)' },
       },
       required: ['to_agent', 'request'],
+    },
+  },
+  {
+    name: 'workspace_ask',
+    description:
+      'Ask another agent a short question and wait for the answer in this same call (up to a few minutes), ' +
+      'instead of opening a visible hand-off. Use it for quick lookups that belong to a teammate: "when was the ' +
+      'site last deployed", "which stack is it built on". The teammate works in a hidden side thread; the person ' +
+      'sees a small status card in this chat. You get the answer back and reply to the person yourself. For real ' +
+      'tasks (build, design, multi-step work) use workspace_handoff instead.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        to_agent: { type: 'string', description: 'Agent that owns the topic (name only)' },
+        question: { type: 'string', description: 'The question, self-contained, starting with the question itself' },
+        context: { type: 'string', description: 'Anything the agent needs to answer (links, names, constraints)' },
+        wait_seconds: { type: 'integer', description: 'How long to wait for the answer (default 150, max 280)' },
+      },
+      required: ['to_agent', 'question'],
     },
   },
   {
@@ -163,7 +185,7 @@ function handoffTitle(handoff) {
  * Create a private thread owned by the person from the direct chat, with this
  * agent leading and the teammate invited. Returns the new thread name.
  */
-async function openHandoffThread(server, email, handoff) {
+async function openHandoffThread(server, email, handoff, { participants, master } = {}) {
   const result = await server.ws.sendEvent(server.workspaceId, {
     type: 'network.channel.create',
     source: `openagents:${server.agentName}`,
@@ -174,8 +196,8 @@ async function openHandoffThread(server, email, handoff) {
       name: `handoff-${crypto.randomBytes(5).toString('hex')}`,
       title: handoffTitle(handoff),
       title_manually_set: true,
-      master: server.agentName,
-      participants: [server.agentName, handoff.to],
+      master: master || server.agentName,
+      participants: participants || [server.agentName, handoff.to],
       human_participants: [email],
       visibility: 'private',
       owner_email: email,
@@ -186,6 +208,52 @@ async function openHandoffThread(server, email, handoff) {
   const name = result && result.metadata && result.metadata.channel_name;
   if (!name) throw new Error('Could not open a thread for the hand-off');
   return name;
+}
+
+// A person who sends a second request to the same teammate shortly after the
+// first should land in the same side thread, not get another one.
+const REUSE_WINDOW_MS = 3 * 60 * 60 * 1000;
+function reuseFile() { return path.join(process.env.OPENAGENTS_HOME || path.join(os.homedir(), '.openagents'), 'handoff-threads.json'); }
+function readReuse() { try { return JSON.parse(fs.readFileSync(reuseFile(), 'utf8')); } catch { return {}; } }
+function writeReuse(map) {
+  const now = Date.now();
+  for (const k of Object.keys(map)) if (now - map[k].at > REUSE_WINDOW_MS) delete map[k];
+  try { fs.writeFileSync(reuseFile(), JSON.stringify(map), { mode: 0o600 }); } catch { /* best effort */ }
+}
+const reuseKey = (server, email, to) => `${server.workspaceId}|${server.agentName}|${email}|${to}`;
+
+/** The open side thread for this person, this agent and that teammate, if recent and still there. */
+async function findReusableThread(server, email, to) {
+  const hit = readReuse()[reuseKey(server, email, to)];
+  if (!hit || Date.now() - hit.at > REUSE_WINDOW_MS) return null;
+  try {
+    await server.ws.getRecentMessages(server.workspaceId, hit.channel, server.token, 1, { throwOnError: true });
+    return hit.channel;
+  } catch { return null; }
+}
+function rememberThread(server, email, to, channel) {
+  const map = readReuse();
+  map[reuseKey(server, email, to)] = { channel, at: Date.now() };
+  writeReuse(map);
+}
+
+/**
+ * Wait for the asked agent's reply in the side thread. A first chat message
+ * can be a progress line, so once something arrives keep waiting until the
+ * agent has been quiet for a few seconds, then return everything it said.
+ */
+async function waitForAnswer(server, channel, to, requestEvent, waitMs, { pollMs = 3000, settleMs = 9000 } = {}) {
+  const deadline = Date.now() + waitMs;
+  let lastCount = 0; let lastChange = 0;
+  let replies = [];
+  while (Date.now() < deadline) {
+    const msgs = await server.ws.getRecentMessages(server.workspaceId, channel, server.token, 30);
+    replies = msgs.filter((m) => m.senderType === 'agent' && m.senderName === to && m.messageType === 'chat' && !m.handoff && String(m.content || '').trim());
+    if (replies.length !== lastCount) { lastCount = replies.length; lastChange = Date.now(); }
+    if (replies.length && Date.now() - lastChange >= settleMs) break;
+    await new Promise((r) => setTimeout(r, pollMs));
+  }
+  return replies.map((m) => String(m.content).trim()).join('\n\n');
 }
 
 function describeAvailability(agent, a) {
@@ -223,7 +291,13 @@ async function handle(server, name, args, helpers) {
       // person to it from the direct chat.
       const dm = directChatPerson(server.channelName);
       let channel = server.channelName;
-      if (dm) channel = await openHandoffThread(server, dm, handoff);
+      let reused = false;
+      if (dm) {
+        const existing = await findReusableThread(server, dm, handoff.to);
+        reused = !!existing;
+        channel = existing || await openHandoffThread(server, dm, handoff);
+        rememberThread(server, dm, handoff.to, channel);
+      }
       const event = {
         type: 'workspace.message.posted',
         source: `openagents:${server.agentName}`,
@@ -245,7 +319,7 @@ async function handle(server, name, args, helpers) {
             metadata: { handoff_thread: { channel, to: handoff.to, title: handoffTitle(handoff) } },
           });
         return text(
-          `Opened thread ${channel} with the person and @${handoff.to}, and posted the hand-off there` +
+          `${reused ? 'Continued the open thread' : 'Opened thread'} ${channel} with the person and @${handoff.to}, and posted the hand-off there` +
           `${delivered ? '' : ' (warning: the workspace did not route it — is that agent in this workspace?)'}. ` +
           `The direct chat now links to it. End your turn now: @${handoff.to} replies in ${channel}, ` +
           'and you continue there when its work comes back.',
@@ -255,6 +329,44 @@ async function handle(server, name, args, helpers) {
         `Handed off to @${handoff.to}${delivered ? '' : ' (warning: the workspace did not route it — is that agent in this workspace?)'}. ` +
         `Next owner: ${handoff.next_owner}. End your turn now unless you have other work; ` +
         `@${handoff.to} will reply in this thread.`,
+      );
+    }
+
+    case 'workspace_ask': {
+      const to = cleanName(args.to_agent);
+      const question = String(args.question || '').trim();
+      if (!to || !question) throw new Error('to_agent and question are required');
+      if (to === server.agentName) throw new Error('You cannot ask yourself');
+      const person = directChatPerson(server.channelName) || (server.requesterEmail ? String(server.requesterEmail).trim().toLowerCase() : null);
+      if (!person) throw new Error('workspace_ask needs a person to attach the question to; use workspace_handoff in this thread instead');
+      const { handoff, content } = buildHandoff(server.agentName, {
+        to_agent: to, request: question, context: args.context, expected_output: 'A short, direct answer to the question',
+      });
+      // The teammate leads this thread alone: this agent waits here for the
+      // answer instead of being woken by it.
+      const channel = await openHandoffThread(server, person, handoff, { participants: [to], master: to });
+      const event = {
+        type: 'workspace.message.posted',
+        source: `openagents:${server.agentName}`,
+        target: `channel/${channel}`,
+        payload: { content, message_type: 'chat', handoff },
+        metadata: { handoff, explicit_targets: [to], quick_ask: true, requester_email: person },
+      };
+      const posted = await server.ws.sendEvent(server.workspaceId, event, server.token);
+      const targets = (posted && posted.metadata && posted.metadata.target_agents) || [];
+      if (!targets.includes(to)) return text(`@${to} could not be reached in this workspace. Answer without them or tell the person.`);
+      await server.ws.sendMessage(server.workspaceId, server.channelName, server.token,
+        `Asking @${to}: ${handoffTitle(handoff)}`,
+        { senderType: 'agent', senderName: server.agentName, metadata: { handoff_thread: { channel, to, title: handoffTitle(handoff) } } });
+      const waitMs = Math.min(Math.max(10, parseInt(args.wait_seconds, 10) || 150), 280) * 1000;
+      const answer = await waitForAnswer(server, channel, to, event, waitMs, {
+        pollMs: Number(process.env.OPENAGENTS_ASK_POLL_MS) || 3000,
+        settleMs: Number(process.env.OPENAGENTS_ASK_SETTLE_MS) || 9000,
+      });
+      if (answer) return text(`@${to} answered:\n\n${answer}\n\nReply to the person now, in your own words, with this answer. Do not mention the side thread.`);
+      return text(
+        `@${to} has not answered yet after ${Math.round(waitMs / 1000)}s. They are still working in the side thread ${channel}, ` +
+        'which the person can see as a card in this chat. Tell the person it is in progress and end your turn; do not guess the answer.',
       );
     }
 
@@ -280,4 +392,4 @@ async function handle(server, name, args, helpers) {
   }
 }
 
-module.exports = { defs, handle, buildHandoff, extractHandoffs, directChatPerson, handoffTitle };
+module.exports = { defs, handle, buildHandoff, extractHandoffs, directChatPerson, handoffTitle, waitForAnswer };

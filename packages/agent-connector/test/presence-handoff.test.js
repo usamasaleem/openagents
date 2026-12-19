@@ -371,3 +371,58 @@ describe('WorkspaceClient.getAgents', () => {
     assert.equal(a.description, 'Makes images');
   });
 });
+
+
+describe('quick asks and thread reuse', () => {
+  const text = (t) => ({ content: [{ type: 'text', text: t }] });
+  const os = require('os'); const fs = require('fs'); const path = require('path');
+  const makeServer = (reply) => {
+    const sent = []; const dms = [];
+    return { sent, dms, server: {
+      ws: {
+        sendEvent: async (ws, event) => {
+          sent.push(event);
+          return event.type === 'network.channel.create' ? { metadata: { channel_name: `handoff-${sent.length}` } } : { metadata: { target_agents: ['codex-2'] } };
+        },
+        sendMessage: async (ws, channel, token, content, opts) => { dms.push({ channel, content, opts }); },
+        getRecentMessages: async () => reply ? [{ senderType: 'agent', senderName: 'codex-2', messageType: 'chat', content: reply }] : [],
+      },
+      workspaceId: 'w1', channelName: 'dm:human:ann@acme.test', agentName: 'claude-5', token: 't',
+    } };
+  };
+  const withHome = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'oa-')); process.env.OPENAGENTS_HOME = d; return d; };
+
+  it('asks a teammate in a side thread only the teammate leads, and returns the answer', async () => {
+    withHome(); process.env.OPENAGENTS_ASK_POLL_MS = '5'; process.env.OPENAGENTS_ASK_SETTLE_MS = '10';
+    const { sent, dms, server } = makeServer('Built on Next.js 16, hosted on Vercel.');
+    const res = await handoffTools.handle(server, 'workspace_ask', { to_agent: 'codex-2', question: 'Which stack is the site built on?', wait_seconds: 10 }, { text });
+    const create = sent[0];
+    assert.deepEqual(create.payload.participants, ['codex-2']);
+    assert.equal(create.payload.master, 'codex-2');
+    assert.match(create.payload.name, /^handoff-/);
+    assert.equal(sent[1].metadata.quick_ask, true);
+    assert.equal(dms[0].channel, 'dm:human:ann@acme.test');
+    assert.equal(dms[0].opts.metadata.handoff_thread.to, 'codex-2');
+    assert.match(res.content[0].text, /Next\.js 16/);
+  });
+
+  it('gives up quietly when the teammate says nothing in time', async () => {
+    const { server } = makeServer(null);
+    assert.equal(await handoffTools.waitForAnswer(server, 'handoff-1', 'codex-2', {}, 30, { pollMs: 5, settleMs: 5 }), '');
+  });
+
+  it('needs a person to attach the question to', async () => {
+    withHome();
+    const { server } = makeServer('x'); server.channelName = 'channel-1';
+    await assert.rejects(handoffTools.handle(server, 'workspace_ask', { to_agent: 'codex-2', question: 'q' }, { text }), /needs a person/);
+  });
+
+  it('continues the same side thread for a second request to the same teammate', async () => {
+    withHome();
+    const a = makeServer('x');
+    await handoffTools.handle(a.server, 'workspace_handoff', { to_agent: 'codex-2', request: 'Check the stack' }, { text });
+    await handoffTools.handle(a.server, 'workspace_handoff', { to_agent: 'codex-2', request: 'And the hosting' }, { text });
+    assert.equal(a.sent.filter((e) => e.type === 'network.channel.create').length, 1);
+    assert.equal(a.sent.filter((e) => e.type === 'workspace.message.posted').length, 2);
+  });
+});
