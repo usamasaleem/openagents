@@ -2583,6 +2583,16 @@ async def _handle_message_posted(event: Event, ctx: PipelineContext) -> Optional
             event, channel, db, workspace, [n for n in known_agents if n not in protected]
         )
         if not director_targets:
+            # Muzmesh: with a single agent in the thread there is nobody else
+            # a plain message could be for, so it goes to that agent (flagged
+            # as from a non-director) and no @mention is needed.
+            _only = [
+                p.agent_name for p in (channel.participants or [])
+                if p.agent_name != "__no_response__" and p.agent_name not in protected
+            ]
+            if len(_only) == 1 and getattr(channel, "response_mode", None) != "passive":
+                director_targets = _only
+        if not director_targets:
             for key in ("routing_choice", "routing_decision", "router_unavailable"):
                 event.metadata.pop(key, None)
             event.metadata["informational"] = True

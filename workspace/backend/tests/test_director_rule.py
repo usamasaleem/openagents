@@ -99,7 +99,7 @@ def _messages(client, ws, channel):
 
 class TestDirectorRule:
     def test_non_director_without_mention_is_information(self, client, workspace, people):
-        ch = _create_thread(client, workspace, name="launch", by="mia")
+        ch = _create_thread(client, workspace, name="launch", by="mia", participants=("agent-alpha", "agent-beta"))
         meta = _post(client, workspace, channel=ch, by="ned", content="FYI the staging DB was rotated")
         assert meta.get("informational") is True
         assert meta.get("director_email") == "mia@acme.test"
@@ -153,17 +153,26 @@ class TestDirectorRule:
         assert not meta.get("informational") and not meta.get("from_non_director")
 
     def test_explicit_director_field_wins_over_creator(self, client, workspace, people):
-        ch = _create_thread(client, workspace, name="handed", by="ned", director="mia@acme.test")
+        ch = _create_thread(client, workspace, name="handed", by="ned", director="mia@acme.test", participants=("agent-alpha", "agent-beta"))
         meta = _post(client, workspace, channel=ch, by="ned", content="notes from the call")
         assert meta.get("informational") is True
         meta = _post(client, workspace, channel=ch, by="mia", content="kick it off")
-        assert meta.get("target_agents") == ["agent-alpha"]
+        assert not meta.get("informational") and not meta.get("from_non_director")
 
     def test_agent_messages_are_not_affected(self, client, workspace, people):
         ch = _create_thread(client, workspace, name="launch", by="mia")
         meta = _post(client, workspace, channel=ch, by="x", content="Done — results attached.",
                      source="openagents:agent-alpha", email=False)
         assert not meta.get("informational") and not meta.get("from_non_director")
+
+
+class TestSingleAgentThread:
+    def test_plain_message_from_a_teammate_reaches_the_only_agent(self, client, workspace, people):
+        ch = _create_thread(client, workspace, name="solo", by="mia")
+        meta = _post(client, workspace, channel=ch, by="ned", content="hello")
+        assert meta.get("target_agents") == ["agent-alpha"]
+        assert meta.get("from_non_director") is True
+        assert not meta.get("informational")
 
 
 class TestNonDirectorRouting:
@@ -226,7 +235,7 @@ class TestNonDirectorRouting:
 
     def test_message_to_a_person_is_not_routed(self, client, workspace, people, router):
         calls = router(["agent-alpha"], decision="assign")
-        ch = _create_thread(client, workspace, name="launch", by="mia")
+        ch = _create_thread(client, workspace, name="launch", by="mia", participants=("agent-alpha", "agent-beta"))
         meta = _post(client, workspace, channel=ch, by="ned", content="@mia@acme.test can you fix the ripple issue?")
         assert meta.get("informational") is True
         assert calls == []
@@ -234,7 +243,7 @@ class TestNonDirectorRouting:
     @pytest.mark.parametrize("decision", ["stop", "ask"])
     def test_router_without_recipient_keeps_information(self, client, workspace, people, router, decision):
         router([], decision=decision)
-        ch = _create_thread(client, workspace, name="launch", by="mia")
+        ch = _create_thread(client, workspace, name="launch", by="mia", participants=("agent-alpha", "agent-beta"))
         meta = _post(client, workspace, channel=ch, by="ned", content="FYI the staging DB was rotated")
         assert meta.get("informational") is True
         assert meta.get("target_agents") == ["__no_response__"]
@@ -242,8 +251,8 @@ class TestNonDirectorRouting:
         assert "routing_choice" not in meta and "routing_decision" not in meta
 
     def test_router_cannot_wake_a_non_participant(self, client, workspace, people, router):
-        router(["agent-beta"], decision="assign")
-        ch = _create_thread(client, workspace, name="launch", by="mia")
+        router(["agent-gamma"], decision="assign")
+        ch = _create_thread(client, workspace, name="launch", by="mia", participants=("agent-alpha", "agent-beta"))
         meta = _post(client, workspace, channel=ch, by="ned", content="can someone check this?")
         assert meta.get("informational") is True
         assert meta.get("target_agents") == ["__no_response__"]
