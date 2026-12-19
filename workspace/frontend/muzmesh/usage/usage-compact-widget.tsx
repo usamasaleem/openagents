@@ -39,11 +39,11 @@ function limitWindows(account: UsageCompactAccount) {
 
 /** Bar colour by how much is used, so it reads the same whether the bar shows used or left. */
 function quotaFill(used: number) {
-  return used >= 90 ? 'bg-destructive' : used >= 75 ? 'bg-warning' : 'bg-emerald-500';
+  return used >= 75 ? 'bg-[var(--ws-hot)]' : 'bg-[var(--ws-text)]';
 }
 
 function tone(percent: number) {
-  return percent >= 90 ? 'text-destructive' : percent >= 75 ? 'text-warning' : '';
+  return percent >= 75 ? 'text-[var(--ws-hot)]' : '';
 }
 
 function activityLine(widget: UsageWidget, t: ReturnType<typeof useT>): string | null {
@@ -157,54 +157,55 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
     const collapsed = card === 'collapsed';
     return (
       <div className={className}>
-        <div className="rounded-lg border bg-card p-2">
+        <div className="rounded-[24px] border border-[var(--ws-line)] bg-[var(--ws-panel)] p-3">
           <div className="flex items-center justify-between gap-1">
-            <button type="button" onClick={goDashboard} className="flex min-w-0 items-center gap-1 text-[11px] font-medium hover:underline">
-              <Gauge className="size-3.5 shrink-0" /><span className="truncate">{t('usage.title')}</span>
+            <button type="button" onClick={goDashboard} className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[var(--ws-text)] hover:text-white">
+              <Gauge className="size-3.5 shrink-0 text-[var(--ws-muted)]" /><span className="truncate">{t('usage.title')}</span>
             </button>
             <div className="flex items-center gap-1">
-              {!collapsed && <button type="button" onClick={toggleMode} className="inline-flex items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground" title={t('usage.toggleMode')}>
+              {!collapsed && <button type="button" onClick={toggleMode} className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] text-[var(--ws-muted)] hover:bg-[var(--ws-hover)] hover:text-[var(--ws-text)]" title={t('usage.toggleMode')}>
                 {mode === 'left' ? t('usage.modeLeft') : t('usage.modeUsed')}<ArrowUpDown className="size-2.5" />
               </button>}
-              <button type="button" onClick={() => setCard(collapsed ? 'open' : 'collapsed')} className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-expanded={!collapsed} aria-label={collapsed ? t('usage.expandCard') : t('usage.collapseCard')} title={collapsed ? t('usage.expandCard') : t('usage.collapseCard')}>
+              <button type="button" onClick={() => setCard(collapsed ? 'open' : 'collapsed')} className="rounded-full p-1 text-[var(--ws-muted)] hover:bg-[var(--ws-hover)] hover:text-[var(--ws-text)]" aria-expanded={!collapsed} aria-label={collapsed ? t('usage.expandCard') : t('usage.collapseCard')} title={collapsed ? t('usage.expandCard') : t('usage.collapseCard')}>
                 {collapsed ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
               </button>
-              <button type="button" onClick={() => setCard('hidden')} className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={t('usage.hideCard')} title={t('usage.hideCard')}>
+              <button type="button" onClick={() => setCard('hidden')} className="rounded-full p-1 text-[var(--ws-muted)] hover:bg-[var(--ws-hover)] hover:text-[var(--ws-text)]" aria-label={t('usage.hideCard')} title={t('usage.hideCard')}>
                 <EyeOff className="size-3.5" />
               </button>
             </div>
           </div>
-          {!collapsed && <div className="mt-1.5 space-y-1.5">
+          {!collapsed && <div className="mt-2 space-y-1">
             {accounts.slice(0, 3).map((account) => {
               const { five, week } = limitWindows(account);
               const rows = [{ label: t('usage.limit5hShort'), key: 'five_hour', win: five }, { label: t('usage.limitWeekShort'), key: 'seven_day', win: week }];
               return (
-                <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full rounded-md p-1 text-left hover:bg-muted/60">
+                <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full rounded-[16px] p-2 text-left transition-colors hover:bg-[var(--ws-raised)]">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate text-[11px] font-medium">{account.label}</span>
+                    <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ws-text)]">{account.label}</span>
                   </div>
-                  {account.accountEmail && <div className="truncate text-[10px] text-muted-foreground" title={account.accountEmail}>{account.accountEmail}</div>}
+                  {account.accountEmail && <div className="truncate text-[11px] text-[var(--ws-muted)]" title={account.accountEmail}>{account.accountEmail}</div>}
                   {rows.map(({ label, key, win }) => {
                     const fill = win?.usedPercent != null ? shownPercent(win.usedPercent, mode) : 0;
                     return (
-                      <div key={key} className="mt-0.5 grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_2.25rem] items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <div key={key} className="mt-1.5 grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_2.25rem] items-center gap-2 text-[11px] text-[var(--ws-muted)]">
                         <span>{label}</span>
-                        <div className={win?.usedPercent != null ? 'h-1 overflow-hidden rounded-full bg-muted' : 'h-0 border-t border-dashed border-muted-foreground/40'}>
+                        <div className={win?.usedPercent != null ? 'h-1 overflow-hidden rounded-full bg-white/[0.08]' : 'h-0 border-t border-dashed border-white/20'}>
                           {win?.usedPercent != null && <div className={`h-full rounded-full ${quotaFill(win.usedPercent)}`} style={{ width: `${fill}%` }} />}
                         </div>
                         <span className="text-right tabular-nums" title={t('usage.resetsIn', { time: win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) ?? '' : '—' })}>{win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) : ''}</span>
-                        <span className="text-right tabular-nums text-foreground/80" title={win ? undefined : t('usage.noReading')}>{win?.usedPercent != null ? formatPercent(fill, 0) : '—'}</span>
+                        <span className="text-right tabular-nums text-[var(--ws-text)]" title={win ? undefined : t('usage.noReading')}>{win?.usedPercent != null ? formatPercent(fill, 0) : '—'}</span>
                       </div>
                     );
                   })}
-                  {!five && !week && <div className="mt-0.5 text-[10px] text-muted-foreground">{t('usage.limitsPending')}</div>}
+                  {!five && !week && <div className="mt-1 text-[11px] text-[var(--ws-muted)]">{t('usage.limitsPending')}</div>}
                 </button>
               );
             })}
-            {accounts.length === 0 && activity && <div className="truncate text-[10px] text-muted-foreground">{activity}</div>}
+            {accounts.length === 0 && activity && <div className="truncate text-[11px] text-[var(--ws-muted)]">{activity}</div>}
           </div>}
           {widget.attentionCount > 0 && (
-            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-warning">
+            <div className="mt-2 flex items-center gap-1.5 px-2 text-[11px] font-medium text-[var(--ws-hot)]">
+              <span className="size-1.5 rounded-full bg-[var(--ws-hot)]" aria-hidden />
               <span>{t('usage.needsAttentionCount', { count: widget.attentionCount })}</span>
             </div>
           )}
