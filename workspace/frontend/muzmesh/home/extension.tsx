@@ -175,7 +175,7 @@ function Usage() {
   const t = useT();
   const { widget, loading } = useUsageWidget(null);
   if (!widget?.accounts.length) return <p className="text-sm text-muted-foreground">{t(loading ? 'home.loading' : 'home.noUsage')}</p>;
-  return <UsageCompactWidget variant="sidebar" showLabels />;
+  return <UsageCompactWidget variant="panel" />;
 }
 
 function Computer() {
