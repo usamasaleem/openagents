@@ -11,6 +11,7 @@ import { agentLabel } from '@/lib/helpers';
 import { useUsageWidget } from './store';
 import { shownPercent, useCardState, useQuotaMode } from './mode';
 import { ArrowUpDown } from 'lucide-react';
+import { DotDigits } from '../theme/dot-digits';
 import type { UsageCompactAccount, UsageWidget } from './types';
 import { countdownTo, formatPercent, formatTokens, formatUsd, providerShort } from './format';
 import { HealthBadge, QuotaWindowBar, UsageAccountSheet, useNow } from './usage-account-sheet';
@@ -155,9 +156,11 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
       );
     }
     const collapsed = card === 'collapsed';
+    const used = accounts.flatMap((a) => { const l = limitWindows(a); return [l.five, l.week]; }).flatMap((w) => (w?.usedPercent != null ? [w.usedPercent] : []));
+    const tightest = used.length ? Math.max(...used) : null;
     return (
       <div className={className}>
-        <div className="rounded-[24px] border border-[var(--ws-line)] bg-[var(--ws-panel)] p-3">
+        <div className="ws-rim rounded-[32px] p-4" data-glow="graphite">
           <div className="flex items-center justify-between gap-1">
             <button type="button" onClick={goDashboard} className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[var(--ws-text)] hover:text-white">
               <Gauge className="size-3.5 shrink-0 text-[var(--ws-muted)]" /><span className="truncate">{t('usage.title')}</span>
@@ -174,7 +177,13 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
               </button>
             </div>
           </div>
-          {!collapsed && <div className="mt-2 space-y-1">
+          {!collapsed && tightest != null && (
+            <div className="mt-3 px-2">
+              <DotDigits className="block text-[var(--ws-text)]" value={shownPercent(tightest, mode)} height={32} />
+              <div className="mt-2 text-[12px] text-[var(--ws-muted)]">{t(mode === 'left' ? 'usage.tightestLeft' : 'usage.tightestUsed')}</div>
+            </div>
+          )}
+          {!collapsed && <div className="mt-3 space-y-1">
             {accounts.slice(0, 3).map((account) => {
               const { five, week } = limitWindows(account);
               const rows = [{ label: t('usage.limit5hShort'), key: 'five_hour', win: five }, { label: t('usage.limitWeekShort'), key: 'seven_day', win: week }];

@@ -610,6 +610,8 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     limitWeekShort: "本周",
     resetDue: "已到重置时间，下次刷新后更新。",
     limitsPending: "额度暂未上报",
+    tightestLeft: "最紧的额度还剩",
+    tightestUsed: "最忙的额度已用",
     moreAgents: "+{count}",
     asOf: "{time}前观测",
     modeLeft: "剩余",
