@@ -3,7 +3,7 @@
 import { toast } from 'sonner';
 import { useState, useMemo } from 'react';
 import { Plus } from 'lucide-react';
-import { channelSessions, isIssueWorkSession, isRoutineSession, mergeConversationRows, rowsInProject, sessionActivityTime, type ConversationRow } from '@/lib/conversation-list';
+import { channelSessions, isHandoffSession, isIssueWorkSession, isRoutineSession, mergeConversationRows, rowsInProject, sessionActivityTime, type ConversationRow } from '@/lib/conversation-list';
 import { agentLabel } from '@/lib/helpers';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useLayout } from '@/components/layout/layout-context';
@@ -90,7 +90,9 @@ export function ThreadList() {
   // were moved to, otherwise under Unorganized.
   const projectOf = (rowId: string) => projectModel.assignments[rowId] || 'unorganized';
 
-  const activeSessions = useMemo(() => sortedSessions.filter((s) => s.status === 'active'), [sortedSessions]);
+  // Muzmesh: hand-off side threads stay out of the list (they show as a card in
+  // the chat they came from) unless one is open or being searched for.
+  const activeSessions = useMemo(() => sortedSessions.filter((s) => s.status === 'active' && (!isHandoffSession(s) || s.sessionId === currentSessionId)), [sortedSessions, currentSessionId]);
   const channels = useMemo(() => channelSessions(sortedSessions), [sortedSessions]);
   const starredSessions = useMemo(() => activeSessions.filter((s) => s.starred), [activeSessions]);
   const archivedSessions = useMemo(() => sortedSessions.filter((s) => s.status === 'archived'), [sortedSessions]);

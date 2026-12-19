@@ -277,12 +277,21 @@ describe('workspace_handoff tool', () => {
     assert.deepEqual(create.payload.human_participants, ['ann@acme.test']);
     assert.deepEqual(create.payload.participants, ['design-lead', 'visual-designer']);
     assert.equal(create.payload.master, 'design-lead');
+    assert.match(create.payload.name, /^handoff-[0-9a-f]{10}$/);
+    assert.deepEqual(dms[0].opts.metadata.handoff_thread, { channel: 'channel-new1', to: 'visual-designer', title: 'Make a billboard image of the brand' });
     assert.equal(post.target, 'channel/channel-new1');
     assert.deepEqual(post.metadata.explicit_targets, ['visual-designer']);
     assert.equal(dms.length, 1);
     assert.equal(dms[0].channel, 'dm:human:Ann@Acme.test');
     assert.match(dms[0].content, /\(\/c8a1380e\/threads\/channel-new1\)/);
     assert.match(res.content[0].text, /Opened thread channel-new1/);
+  });
+
+  it('titles a hand-off thread by the task, not by how it arrived', () => {
+    const t = (request) => handoffTools.handoffTitle({ request, to: 'codex-2' });
+    assert.equal(t('A person asked: "which technology is the website built on". Please check the repo and answer with the stack.'), 'Which technology is the website built on');
+    assert.equal(t('Please check the repo.\nMore detail'), 'Check the repo');
+    assert.equal(t(''), 'Hand-off to codex-2');
   });
 
   it('only treats a direct chat with a person as needing a new thread', () => {

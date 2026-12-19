@@ -134,6 +134,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
     offline: "智能体离线",
     expected: "预期结果：{text}",
     mentionAgentsHint: "询问此会话中的所有智能体",
+    handoffThread: { working: "{name} 正在处理", answered: "{name} 已回复", waiting: "等待 {name}", open: "打开会话", latest: "最新" },
     status: { open: "进行中", overdue: "已超时", done: "已完成", failed: "失败", cancelled: "已停止", blocked: "未启动" },
   },
   development: {

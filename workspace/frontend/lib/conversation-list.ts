@@ -53,6 +53,12 @@ export function channelSessions(sessions: WorkspaceSession[]) {
   return sessions.filter((s) => !isIssueWorkSession(s) && !isRoutineSession(s) && s.isChannel && s.status === 'active' && !s.sessionId.startsWith('dm:'));
 }
 
+/** A side thread a hand-off opened from a direct chat (`handoff-` is set by the
+ * connector). It shows as a card in that chat, not as a row of its own. */
+export function isHandoffSession(session: Pick<WorkspaceSession, 'sessionId'>): boolean {
+  return session.sessionId.startsWith('handoff-');
+}
+
 /** Dedicated routine queues belong in Routines, even while one is open. */
 export function isRoutineSession(session: Pick<WorkspaceSession, 'sessionId'>): boolean {
   return /^routines?:/.test(session.sessionId);

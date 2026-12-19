@@ -25,6 +25,7 @@ import { YumiSetupCards, yumiSetupCards } from './yumi-setup-cards';
 import { messageModel } from './message-model';
 import { ExtensionSlot } from '@/muzmesh/hooks'; // Muzmesh
 import { RichReplyProvider } from '@/muzmesh/rich/reply'; // Muzmesh
+import { HandoffThreadCard, handoffThreadFrom } from '@/muzmesh/collab/handoff-thread-card'; // Muzmesh
 
 export interface AgentMessageRowProps {
   message: WorkspaceMessage;
@@ -77,6 +78,8 @@ export function AgentMessageRow({ message, agents, agent, agentNames, agentLabel
           <BubbleContent className="w-full overflow-visible">
             {approval ? (
               <ApprovalCard approval={approval} />
+            ) : handoffThreadFrom(message.metadata) ? (
+              <HandoffThreadCard handoff={handoffThreadFrom(message.metadata)!} agents={agents} />
             ) : handoff ? (
               <>
                 <HandoffCard handoff={handoff} agents={agents} agentNames={agentNames} agentLabels={agentLabels} />

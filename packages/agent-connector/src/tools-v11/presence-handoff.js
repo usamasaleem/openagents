@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('crypto');
 /**
  * Roadmap v1.1 M3/M6 — presence detail + structured agent-to-agent hand-off.
  *
@@ -38,8 +39,9 @@ const defs = [
       'Hand a piece of work to another agent in the current thread. Posts "@<to_agent> <request>" with ' +
       'optional Context / Output so far / Next owner sections so the request, what it needs, what you ' +
       'already produced and who owns the next step travel together. Only the addressed agent is woken. ' +
-      'In a direct chat with a person it opens a private thread with that person, you and the agent, posts the ' +
-      'hand-off there and links it from the direct chat. Use workspace_agent_availability first if timing matters.',
+      'In a direct chat with a person it opens a private side thread with that person, you and the agent, posts the ' +
+      'hand-off there and shows it as a status card in the direct chat. Start the request with the task itself ' +
+      '(it becomes the thread title), not with how it reached you. Use workspace_agent_availability first if timing matters.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -142,8 +144,18 @@ function directChatPerson(channelName) {
   return email && email.includes('@') ? email : null;
 }
 
+/**
+ * A short thread title from the request. Agents often open with how the work
+ * arrived ("A person asked: …"); that is noise in a list of threads.
+ */
 function handoffTitle(handoff) {
-  const t = handoff.request.split('\n')[0].replace(/[[\]]/g, '').trim();
+  let t = handoff.request.split('\n')[0].replace(/[[\]]/g, '').trim();
+  t = t.replace(/^(a|the) (person|user|human)( has)? (asked|wants|wrote|said)\s*(for|that|:)?\s*/i, '');
+  t = t.replace(/^["'“‘]+|["'”’]+/g, '').replace(/^please\s+/i, '');
+  // Keep the first sentence only; the rest is the brief, not the title.
+  t = t.split(/(?<=[.!?])\s/)[0].replace(/[.!?:]+$/, '').trim();
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  if (!t) t = `Hand-off to ${handoff.to}`;
   return t.length > 60 ? t.slice(0, 59).trimEnd() + '…' : t;
 }
 
@@ -157,6 +169,9 @@ async function openHandoffThread(server, email, handoff) {
     source: `openagents:${server.agentName}`,
     target: 'core',
     payload: {
+      // `handoff-` marks a side thread: the app keeps it out of the main chat
+      // list and shows it as a card in the chat it came from.
+      name: `handoff-${crypto.randomBytes(5).toString('hex')}`,
       title: handoffTitle(handoff),
       title_manually_set: true,
       master: server.agentName,
@@ -224,7 +239,11 @@ async function handle(server, name, args, helpers) {
         const link = `/${server.workspaceId}/threads/${channel}`;
         await server.ws.sendMessage(server.workspaceId, server.channelName, server.token,
           `I've brought in @${handoff.to} for this. We'll work on it in a new thread: [${handoffTitle(handoff)}](${link})`,
-          { senderType: 'agent', senderName: server.agentName });
+          {
+            senderType: 'agent', senderName: server.agentName,
+            // The app draws this message as a live status card for the thread.
+            metadata: { handoff_thread: { channel, to: handoff.to, title: handoffTitle(handoff) } },
+          });
         return text(
           `Opened thread ${channel} with the person and @${handoff.to}, and posted the hand-off there` +
           `${delivered ? '' : ' (warning: the workspace did not route it — is that agent in this workspace?)'}. ` +
@@ -261,4 +280,4 @@ async function handle(server, name, args, helpers) {
   }
 }
 
-module.exports = { defs, handle, buildHandoff, extractHandoffs, directChatPerson };
+module.exports = { defs, handle, buildHandoff, extractHandoffs, directChatPerson, handoffTitle };

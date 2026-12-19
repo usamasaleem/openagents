@@ -136,6 +136,7 @@ export const muzmeshMessagesEnUS = {
     offline: "Agent offline",
     expected: "Expected: {text}",
     mentionAgentsHint: "Ask every agent in this thread",
+    handoffThread: { working: "{name} is working on this", answered: "{name} replied", waiting: "Waiting for {name}", open: "Open thread", latest: "Latest" },
     status: { open: "In progress", overdue: "Overdue", done: "Done", failed: "Failed", cancelled: "Stopped", blocked: "Not started" },
   },
   development: {
