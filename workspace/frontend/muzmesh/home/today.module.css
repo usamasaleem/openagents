@@ -29,6 +29,8 @@
 :global(#mm-today#mm-today) .metrics small { display: block; color: var(--muted-foreground); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :global(#mm-today#mm-today) .panel { min-width: 0; overflow-wrap: anywhere; }
 :global(#mm-today#mm-today) .panel:last-child:nth-child(odd) { grid-column: 1/-1; }
+/* Usage needs the full width: several accounts, two limits each. */
+:global(#mm-today#mm-today) .panel[data-card="usage"] { grid-column: 1/-1; }
 :global(#mm-today#mm-today) .heading { font-size: 20px; letter-spacing: -.02em; font-weight: 600; }
 :global(#mm-today#mm-today) .panel > :first-child { margin-bottom: 16px; flex-wrap: wrap; }
 :global(#mm-today#mm-today) .roster { max-height: 248px; overflow: auto; margin: 0 -8px; }

@@ -57,69 +57,76 @@ function activityLine(widget: UsageWidget, t: ReturnType<typeof useT>): string |
   return parts.length ? parts.join(' · ') : null;
 }
 
-/** One limit: its name and reset on top, the number with its unit, then a bar. Colour only when it needs you. */
+const METER_DOTS = 20;
+
+/** A bar drawn as dots, so it belongs to the same family as the dot-matrix number above it. */
+function DotMeter({ percent }: { percent: number | null }) {
+  const lit = percent == null ? 0 : Math.max(percent > 0 ? 1 : 0, Math.round((percent / 100) * METER_DOTS));
+  return (
+    <svg className="ws-dots-svg w-full" viewBox={`0 0 ${METER_DOTS * 4 - 1} 3`} aria-hidden>
+      {Array.from({ length: METER_DOTS }, (_, i) => <circle key={i} cx={i * 4 + 1.5} cy={1.5} r={1.4} opacity={i < lit ? 1 : 0.16} />)}
+    </svg>
+  );
+}
+
+/** One limit: a dot-matrix number, its unit, a dotted meter and the reset. Ember only when it needs you. */
 function LimitBlock({ label, win, mode, now }: { label: string; win: ReturnType<typeof limitWindows>['five']; mode: QuotaMode; now: number }) {
   const t = useT();
   const used = win?.usedPercent ?? null;
-  const shown = used != null ? shownPercent(used, mode) : null;
+  const shown = used != null ? Math.round(shownPercent(used, mode)) : null;
   const reset = win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) : null;
+  const tint = used != null && used >= 75 ? 'text-[var(--ws-hot)]' : 'text-[var(--ws-text)]';
   return (
     <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-2 text-[13px] text-[var(--ws-muted)]">
-        <span>{label}</span>
-        {reset && <span className="tabular-nums">{t('usage.resetsIn', { time: reset })}</span>}
+      <div className="text-[13px] font-medium text-[var(--ws-muted)]">{label}</div>
+      <div className={`mt-3 flex h-10 items-end gap-1.5 ${tint}`}>
+        {shown != null ? <DotDigits className="block leading-none" value={shown} height={40} /> : <span className="text-[28px] leading-none">—</span>}
+        {shown != null && <span className="text-[15px] font-semibold leading-none">%</span>}
       </div>
-      <div className="mt-1.5 flex items-baseline gap-1.5">
-        <span className={`text-[28px] font-semibold leading-none tracking-tight tabular-nums ${used != null && used >= 75 ? 'text-[var(--ws-hot)]' : 'text-[var(--ws-text)]'}`}>
-          {shown != null ? formatPercent(shown, 0) : '—'}
-        </span>
-        {shown != null && <span className="text-[13px] text-[var(--ws-muted)]">{mode === 'left' ? t('usage.modeLeft') : t('usage.modeUsed')}</span>}
-      </div>
-      <div className={`mt-3 ${used != null ? 'h-1.5 overflow-hidden rounded-full bg-white/[0.08]' : 'h-0 border-t border-dashed border-white/20'}`}>
-        {used != null && <div className={`h-full rounded-full ${quotaFill(used)}`} style={{ width: `${shown}%` }} />}
-      </div>
+      <div className={`mt-4 ${tint}`}><DotMeter percent={shown} /></div>
+      <div className="mt-2.5 text-[12px] tabular-nums text-[var(--ws-muted)]">{reset ? t('usage.resetsIn', { time: reset }) : '\u00a0'}</div>
     </div>
   );
 }
 
-/** The Today version: no frame of its own, the panel around it already has a heading. */
-function UsagePanel({ accounts, attention, now, onOpen }: { accounts: UsageCompactAccount[]; attention: number; now: number; onOpen: (id: string) => void }) {
+/** The Today version: one tile per account, no frame of its own beyond the panel around it. */
+export function UsagePanel({ accounts, attention, now, onOpen }: { accounts: UsageCompactAccount[]; attention: number; now: number; onOpen: (id: string) => void }) {
   const t = useT();
   const [mode] = useQuotaMode();
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        {attention > 0 ? (
-          <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ws-hot)]">
-            <span className="size-1.5 rounded-full bg-[var(--ws-hot)]" aria-hidden />{t('usage.needsAttentionCount', { count: attention })}
-          </span>
-        ) : <span />}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-[13px] text-[var(--ws-muted)]">
+          {attention > 0 && <span className="flex items-center gap-1.5 font-medium text-[var(--ws-hot)]"><span className="size-1.5 rounded-full bg-[var(--ws-hot)]" aria-hidden />{t('usage.needsAttentionCount', { count: attention })}</span>}
+        </span>
         <div role="group" aria-label={t('usage.toggleMode')} className="inline-flex rounded-full border border-[var(--ws-line-2)] p-0.5 text-[13px]">
           {(['used', 'left'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setQuotaMode(m)}
-              className={`rounded-full px-3 py-1 transition-colors ${mode === m ? 'bg-[var(--ws-text)] font-medium text-black' : 'text-[var(--ws-muted)] hover:text-[var(--ws-text)]'}`}>
+              className={`rounded-full px-3.5 py-1 transition-colors ${mode === m ? 'bg-[var(--ws-text)] font-medium text-black' : 'text-[var(--ws-muted)] hover:text-[var(--ws-text)]'}`}>
               {m === 'left' ? t('usage.modeLeft') : t('usage.modeUsed')}
             </button>
           ))}
         </div>
       </div>
-      {accounts.slice(0, 4).map((account) => {
-        const { five, week } = limitWindows(account);
-        return (
-          <button key={account.id} type="button" onClick={() => onOpen(account.id)}
-            className="grid w-full grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-center gap-x-10 gap-y-4 border-t border-[var(--ws-line)] py-6 text-left transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ws-text)]">
-            <div className="min-w-0">
-              <div className="truncate text-[16px] font-semibold tracking-tight text-[var(--ws-text)]">{account.label}</div>
-              {account.accountEmail && <div className="mt-0.5 truncate text-[13px] text-[var(--ws-muted)]">{account.accountEmail}</div>}
-              {!five && !week && <div className="mt-2 text-[13px] text-[var(--ws-muted)]">{t('usage.limitsPending')}</div>}
-            </div>
-            {(five || week) && <>
-              <LimitBlock label={t('usage.window5h')} win={five} mode={mode} now={now} />
-              <LimitBlock label={t('usage.window7d')} win={week} mode={mode} now={now} />
-            </>}
-          </button>
-        );
-      })}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
+        {accounts.slice(0, 6).map((account) => {
+          const { five, week } = limitWindows(account);
+          return (
+            // The Today page rounds every button into a pill, so the tile sets its own radius inline.
+            <button key={account.id} type="button" onClick={() => onOpen(account.id)} style={{ borderRadius: 'var(--ws-r-card)' }}
+              className="flex min-w-0 flex-col items-stretch border border-[var(--ws-line)] bg-[var(--ws-raised)] p-5 text-left transition-colors hover:border-[var(--ws-line-2)] hover:bg-[var(--ws-hover)]">
+              <div className="truncate text-[17px] font-semibold tracking-tight text-[var(--ws-text)]">{account.label}</div>
+              <div className="truncate text-[13px] text-[var(--ws-muted)]">{account.accountEmail || '\u00a0'}</div>
+              {five || week ? (
+                <div className="mt-6 grid grid-cols-2 gap-5">
+                  <LimitBlock label={t('usage.window5h')} win={five} mode={mode} now={now} />
+                  <LimitBlock label={t('usage.window7d')} win={week} mode={mode} now={now} />
+                </div>
+              ) : <div className="mt-6 text-[13px] text-[var(--ws-muted)]">{t('usage.limitsPending')}</div>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
