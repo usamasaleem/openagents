@@ -136,6 +136,12 @@ export function resetBotsStore() { cache.clear(); syncs.forEach((s) => { if (s.p
 
 const EMPTY: Snapshot = { sections: { sections: [], assign: {} }, icons: {}, open: null, leads: {}, synced: false, syncError: null };
 
+/** Icons and department assignments only: no sync, so any number of avatars can use it. */
+export function useBotIcons(workspaceId: string) {
+  const snap = React.useSyncExternalStore(subscribe, () => (workspaceId ? get(workspaceId) : EMPTY), () => EMPTY);
+  return { icons: snap.icons, assign: snap.sections.assign };
+}
+
 export function useBots(workspaceId: string) {
   const snap = React.useSyncExternalStore(subscribe, () => (workspaceId ? get(workspaceId) : EMPTY), () => EMPTY);
   React.useEffect(() => (workspaceId ? join(workspaceId) : undefined), [workspaceId]);

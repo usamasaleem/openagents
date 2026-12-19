@@ -1,5 +1,7 @@
 import Avatar from 'boring-avatars';
 import { cn } from '@/lib/utils';
+import { BotIcon } from '@/muzmesh/bots/bot-icon'; // Muzmesh
+import { useBotLook } from '@/muzmesh/bots/avatar-look'; // Muzmesh
 import { availabilityDotClass, type AgentAvailability } from '@/lib/collab';
 
 const OA_PALETTE = ['#6366F1', '#8B5CF6', '#06B6D4', '#10B981', '#F59E0B'];
@@ -22,6 +24,7 @@ interface AgentAvatarProps {
 }
 
 export function AgentAvatar({ name, size = 28, status, availability, showStatus = false, className, square = false }: AgentAvatarProps) {
+  const look = useBotLook(name); // Muzmesh: the same stone as the sidebar
   return (
     <div className={cn('relative shrink-0', className)} style={{ width: size, height: size }}>
       <div className={cn(square ? 'rounded-lg' : 'rounded-full', 'overflow-hidden')} style={{ width: size, height: size }}>
@@ -34,6 +37,8 @@ export function AgentAvatar({ name, size = 28, status, availability, showStatus 
             className="size-full object-cover"
             draggable={false}
           />
+        ) : look ? (
+          <BotIcon icon={look} size={size} />
         ) : (
           <Avatar name={name} size={size} variant="beam" colors={OA_PALETTE} square={square} />
         )}

@@ -5,7 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useWorkspace } from '@/lib/workspace-context';
 import { useT } from '@/lib/i18n';
 import { agentLabel } from '@/lib/helpers';
-import { AgentAvatar } from '@/components/agents/agent-avatar';
+import { AgentAvatarStack } from '../bots/avatar-stack';
 import type { WorkspaceAgent } from '@/lib/types';
 
 export interface HandoffThreadRef { channel: string; to: string; title: string }
@@ -35,7 +35,7 @@ export function HandoffThreadCard({ handoff, agents }: { handoff: HandoffThreadR
   return (
     <div className="flex max-w-xl flex-col gap-1.5 rounded-xl border bg-card/60 px-3 py-2.5 text-sm" data-handoff-thread={handoff.channel}>
       <div className="flex items-center gap-2">
-        <AgentAvatar name={handoff.to} size={20} />
+        <AgentAvatarStack names={[handoff.to]} size={22} />
         <span className="min-w-0 flex-1 truncate font-medium">{handoff.title || name}</span>
         {working && <span className="size-2 shrink-0 animate-pulse rounded-full bg-success" aria-hidden="true" />}
       </div>

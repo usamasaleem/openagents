@@ -14,6 +14,7 @@ import { agentLabel } from '@/lib/helpers';
 import { useT } from '@/lib/i18n';
 import type { RoutineItem, WorkspaceSession } from '@/lib/types';
 import { ChatStone } from '@/muzmesh/chats/studio-chat'; // Muzmesh
+import { AgentAvatarStack } from '@/muzmesh/bots/avatar-stack'; // Muzmesh
 import studio from '@/muzmesh/chats/studio-chat.module.css'; // Muzmesh
 import { DmAvatars } from './dm-avatars';
 import { ForkTag } from './fork-thread';
@@ -69,6 +70,7 @@ export function ChatViewHeader({ sessionId, session, dm, onOpenProfile, canShare
             <ChevronLeft />
           </Button>
         )}
+        {!isDM && sessionAgents.length > 0 && <AgentAvatarStack names={sessionAgents.map((a) => a.agentName)} size={24} />}{/* Muzmesh: who is in this thread */}
         {isDM ? <DmTitle dm={dm} onOpenProfile={onOpenProfile} /> : <ThreadTitle sessionId={sessionId} session={session} />}
         {!isDM && threadPrivacyApplies(sessionId) && session && (
           <WithTooltip label={t(session.visibility === 'private' ? 'threadAccess.private' : 'threadAccess.public')}><span className="inline-flex shrink-0 text-muted-foreground" aria-label={t(session.visibility === 'private' ? 'threadAccess.private' : 'threadAccess.public')}>

@@ -8,6 +8,7 @@ import type { HandoffRecord } from '@/lib/handoff';
 import { useT } from '@/lib/i18n';
 import { agentLabel } from '@/lib/helpers';
 import { AgentAvatar } from '@/components/agents/agent-avatar';
+import { AgentAvatarStack } from '@/muzmesh/bots/avatar-stack'; // Muzmesh
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -36,10 +37,10 @@ export function HandoffCard({ handoff, agents, agentNames, agentLabels }: {
           {t('collab.handoff.title')}
         </CardTitle>
         <CardDescription className="flex min-w-0 items-center gap-1.5 text-xs">
-          <AgentAvatar name={handoff.from} size={16} />
+          <AgentAvatarStack names={[handoff.from]} size={18} />
           <span className="truncate">{label(handoff.from)}</span>
           <ArrowRight aria-hidden="true" className="size-3 shrink-0" />
-          <AgentAvatar name={handoff.to} size={16} />
+          <AgentAvatarStack names={[handoff.to]} size={18} />
           <span className="truncate">{label(handoff.to)}</span>
         </CardDescription>
       </CardHeader>
