@@ -19,6 +19,8 @@ export interface Recommendation {
   source: 'agent' | 'person'; by: string; evidence: { text: string; url: string | null }[]; supported: boolean;
   value: string; urgency: Level; confidence: Level; uncertainties: string; goalId: string | null;
   status: 'new' | 'snoozed' | 'approved' | 'rejected' | 'dismissed' | 'expired';
+  routines?: { name: string; agent: string; message: string; hour: number; minute: number; days: number[] }[];
+  routineIds?: string[];
   created: number; note?: string; taskId?: string; decidedBy?: string;
 }
 export interface Brain { enabled: boolean; canDecide: boolean; profile: Profile; goals: Goal[]; recommendations: Recommendation[] }

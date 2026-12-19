@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { useWorkspace } from '@/lib/workspace-context';
+import { useLocale } from '../hooks';
 import { openExtensionView } from '../navigation';
 import { briefingApi, percent, skipWords, when, type Briefing } from './api';
 import s from '../home/today.module.css';
@@ -14,6 +16,10 @@ const sub = 'mb-1 text-sm font-medium text-muted-foreground';
 /** The daily briefing: what needs a decision, how goals and leads are moving,
  *  what the team ran or didn't, and what is due. Read-only; actions open the page that owns them. */
 export function BriefingPanel() {
+  const t = useT();
+  const locale = useLocale();
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const { workspace } = useWorkspace();
   const [data, setData] = useState<Briefing | null>(null);
   const [failed, setFailed] = useState(false);
@@ -34,7 +40,7 @@ export function BriefingPanel() {
       <h2 className={s.heading}>Briefing</h2>
       <small className={muted}>Updated {when(data.generatedAt)}</small>
     </div>
-    <div className="grid gap-5 text-sm md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 text-sm md:grid-cols-2">
       <div>
         <h3 className={sub}>Decide {data.openRecommendations > 0 && `· ${data.openRecommendations} open`}</h3>
         {data.decide.length === 0
@@ -71,6 +77,28 @@ export function BriefingPanel() {
           {data.skipped.map((r, i) => <li key={`s${i}`}>Didn&apos;t run: {r.name} <small className={muted}>· {skipWords(r.reason)} · {when(r.at)}</small></li>)}
         </ul>
       </div>
+
+      {data.weekly && <div>
+        <h3 className={sub}>{t('briefing.weekly')}</h3>
+        <ul className="space-y-1">
+          <li>{t('briefing.dispatches', { count: data.weekly.dispatches })}</li>
+          <li>{t('briefing.skips', { count: data.weekly.skips })}</li>
+        </ul>
+        {typeof data.weeklyDelivery === 'boolean' && <div className="mt-2">
+          <Button size="sm" variant="outline" disabled={saving} aria-pressed={data.weeklyDelivery}
+            onClick={async () => {
+              setSaving(true);
+              setSaveFailed(false);
+              try {
+                const result = await briefingApi.setWeeklyDelivery(!data.weeklyDelivery, locale);
+                setData(current => current && { ...current, weeklyDelivery: result.enabled });
+              } catch { setSaveFailed(true); }
+              finally { setSaving(false); }
+            }}>{t('briefing.weeklyDelivery')}</Button>
+          <p className={muted}>{t('briefing.weeklyTime')}</p>
+          {saveFailed && <p role="alert">{t('briefing.weeklyError')}</p>}
+        </div>}
+      </div>}
 
       <div>
         <h3 className={sub}>Coming up</h3>

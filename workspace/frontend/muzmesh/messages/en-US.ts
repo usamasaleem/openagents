@@ -4,6 +4,7 @@
  * and the MessageKey type all work as for core strings.
  */
 export const muzmeshMessagesEnUS = {
+  briefing: { planRoutines: 'Proposed routines', planApprove: 'Approve and schedule', weeklyDelivery: 'Weekly inbox briefing', weeklyTime: 'Mondays at 09:00 UTC', weeklyError: 'Could not save your briefing preference.', planAction: 'Brief a bot to plan routines', planRequest: 'Draft a routine plan for “{title}” (goal ID {id}). Read the current goal with workspace_company. Propose cadence, responsible agents, measurable outputs and steps that need approval. Submit one evidence-backed recommendation with workspace_recommend, link it to this goal ID, and fill in its routines field with each agent, exact instructions, UTC time and weekdays. Ask me if you need clarification. Leave the routines unscheduled and do not start work on the plan.', weekly: 'Past 7 days', dispatches: 'Routine dispatches: {count}', skips: 'Skipped runs: {count}' },
   ops: {
     title: 'Operations',
     adminsOnly: 'Only workspace admins can see operations.',

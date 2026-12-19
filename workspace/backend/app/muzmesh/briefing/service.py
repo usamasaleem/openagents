@@ -17,8 +17,9 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from app.models import Issue, IssueBoard, RoutineRecord
+from app.models import EventRecord, Issue, IssueBoard, RoutineRecord, Workspace
 from app.muzmesh.brain import store as brain
+from app.muzmesh.brain.routine_plan import with_approval
 from app.muzmesh.websites import store as sites_store
 
 LEADS_BOARD = "Sales leads"
@@ -29,9 +30,11 @@ def _iso(value):
     return value.isoformat() if value else None
 
 
-def _decide(wid: str) -> tuple[list[dict], int]:
+def _decide(db: Session, wid: str) -> tuple[list[dict], int]:
     now = int(time.time())
-    open_ = [r for r in brain.recommendations(wid)
+    settings = db.get(Workspace, wid).settings
+    items = (with_approval(r, settings) for r in brain.recommendations(wid))
+    open_ = [r for r in items
              if r.get("status") == "new" or (r.get("status") == "snoozed" and r.get("snoozedUntil", 0) <= now)]
     ranked = brain.rank(open_)
     keep = ("id", "title", "why", "nextAction", "department", "urgency", "confidence", "supported", "agent", "created")
@@ -103,16 +106,78 @@ def _due(db: Session, wid: str, today: date) -> list[dict]:
              "overdue": i.due_date < today, "assignee": i.assignee_name or i.assignee} for i in rows]
 
 
+def _weekly(db: Session, wid: str, now: datetime) -> dict:
+    from app.muzmesh.employees.models import RoutineSkip
+
+    since = now - timedelta(days=7)
+    dispatches = db.query(EventRecord).filter(
+        EventRecord.network_id == wid,
+        EventRecord.type == "workspace.message.posted",
+        EventRecord.source == "system:routine",
+        EventRecord.timestamp.between(int(since.timestamp() * 1000), int(now.timestamp() * 1000)),
+    ).count()
+    skips = db.query(RoutineSkip).filter(
+        RoutineSkip.workspace_id == wid,
+        RoutineSkip.created_at.between(since, now),
+    ).count()
+    return {"dispatches": dispatches, "skips": skips}
+
+
 def build(db: Session, wid: str, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
-    decide, open_count = _decide(wid)
+    decide, open_count = _decide(db, wid)
     ran, skipped, nxt = _routines(db, wid, now)
     return {
         "generatedAt": now.isoformat(),
         "decide": decide, "openRecommendations": open_count,
-        "goals": _goals(wid),
+        "goals": _goals(wid), "weekly": _weekly(db, wid, now),
         "leads": _leads(db, wid, now),
         "sites": _sites(wid),
         "ran": ran, "skipped": skipped, "nextRuns": nxt,
         "due": _due(db, wid, now.date()),
     }
+
+
+WEEKLY_SUBSCRIBERS = "muzmeshWeeklySubscribers"
+
+
+def deliver_weekly(db: Session, now: datetime) -> None:
+    """Deliver one inbox briefing per subscriber per UTC week."""
+    from sqlalchemy import select
+    from app.models import User, Workspace, WorkspaceMembership
+    from app.services.notify import notify
+
+    monday = (now - timedelta(days=now.weekday())).replace(hour=9, minute=0, second=0, microsecond=0)
+    if now < monday:
+        monday -= timedelta(days=7)
+    week = monday.date().isoformat()
+    rows = db.scalars(select(Workspace.id).where(
+        Workspace.status == "active", Workspace.settings[WEEKLY_SUBSCRIBERS].isnot(None),
+    )).all()
+    for wid in rows:
+        ws = db.scalar(select(Workspace).where(Workspace.id == wid).with_for_update())
+        settings = ws.settings or {}
+        subscribers = dict(settings.get(WEEKLY_SUBSCRIBERS, {}))
+        pending = {email: prefs for email, prefs in subscribers.items() if prefs["week"] != week}
+        if pending:
+            members = set(db.scalars(select(User.email).join(
+                WorkspaceMembership, WorkspaceMembership.user_id == User.id,
+            ).where(WorkspaceMembership.workspace_id == wid)))
+            counts = _weekly(db, wid, monday)
+            waiting = _decide(db, wid)[1]
+            goals = len(_goals(wid))
+            for email, prefs in pending.items():
+                if email not in members:
+                    subscribers.pop(email)
+                    continue
+                if prefs["locale"] == "zh-CN":
+                    title = "每周工作简报"
+                    message = f"过去 7 天已派发 {counts['dispatches']} 次例行任务，跳过 {counts['skips']} 次。当前有 {goals} 个进行中的目标和 {waiting} 条待决建议。打开「今天」查看详情。"
+                else:
+                    title = "Weekly briefing"
+                    message = f"In the past 7 days: {counts['dispatches']} routine dispatches and {counts['skips']} skipped runs. Currently: {goals} active goals and {waiting} recommendations waiting for review. Open Today for details."
+                notify(db, wid, source="system:briefing", title=title, message=message,
+                       push=False, recipient_email=email, kind="weekly_briefing")
+                subscribers[email] = {**prefs, "week": week}
+            ws.settings = {**settings, WEEKLY_SUBSCRIBERS: subscribers}
+        db.commit()

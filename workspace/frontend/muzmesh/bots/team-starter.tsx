@@ -20,7 +20,8 @@ export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
   const { t, roster, openView, sections, bots, nameOf, stateOf, iconOf, chat, openMobileDetail } = useDirectory();
   const [query, setQuery] = useState('');
   const { delegating = false, setDelegating } = bots;
-  const [task, setTask] = useState('');
+  const task = bots.briefDraft ?? '';
+  const setTask = bots.setBriefDraft;
   const { currentUser, sessions, createSession, setCurrentSessionId } = useWorkspace();
   const [sending, setSending] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -47,7 +48,7 @@ export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
     setSending(target.id); setFailed(false);
     try {
       await briefDepartment(target, brief, sessions, createSession, (c, a) => workspaceApi.addChannelParticipant(c, a), (id) => {
-        setCurrentSessionId(id); setDelegating(false); openView('threads'); openMobileDetail();
+        setCurrentSessionId(id); setTask(undefined); setDelegating(false); openView('threads'); openMobileDetail();
       });
     } catch { setFailed(true); } finally { setSending(null); }
   };
@@ -104,7 +105,11 @@ export function TeamStarter({ onNewThread }: { onNewThread: () => void }) {
           const state = stateOf(a);
           const detail = picks[index]?.matches.join(' · ') || jobLine(a) || department(a.agentName) || ICON_LABELS[icon];
           return <button key={a.agentName} className={s.person} onClick={() => {
-            if (brief) addDraft(dmSessionId(myAddress(currentUser), `openagents:${a.agentName}`), brief);
+            if (brief) {
+              addDraft(dmSessionId(myAddress(currentUser), `openagents:${a.agentName}`), brief);
+              setTask(undefined);
+              setDelegating(false);
+            }
             chat(a);
           }}
             style={{ '--tint': JOB_COLORS[icon][1] } as React.CSSProperties}>

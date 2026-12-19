@@ -2,11 +2,14 @@
 import * as React from 'react';
 import { Check, Clock, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { workspaceApi } from '@/lib/api';
+import { useT } from '@/lib/i18n';
+import { useLocale } from '../hooks';
 import { useWorkspace } from '@/lib/workspace-context';
 import {
   brainApi, departmentLeads, DEPARTMENTS, pct, taskFrom,
   type Brain, type Department, type Goal, type Profile, type Recommendation,
 } from './api';
+import { useDirectory } from '../bots/directory';
 import s from './company.module.css';
 
 type Tab = 'recs' | 'goals' | 'profile';
@@ -31,7 +34,7 @@ function problemOf(err: unknown, fallback: string) {
 /**
  * Company brain: the context agents use to help run the business. People keep
  * the profile and goals; agents (and people) propose recommendations with
- * evidence; a person approves, which turns the card into an assigned task.
+ * evidence; a person can approve a task or activate a reviewed routine plan.
  */
 export function CompanyView() {
   const [brain, setBrain] = React.useState<Brain>();
@@ -89,6 +92,9 @@ function Recs({ brain, reload }: { brain: Brain; reload: () => void }) {
 }
 
 function RecCard({ r, brain, lead, reload }: { r: Recommendation; brain: Brain; lead?: string; reload: () => void }) {
+  const t = useT();
+  const locale = useLocale();
+  const routines = r.routines ?? [];
   const { currentUser, agents } = useWorkspace();
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState('');
@@ -102,7 +108,7 @@ function RecCard({ r, brain, lead, reload }: { r: Recommendation; brain: Brain; 
     setBusy(true); setProblem('');
     try {
       let taskId: string | undefined;
-      if (action === 'approve') {
+      if (action === 'approve' && !routines.length) {
         const t = taskFrom(r);
         const made = await workspaceApi.createIssue({
           ...t, assignee: assignee ? `openagents:${assignee}` : null,
@@ -136,14 +142,23 @@ function RecCard({ r, brain, lead, reload }: { r: Recommendation; brain: Brain; 
           {e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.text || e.url} <ExternalLink size={12} /></a> : e.text}</li>)}</ul></dd></>}
         {r.note && <><dt>Note</dt><dd>{r.note}</dd></>}
       </dl>
+      {routines.length > 0 && <ul className={s.facts} aria-label={t('briefing.planRoutines')}>
+        {routines.map((routine, index) => <li key={index}>
+          <strong>{routine.name}</strong>
+          <div>{nameOf(routine.agent)} · {routine.days.map(day =>
+            new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 5 + day)))
+          ).join(', ')} · {String(routine.hour).padStart(2, '0')}:{String(routine.minute).padStart(2, '0')} UTC</div>
+          <p className="whitespace-pre-wrap break-words">{routine.message}</p>
+        </li>)}
+      </ul>}
       {brain.canDecide && !decided && <div className={s.actions}>
-        <label className={s.assign}>Assign to
+        {!routines.length && <label className={s.assign}>Assign to
           <select value={assignee} onChange={e => setAssignee(e.target.value)}>
             <option value="">No one yet</option>
             {agents.map(a => <option key={a.agentName} value={a.agentName}>{a.displayName || a.agentName}</option>)}
           </select>
-        </label>
-        <button className={s.cta} disabled={busy} onClick={() => act('approve')}><Check size={15} />Approve as task</button>
+        </label>}
+        <button className={s.cta} disabled={busy} onClick={() => act('approve')}><Check size={15} />{routines.length ? t('briefing.planApprove') : 'Approve as task'}</button>
         {r.status === 'new' && <button className={s.pill} disabled={busy} onClick={() => act('snooze')}><Clock size={14} />Snooze 3 days</button>}
         <button className={s.pill} disabled={busy} onClick={() => act('reject')}><X size={14} />Reject</button>
       </div>}
@@ -179,6 +194,7 @@ const AUTONOMY: Record<Goal['autonomy'], string> = {
 };
 
 function GoalCard({ g, canEdit, onEdit, reload }: { g: Goal; canEdit: boolean; onEdit: () => void; reload: () => void }) {
+  const { t, openBrief } = useDirectory();
   const p = pct(g);
   const setStatus = async (status: Goal['status']) => { await brainApi.editGoal(g.id, { status }).catch(() => undefined); reload(); };
   const remove = async () => { if (window.confirm(`Remove the goal “${g.title}”?`)) { await brainApi.removeGoal(g.id).catch(() => undefined); reload(); } };
@@ -201,6 +217,9 @@ function GoalCard({ g, canEdit, onEdit, reload }: { g: Goal; canEdit: boolean; o
         <span>{g.progress} of {g.target} {g.unit} · {p}%</span>
       </div>}
       {canEdit && <div className={s.actions}>
+        {g.status === 'active' && <button className={s.pill} onClick={() => openBrief(t('briefing.planRequest', { title: g.title, id: g.id }))}>
+          {t('briefing.planAction')}
+        </button>}
         {g.status === 'active' && <button className={s.pill} onClick={() => setStatus('paused')}>Pause</button>}
         {g.status === 'paused' && <button className={s.pill} onClick={() => setStatus('active')}>Resume</button>}
         {(g.status === 'active' || g.status === 'paused') && <button className={s.pill} onClick={() => setStatus('done')}>Mark done</button>}

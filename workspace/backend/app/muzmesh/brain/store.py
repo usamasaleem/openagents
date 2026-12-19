@@ -198,8 +198,7 @@ def _expire(data: dict, now: int) -> bool:
 
 def recommendations(workspace_id: str) -> list[dict]:
     data = load(workspace_id)
-    if _expire(data, int(time.time())):
-        _save(workspace_id, data)
+    _expire(data, int(time.time()))
     return data["recommendations"]
 
 
@@ -219,7 +218,7 @@ def _evidence(items) -> list[dict]:
     return out[:8]
 
 
-def propose(workspace_id: str, raw: dict, source: str, by: str) -> tuple[Optional[dict], str]:
+def propose(workspace_id: str, raw: dict, source: str, by: str, *, approved_ids=()) -> tuple[Optional[dict], str]:
     title = _line(raw.get("title"), 140)
     why = _text(raw.get("why"), 1200)
     action = _text(raw.get("nextAction"), 600)
@@ -232,7 +231,7 @@ def propose(workspace_id: str, raw: dict, source: str, by: str) -> tuple[Optiona
     now = int(time.time())
     data = load(workspace_id)
     _expire(data, now)
-    open_items = [r for r in data["recommendations"] if r.get("status") in OPEN]
+    open_items = [r for r in data["recommendations"] if r.get("status") in OPEN and r["id"] not in approved_ids]
     same = next((r for r in open_items if _key(r["title"]) == _key(title)), None)
     if same:
         return same, ""
@@ -244,6 +243,11 @@ def propose(workspace_id: str, raw: dict, source: str, by: str) -> tuple[Optiona
     if goal_id and not any(g.get("id") == goal_id for g in data["goals"]):
         goal_id = None
     evidence = _evidence(raw.get("evidence"))
+    routines = raw.get("routines") or []
+    if routines and (not evidence or not any(g["id"] == goal_id and g["status"] == "active" for g in data["goals"])):
+        return None, "A routine plan needs evidence and an active goal"
+    if routines and any(_SECRET.search(f"{r['name']} {r['message']}") for r in routines):
+        return None, "A routine plan must not contain keys or tokens"
     rec = {
         "id": secrets.token_hex(6), "title": title, "why": why, "nextAction": action,
         "department": department, "source": source, "by": _line(by, 80),
@@ -254,6 +258,8 @@ def propose(workspace_id: str, raw: dict, source: str, by: str) -> tuple[Optiona
         "uncertainties": _text(raw.get("uncertainties"), 600),
         "goalId": goal_id, "status": "new", "created": now,
     }
+    if routines:
+        rec["routines"] = routines
     data["recommendations"].append(rec)
     if not _save(workspace_id, data):
         return None, "The company brain is not set up on this server"

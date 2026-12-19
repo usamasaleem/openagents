@@ -29,10 +29,13 @@ test('workspace_recommend posts as the agent and only reports back', async () =>
   let sent;
   const server = { workspaceId: 'ws-1', token: 't', agentName: 'claude-4',
     ws: { _wsHeaders: () => ({}), _post: async (url, body) => { sent = { url, body }; return { data: { recommendation: { id: 'r1', supported: false } } }; } } };
-  const out = await company.handle(server, 'workspace_recommend', { title: 'x', why: 'y', nextAction: 'z', department: 'nope' }, { text: (t) => t });
+  const routines = [{ name: 'Lead review', agent: 'worker', message: 'Read the lead board', hour: 9, minute: 0, days: [0] }];
+  const out = await company.handle(server, 'workspace_recommend', { title: 'x', why: 'y', nextAction: 'z', department: 'nope', goalId: 'g1', routines }, { text: (t) => t });
   assert.match(sent.url, /\/v1\/muzmesh\/brain\/recommendations\?network=ws-1/);
   assert.strictEqual(sent.body.agent, 'claude-4');
   assert.strictEqual(sent.body.department, 'company');
+  assert.deepStrictEqual(sent.body.routines, routines);
+  assert.strictEqual(sent.body.goalId, 'g1');
   assert.match(out, /r1 is waiting/);
   assert.match(out, /unsupported/);
   assert.strictEqual(await company.handle(server, 'other', {}, { text: (t) => t }), undefined);

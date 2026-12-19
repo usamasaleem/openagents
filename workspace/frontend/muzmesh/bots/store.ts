@@ -27,7 +27,7 @@ const LEADS = (ws: string) => `mm:leads:${ws}`;
 function loadLeads(ws: string): Record<string, Lead> { try { return JSON.parse(localStorage.getItem(LEADS(ws)) || '{}'); } catch { return {}; } }
 
 export type SyncError = 'load' | 'save' | 'wipe' | 'signin' | 'conflict' | null;
-interface Snapshot { leads: Record<string, Lead>; delegating?: boolean; sections: SectionState; icons: Record<string, JobIcon>; open: string | null; synced: boolean; syncError: SyncError }
+interface Snapshot { leads: Record<string, Lead>; delegating?: boolean; briefDraft?: string; sections: SectionState; icons: Record<string, JobIcon>; open: string | null; synced: boolean; syncError: SyncError }
 const cache = new Map<string, Snapshot>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -147,6 +147,7 @@ export function useBots(workspaceId: string) {
   React.useEffect(() => (workspaceId ? join(workspaceId) : undefined), [workspaceId]);
   return {
     ...snap,
+    setBriefDraft: (briefDraft?: string) => workspaceId && set(workspaceId, { briefDraft }),
     setDelegating: (delegating: boolean) => workspaceId && set(workspaceId, { delegating }),
     setSections: (sections: SectionState) => { if (!workspaceId) return; set(workspaceId, { sections }); edited(workspaceId); },
     setIcon: (agentName: string, icon: JobIcon) => workspaceId && set(workspaceId, { icons: { ...get(workspaceId).icons, [agentName]: icon } }),

@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from app.models import Issue, IssueBoard, RoutineRecord
+from app.models import EventRecord, Issue, IssueBoard, RoutineRecord
 from app.muzmesh.brain import store as brain
 
 
@@ -23,6 +23,7 @@ def _get(client, ws):
 def test_empty_workspace_has_an_empty_briefing(client, ws):
     data = _get(client, ws)
     assert data["decide"] == [] and data["goals"] == [] and data["leads"]["board"] is False
+    assert data["weekly"] == {"dispatches": 0, "skips": 0}
     assert data["ran"] == [] and data["skipped"] == [] and data["due"] == []
 
 
@@ -48,6 +49,22 @@ def test_briefing_gathers_decisions_leads_routines_and_due_tasks(client, ws, db)
     assert data["leads"] == {"board": True, "new": 1, "open": 1, "latest": [data["leads"]["latest"][0]]}
     assert data["ran"][0]["agent"] == "claude-4" and data["nextRuns"][0]["name"] == "Sales: daily lead research"
     assert [d["title"] for d in data["due"]] == ["Ship homepage"]
+
+
+def test_weekly_counts_only_recent_routine_dispatches(client, ws, db):
+    now = datetime.now(timezone.utc)
+    for event_id, source, age in [
+        ("recent-routine", "system:routine", 6),
+        ("old-routine", "system:routine", 8),
+        ("recent-agent", "openagents:helper", 1),
+    ]:
+        db.add(EventRecord(
+            id=event_id, network_id=ws["id"], type="workspace.message.posted",
+            source=source, target="channel/test",
+            timestamp=int((now - timedelta(days=age)).timestamp() * 1000),
+        ))
+    db.commit()
+    assert _get(client, ws)["weekly"] == {"dispatches": 1, "skips": 0}
 
 
 def test_briefing_needs_workspace_access(client, ws):

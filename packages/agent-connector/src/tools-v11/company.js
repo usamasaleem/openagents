@@ -43,6 +43,20 @@ const defs = [
         urgency: { type: 'string', enum: LEVELS },
         confidence: { type: 'string', enum: LEVELS },
         uncertainties: { type: 'string', description: 'What you are unsure of or did not check' },
+        routines: {
+          type: 'array', maxItems: 5,
+          description: 'Optional routine plan. A person must approve these exact schedules before they activate.',
+          items: {
+            type: 'object', required: ['name', 'agent', 'message', 'hour', 'minute', 'days'],
+            properties: {
+              name: { type: 'string' }, agent: { type: 'string', description: 'Workspace agent name' },
+              message: { type: 'string', description: 'Exact work to do on each run, including approval boundaries' },
+              hour: { type: 'integer', minimum: 0, maximum: 23, description: 'UTC hour' },
+              minute: { type: 'integer', minimum: 0, maximum: 59 },
+              days: { type: 'array', minItems: 1, maxItems: 7, items: { type: 'integer', minimum: 0, maximum: 6 }, description: 'Monday=0, Sunday=6' },
+            },
+          },
+        },
         goalId: { type: 'string', description: 'The id of the company goal it serves, if any' },
       },
       required: ['title', 'why', 'nextAction', 'department'],
@@ -84,7 +98,7 @@ async function handle(server, name, args, helpers) {
       evidence: Array.isArray(a.evidence) ? a.evidence : [],
       value: a.value ? String(a.value) : '', urgency: a.urgency, confidence: a.confidence,
       uncertainties: a.uncertainties ? String(a.uncertainties) : '', goalId: a.goalId || null,
-      agent: server.agentName,
+      agent: server.agentName, routines: a.routines,
     };
     try {
       const r = await server.ws._post(`/v1/muzmesh/brain/recommendations${q(server)}`, body, server.ws._wsHeaders(server.token));

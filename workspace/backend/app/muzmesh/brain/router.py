@@ -16,14 +16,17 @@ page it read) can never approve its own recommendation.
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.muzmesh.brain import store
+from app.models import Workspace
+from app.muzmesh.brain import routine_plan, store
 from app.response import ResponseCode, json_response, success_response
 from app.routers.network import _resolve_workspace, _verify_workspace_access
+from app.services.access_model import resolve_principal
 
 router = APIRouter(prefix="/v1/muzmesh/brain", tags=["Company brain"])
 
@@ -83,6 +86,7 @@ class RecBody(BaseModel):
     confidence: Optional[str] = Field(default=None, max_length=20)
     uncertainties: Optional[str] = Field(default="", max_length=1500)
     goalId: Optional[str] = Field(default=None, max_length=80)
+    routines: list[routine_plan.RoutineDraft] = Field(default_factory=list, max_length=5)
     agent: Optional[str] = Field(default=None, max_length=80)
 
 
@@ -100,11 +104,12 @@ def read(network: str = Query(...), db: Session = Depends(get_db),
     if err:
         return err
     data = store.load(wid)
+    settings = db.get(Workspace, wid).settings
     return success_response({
         "enabled": store.folder() is not None,
         "canDecide": not (c["machine"] or not c["email"]),
         "profile": data["profile"], "goals": data["goals"],
-        "recommendations": store.rank(store.recommendations(wid)),
+        "recommendations": store.rank([routine_plan.with_approval(r, settings) for r in store.recommendations(wid)]),
     })
 
 
@@ -114,6 +119,7 @@ def put_profile(body: ProfileBody, network: str = Query(...), db: Session = Depe
     wid, c, err = _ctx(db, network, x_workspace_token, authorization, person=True)
     if err:
         return err
+    db.execute(select(Workspace.id).where(Workspace.id == wid).with_for_update()).scalar_one()
     profile, problem = store.set_profile(wid, body.model_dump(), c["email"])
     return _problem(problem) if problem else success_response({"profile": profile})
 
@@ -124,6 +130,7 @@ def add_goal(body: GoalBody, network: str = Query(...), db: Session = Depends(ge
     wid, c, err = _ctx(db, network, x_workspace_token, authorization, person=True)
     if err:
         return err
+    db.execute(select(Workspace.id).where(Workspace.id == wid).with_for_update()).scalar_one()
     goal, problem = store.add_goal(wid, body.model_dump(exclude_none=True), c["email"])
     return _problem(problem) if problem else success_response({"goal": goal})
 
@@ -134,6 +141,7 @@ def edit_goal(goal_id: str, body: GoalBody, network: str = Query(...), db: Sessi
     wid, _, err = _ctx(db, network, x_workspace_token, authorization, person=True)
     if err:
         return err
+    db.execute(select(Workspace.id).where(Workspace.id == wid).with_for_update()).scalar_one()
     goal, problem = store.update_goal(wid, goal_id, body.model_dump(exclude_none=True))
     return _problem(problem) if problem else success_response({"goal": goal})
 
@@ -144,6 +152,7 @@ def delete_goal(goal_id: str, network: str = Query(...), db: Session = Depends(g
     wid, _, err = _ctx(db, network, x_workspace_token, authorization, person=True)
     if err:
         return err
+    db.execute(select(Workspace.id).where(Workspace.id == wid).with_for_update()).scalar_one()
     if not store.remove_goal(wid, goal_id):
         return json_response(ResponseCode.NOT_FOUND, "Goal not found")
     return success_response({"ok": True})
@@ -157,7 +166,9 @@ def propose(body: RecBody, network: str = Query(...), db: Session = Depends(get_
         return err
     person = not (c["machine"] or not c["email"])
     by = c["email"] if person else (body.agent or "agent")
-    rec, problem = store.propose(wid, body.model_dump(), "person" if person else "agent", by)
+    ws = db.scalar(select(Workspace).where(Workspace.id == wid).with_for_update())
+    rec, problem = store.propose(wid, body.model_dump(), "person" if person else "agent", by,
+                                 approved_ids=(ws.settings or {}).get(routine_plan.RECEIPTS, {}))
     return _problem(problem) if problem else success_response({"recommendation": rec})
 
 
@@ -167,5 +178,26 @@ def decide(rec_id: str, body: DecideBody, network: str = Query(...), db: Session
     wid, c, err = _ctx(db, network, x_workspace_token, authorization, person=True)
     if err:
         return err
+    ws = db.execute(select(Workspace).where(Workspace.id == wid).with_for_update()).scalar_one()
+    rec = next((r for r in store.recommendations(wid) if r["id"] == rec_id), None)
+    if rec and rec.get("routines"):
+        current = routine_plan.with_approval(rec, ws.settings)
+        if current.get("routineIds"):
+            if body.action == "approve":
+                return success_response({"recommendation": current})
+            return _problem("Manage activated routines from the routines view")
+        if body.action == "approve":
+            if rec["status"] not in store.OPEN:
+                return _problem("Reopen this recommendation before approving it")
+            if not any(g["id"] == rec.get("goalId") and g["status"] == "active" for g in store.load(wid)["goals"]):
+                return _problem("The routine plan needs an active goal")
+            principal = resolve_principal(db, ws, x_workspace_token, authorization)
+            if not c["role"]:
+                return json_response(ResponseCode.FORBIDDEN, "Workspace membership is required")
+            try:
+                result, problem = routine_plan.activate(db, ws, rec, principal)
+            except HTTPException as exc:
+                return json_response(ResponseCode.FORBIDDEN, str(exc.detail))
+            return _problem(problem) if problem else success_response({"recommendation": result})
     rec, problem = store.decide(wid, rec_id, body.action, c["email"], body.note or "", body.taskId, body.days or 3)
     return _problem(problem) if problem else success_response({"recommendation": rec})

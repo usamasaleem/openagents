@@ -417,6 +417,14 @@ async def _fire_due_in_thread():
         db.close()
 
 
+def _run_weekly_briefings():
+    from app.database import SessionLocal
+    from app.muzmesh.briefing.service import deliver_weekly
+
+    with SessionLocal() as db:
+        deliver_weekly(db, datetime.now(timezone.utc))
+
+
 async def _timer_loop():
     """Background loop: fire due timers/routines each cycle; run heavy
     maintenance (expiry/archival) every few minutes.
@@ -438,6 +446,7 @@ async def _timer_loop():
             if cycle % MAINTENANCE_EVERY_N_CYCLES == 0:
                 await asyncio.to_thread(_run_maintenance)
                 await asyncio.to_thread(_run_onboarding_reminders)
+                await asyncio.to_thread(_run_weekly_briefings)
                 # Browser sweep is async (BF HTTP calls) and self-contained;
                 # run it as its own task so slow BF responses never delay
                 # timer firing. Overlap guard: skip if the last one is

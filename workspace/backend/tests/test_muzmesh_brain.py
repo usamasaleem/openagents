@@ -88,3 +88,79 @@ def test_open_recommendations_expire(ws):
     data["recommendations"][0]["created"] = int(time.time()) - 15 * 86400
     store._save(ws["id"], data)
     assert store.recommendations(ws["id"])[0]["status"] == "expired"
+
+
+def test_goal_plan_approval_activates_exact_plan_once(client, ws, db, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import EventRecord, RoutineRecord, WorkspaceMember
+    from tests.test_muzmesh_release_e2e import _fire
+
+    wid = ws["id"]
+    db.add(WorkspaceMember(workspace_id=wid, agent_name="worker", owner_email="mia@acme.test"))
+    db.commit()
+    goal = client.post(_url(ws, "/goals"), json={"title": "Review incoming leads"}, headers=_person(ws)).json()["data"]["goal"]
+    draft = {"name": "Review leads", "agent": "worker", "message": "Review the lead board and draft a report.",
+             "hour": 9, "minute": 30, "days": [0, 4]}
+    proposed = {**REC, "goalId": goal["id"], "routines": [draft]}
+    rec = client.post(_url(ws, "/recommendations"), json=proposed, headers=_agent(ws)).json()["data"]["recommendation"]
+    assert rec["routines"] == [draft]
+    assert db.query(RoutineRecord).count() == 0
+
+    decide = _url(ws, f"/recommendations/{rec['id']}/decide")
+    assert client.post(decide, json={"action": "approve"}, headers=_agent(ws)).status_code == 403
+    assert db.query(RoutineRecord).count() == 0
+    for _ in range(2):
+        result = client.post(decide, json={"action": "approve"}, headers=_person(ws))
+        assert result.status_code == 200, result.text
+        approved = result.json()["data"]["recommendation"]
+        assert approved["status"] == "approved"
+
+    routine = db.query(RoutineRecord).one()
+    assert approved["routineIds"] == [routine.id]
+    assert (routine.channel_name, routine.created_by, routine.message) == ("routines:worker", "worker", draft["message"])
+    assert (routine.schedule_hour, routine.schedule_minute, routine.schedule_days) == (9, 30, [0, 4])
+    assert routine.status == "active"
+    assert client.get(_url(ws), headers=_person(ws)).json()["data"]["recommendations"][0]["status"] == "approved"
+    briefing = client.get(f"/v1/muzmesh/briefing?network={wid}", headers=_person(ws)).json()["data"]
+    assert briefing["decide"] == []
+    assert briefing["nextRuns"][0]["name"] == draft["name"]
+
+    routine.next_fires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db.commit()
+    _fire(monkeypatch)
+    _fire(monkeypatch)
+    event = db.query(EventRecord).filter_by(source="system:routine", network_id=wid).one()
+    assert event.target == "channel/routines:worker"
+    assert event.payload["routine_id"] == routine.id
+    assert draft["message"] in event.payload["content"]
+    polled = client.get("/v1/events", params={"network": wid, "channel": routine.channel_name,
+                                             "target_agents": "worker"}, headers=_agent(ws))
+    assert polled.status_code == 200, polled.text
+    assert any(row["id"] == event.id for row in polled.json()["data"]["events"])
+
+
+def test_weekly_subscription_delivers_private_inbox_item_once(client, ws, db):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import NotificationRecord
+    from app.muzmesh.briefing.service import deliver_weekly
+
+    query = f"?network={ws['id']}"
+    pref_url = "/v1/muzmesh/briefing/weekly" + query
+    assert client.put(pref_url, json={"enabled": True}, headers=_agent(ws)).status_code == 403
+    assert client.put(pref_url, json={"enabled": True, "locale": "zh-CN"}, headers=_person(ws)).status_code == 200
+    assert client.get("/v1/muzmesh/briefing" + query, headers=_person(ws)).json()["data"]["weeklyDelivery"] is True
+
+    future = datetime.now(timezone.utc) + timedelta(days=7)
+    deliver_weekly(db, future)
+    deliver_weekly(db, future)
+    item = db.query(NotificationRecord).one()
+    assert item.recipient_email == "mia@acme.test"
+    assert item.title == "每周工作简报"
+    inbox = client.get("/v1/notifications" + query, headers=_person(ws))
+    assert [n["id"] for n in inbox.json()["data"]["notifications"]] == [item.id]
+
+    assert client.put(pref_url, json={"enabled": False}, headers=_person(ws)).status_code == 200
+    deliver_weekly(db, future + timedelta(days=7))
+    assert db.query(NotificationRecord).count() == 1

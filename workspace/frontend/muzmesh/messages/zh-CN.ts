@@ -2,6 +2,7 @@ import type { muzmeshMessagesEnUS } from './en-US';
 
 /** Simplified Chinese for the Muzmesh extension strings. Typed against en-US, so a missing key fails the build. */
 export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
+  briefing: { planRoutines: '拟议例行任务', planApprove: '批准并安排运行', weeklyDelivery: '每周收件箱简报', weeklyTime: '每周一 09:00（UTC）', weeklyError: '无法保存简报偏好。', planAction: '请机器人拟定例行任务计划', planRequest: '为“{title}”（目标 ID {id}）拟定例行任务计划。用 workspace_company 查看当前目标。建议执行频率、负责人、可衡量的产出及需要审批的步骤。用 workspace_recommend 提交一条有依据的建议，关联此目标 ID，并在 routines 字段填写负责人、具体指令、UTC 时间和星期。如有疑问请先向我确认。请勿安排运行或执行计划。', weekly: '过去 7 天', dispatches: '已派发例行任务：{count}', skips: '已跳过的运行：{count}' },
   ops: {
     title: '运维',
     adminsOnly: '只有工作区管理员可以查看运维信息。',

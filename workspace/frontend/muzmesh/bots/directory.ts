@@ -26,7 +26,8 @@ export function useDirectory() {
     setCurrentSessionId(dmSessionId(myAddress(currentUser), `openagents:${a.agentName}`));
     openView('threads'); setThreadFilter('all'); openMobileDetail();
   };
-  const briefTeam = () => {
+  const openBrief = (draft?: string) => {
+    bots.setBriefDraft(draft);
     bots.setDelegating(true);
     setSelectedAgentName(null);
     setCurrentSessionId(null);
@@ -34,5 +35,5 @@ export function useDirectory() {
     openView('threads');
     openMobileDetail();
   };
-  return { t, briefTeam, openView, bots, roster, sections, unsorted, stateOf, iconOf, nameOf, chat, openAddAgent, setSelectedAgentName, openMobileDetail };
+  return { t, briefTeam: () => openBrief(), openBrief, openView, bots, roster, sections, unsorted, stateOf, iconOf, nameOf, chat, openAddAgent, setSelectedAgentName, openMobileDetail };
 }

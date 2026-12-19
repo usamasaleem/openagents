@@ -6,6 +6,8 @@ export interface BriefRun { name: string; agent: string; at: string | null; paus
 export interface BriefSkip extends BriefRun { reason: string; message: string }
 export interface BriefDue { id: string; number: number | null; title: string; due: string; overdue: boolean; assignee: string | null }
 export interface Briefing {
+  weeklyDelivery?: boolean | null;
+  weekly?: { dispatches: number; skips: number };
   generatedAt: string; decide: BriefRec[]; openRecommendations: number; goals: BriefGoal[];
   leads: { board: boolean; new: number; open: number; latest: { id: string; number: number | null; title: string }[] };
   sites: { name: string; liveUrl: string; down: string[]; watched: boolean }[];
@@ -13,6 +15,10 @@ export interface Briefing {
 }
 
 export const briefingApi = {
+  setWeeklyDelivery: (enabled: boolean, locale: string) => workspaceApi.extensionRequest<{ enabled: boolean }>(
+    `/v1/muzmesh/briefing/weekly?${new URLSearchParams({ network: workspaceApi.currentWorkspaceId() })}`,
+    { method: 'PUT', body: JSON.stringify({ enabled, locale: locale.startsWith('zh') ? 'zh-CN' : 'en-US' }) }),
+
   read: () => workspaceApi.extensionRequest<Briefing>(
     `/v1/muzmesh/briefing?${new URLSearchParams({ network: workspaceApi.currentWorkspaceId() })}`, { method: 'GET' }),
 };
