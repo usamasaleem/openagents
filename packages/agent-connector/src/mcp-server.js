@@ -796,9 +796,15 @@ class McpServer {
         const data = await this.ws.getAgents(this.workspaceId, this.token);
         const agents = data.agents || data || [];
         if (!agents.length) return text('No agents connected.');
-        const lines = agents.map((a) =>
-          `- ${a.name} (${a.type || 'unknown'}) — ${a.status || 'unknown'}${a.role ? ` [${a.role}]` : ''}`
-        );
+        // /v1/discover sends `address` ("openagents:<name>") and `agent_type`;
+        // `name`/`type` are the older field names.
+        const lines = agents.map((a) => {
+          const name = a.name || a.agent_name || String(a.address || '').replace(/^openagents:/, '') || 'unknown';
+          const title = a.display_name && a.display_name !== name ? ` "${a.display_name}"` : '';
+          const about = a.description || a.purpose;
+          return `- ${name}${title} (${a.type || a.agent_type || 'unknown'}) — ${a.status || 'unknown'}` +
+            `${a.role ? ` [${a.role}]` : ''}${about ? `: ${String(about).slice(0, 200)}` : ''}`;
+        });
         return text(lines.join('\n'));
       }
 
