@@ -142,6 +142,10 @@ def create_notification(
 # issue activity for the people it concerns (added, assigned, new comments).
 SIGNAL_KINDS = ("dm", "mention", "issue")
 
+# Muzmesh: usage and limit alerts live on the Usage page (and still push); they
+# are too frequent for the inbox.
+INBOX_HIDDEN_KINDS = SIGNAL_KINDS + ("usage",)
+
 
 @router.get("/notifications")
 def list_notifications(
@@ -200,7 +204,7 @@ def list_notifications(
     else:
         person_filters.append(or_(
             NotificationRecord.kind.is_(None),
-            NotificationRecord.kind.notin_(SIGNAL_KINDS),
+            NotificationRecord.kind.notin_(INBOX_HIDDEN_KINDS),
         ))
 
     query = select(NotificationRecord).where(

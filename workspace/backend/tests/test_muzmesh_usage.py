@@ -247,6 +247,14 @@ def test_alerts_thresholds_dedupe_and_reset(client, workspace, db, people, no_pu
     assert any("reset" in n.title.lower() for n in notes)
 
 
+def test_usage_alerts_stay_out_of_the_inbox(client, workspace, db, people, no_push):
+    _node(db, workspace)
+    assert _ingest(client, _snapshot_payload(used=92.0)).status_code == 200
+    assert db.query(NotificationRecord).filter_by(kind="usage").count() > 0
+    inbox = client.get(f"/v1/notifications?network={workspace['id']}", headers=_bearer("mia", workspace)).json()["data"]
+    assert inbox == {"notifications": [], "unread_count": 0}
+
+
 def test_alert_preferences_filter_recipient_notifications(client, workspace, db, people, no_push):
     _node(db, workspace)
     reset_at = int(time.time()) + 3600
