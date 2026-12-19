@@ -38,7 +38,8 @@ const defs = [
       'Hand a piece of work to another agent in the current thread. Posts "@<to_agent> <request>" with ' +
       'optional Context / Output so far / Next owner sections so the request, what it needs, what you ' +
       'already produced and who owns the next step travel together. Only the addressed agent is woken. ' +
-      'Use workspace_agent_availability first if timing matters.',
+      'In a direct chat with a person it opens a private thread with that person, you and the agent, posts the ' +
+      'hand-off there and links it from the direct chat. Use workspace_agent_availability first if timing matters.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -134,6 +135,44 @@ function extractHandoffs(events, limit = MAX_HANDOFFS) {
   return out;
 }
 
+/** The person's email when the session is a direct chat with a person, else null. */
+function directChatPerson(channelName) {
+  const m = /^dm:human:(.+)$/.exec(String(channelName || ''));
+  const email = m && m[1].trim().toLowerCase();
+  return email && email.includes('@') ? email : null;
+}
+
+function handoffTitle(handoff) {
+  const t = handoff.request.split('\n')[0].replace(/[[\]]/g, '').trim();
+  return t.length > 60 ? t.slice(0, 59).trimEnd() + '…' : t;
+}
+
+/**
+ * Create a private thread owned by the person from the direct chat, with this
+ * agent leading and the teammate invited. Returns the new thread name.
+ */
+async function openHandoffThread(server, email, handoff) {
+  const result = await server.ws.sendEvent(server.workspaceId, {
+    type: 'network.channel.create',
+    source: `openagents:${server.agentName}`,
+    target: 'core',
+    payload: {
+      title: handoffTitle(handoff),
+      title_manually_set: true,
+      master: server.agentName,
+      participants: [server.agentName, handoff.to],
+      human_participants: [email],
+      visibility: 'private',
+      owner_email: email,
+      director_email: email,
+      creator_email: email,
+    },
+  }, server.token);
+  const name = result && result.metadata && result.metadata.channel_name;
+  if (!name) throw new Error('Could not open a thread for the hand-off');
+  return name;
+}
+
 function describeAvailability(agent, a) {
   const bits = [`${agent}: ${a.reason || 'unknown'}`];
   bits.push(`status=${a.status || '?'}`);
@@ -164,10 +203,16 @@ async function handle(server, name, args, helpers) {
     case 'workspace_handoff': {
       const { handoff, content } = buildHandoff(server.agentName, args);
       if (handoff.to === handoff.from) throw new Error('You cannot hand work to yourself');
+      // Muzmesh: a direct chat has no thread to hand off in, so open a private
+      // thread with the person, this agent and the teammate, and point the
+      // person to it from the direct chat.
+      const dm = directChatPerson(server.channelName);
+      let channel = server.channelName;
+      if (dm) channel = await openHandoffThread(server, dm, handoff);
       const event = {
         type: 'workspace.message.posted',
         source: `openagents:${server.agentName}`,
-        target: `channel/${server.channelName}`,
+        target: `channel/${channel}`,
         payload: { content, message_type: 'chat', handoff },
         metadata: { handoff, explicit_targets: [handoff.to] },
       };
@@ -175,6 +220,18 @@ async function handle(server, name, args, helpers) {
       const result = await server.ws.sendEvent(server.workspaceId, event, server.token);
       const targets = (result && result.metadata && result.metadata.target_agents) || [];
       const delivered = targets.includes(handoff.to);
+      if (dm) {
+        const link = `/${server.workspaceId}/threads/${channel}`;
+        await server.ws.sendMessage(server.workspaceId, server.channelName, server.token,
+          `I've brought in @${handoff.to} for this. We'll work on it in a new thread: [${handoffTitle(handoff)}](${link})`,
+          { senderType: 'agent', senderName: server.agentName });
+        return text(
+          `Opened thread ${channel} with the person and @${handoff.to}, and posted the hand-off there` +
+          `${delivered ? '' : ' (warning: the workspace did not route it — is that agent in this workspace?)'}. ` +
+          `The direct chat now links to it. End your turn now: @${handoff.to} replies in ${channel}, ` +
+          'and you continue there when its work comes back.',
+        );
+      }
       return text(
         `Handed off to @${handoff.to}${delivered ? '' : ' (warning: the workspace did not route it — is that agent in this workspace?)'}. ` +
         `Next owner: ${handoff.next_owner}. End your turn now unless you have other work; ` +
@@ -204,4 +261,4 @@ async function handle(server, name, args, helpers) {
   }
 }
 
-module.exports = { defs, handle, buildHandoff, extractHandoffs };
+module.exports = { defs, handle, buildHandoff, extractHandoffs, directChatPerson };

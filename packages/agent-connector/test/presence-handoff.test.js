@@ -251,6 +251,47 @@ describe('workspace_handoff tool', () => {
     assert.doesNotMatch(res.content[0].text, /warning/);
   });
 
+  it('from a direct chat, opens a private thread with the person and links it back', async () => {
+    const sent = [];
+    const dms = [];
+    const server = {
+      ws: {
+        sendEvent: async (ws, event) => {
+          sent.push(event);
+          return event.type === 'network.channel.create'
+            ? { metadata: { channel_name: 'channel-new1' } }
+            : { metadata: { target_agents: ['visual-designer'] } };
+        },
+        sendMessage: async (ws, channel, token, content, opts) => { dms.push({ channel, content, opts }); },
+      },
+      workspaceId: 'c8a1380e', channelName: 'dm:human:Ann@Acme.test', agentName: 'design-lead', token: 't',
+    };
+    const res = await handoffTools.handle(server, 'workspace_handoff', {
+      to_agent: 'visual-designer', request: 'Make a billboard image of the brand',
+    }, { text });
+    assert.equal(sent.length, 2);
+    const [create, post] = sent;
+    assert.equal(create.type, 'network.channel.create');
+    assert.equal(create.payload.visibility, 'private');
+    assert.equal(create.payload.owner_email, 'ann@acme.test');
+    assert.deepEqual(create.payload.human_participants, ['ann@acme.test']);
+    assert.deepEqual(create.payload.participants, ['design-lead', 'visual-designer']);
+    assert.equal(create.payload.master, 'design-lead');
+    assert.equal(post.target, 'channel/channel-new1');
+    assert.deepEqual(post.metadata.explicit_targets, ['visual-designer']);
+    assert.equal(dms.length, 1);
+    assert.equal(dms[0].channel, 'dm:human:Ann@Acme.test');
+    assert.match(dms[0].content, /\(\/c8a1380e\/threads\/channel-new1\)/);
+    assert.match(res.content[0].text, /Opened thread channel-new1/);
+  });
+
+  it('only treats a direct chat with a person as needing a new thread', () => {
+    assert.equal(handoffTools.directChatPerson('dm:human:a@b.test'), 'a@b.test');
+    assert.equal(handoffTools.directChatPerson('dm:openagents:bot'), null);
+    assert.equal(handoffTools.directChatPerson('dm:human:system'), null);
+    assert.equal(handoffTools.directChatPerson('channel-1'), null);
+  });
+
   it('warns when the workspace did not route the hand-off', async () => {
     const server = {
       ws: { sendEvent: async () => ({ metadata: { target_agents: ['__no_response__'] } }) },
