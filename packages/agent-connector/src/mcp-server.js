@@ -796,13 +796,14 @@ class McpServer {
         const data = await this.ws.getAgents(this.workspaceId, this.token);
         const agents = data.agents || data || [];
         if (!agents.length) return text('No agents connected.');
-        // /v1/discover sends `address` ("openagents:<name>") and `agent_type`;
-        // `name`/`type` are the older field names.
+        // WorkspaceClient.getAgents returns agentName / displayName / agentType;
+        // `name` / `type` are the older field names.
         const lines = agents.map((a) => {
-          const name = a.name || a.agent_name || String(a.address || '').replace(/^openagents:/, '') || 'unknown';
-          const title = a.display_name && a.display_name !== name ? ` "${a.display_name}"` : '';
+          const name = a.agentName || a.name || 'unknown';
+          const shown = a.displayName || a.display_name;
+          const title = shown && shown !== name ? ` "${shown}"` : '';
           const about = a.description || a.purpose;
-          return `- ${name}${title} (${a.type || a.agent_type || 'unknown'}) — ${a.status || 'unknown'}` +
+          return `- ${name}${title} (${a.agentType || a.type || 'unknown'}) — ${a.status || 'unknown'}` +
             `${a.role ? ` [${a.role}]` : ''}${about ? `: ${String(about).slice(0, 200)}` : ''}`;
         });
         return text(lines.join('\n'));

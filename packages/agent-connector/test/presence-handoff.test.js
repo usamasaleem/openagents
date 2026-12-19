@@ -339,15 +339,26 @@ describe('hand-off prompt guidance', () => {
 });
 
 describe('workspace_get_agents', () => {
-  it('names each agent from the /v1/discover address, with its title and role', async () => {
+  it('names each agent with its title, type and description', async () => {
     const s = new McpServer({ wsClient: {}, workspaceId: 'w', channelName: 'c', agentName: 'design-lead', token: 't' });
     s.ws = { getAgents: async () => ({ agents: [
-      { address: 'openagents:visual-designer', display_name: 'Visual Designer', agent_type: 'codex', status: 'online', description: 'Makes images' },
+      { agentName: 'visual-designer', displayName: 'Visual Designer', agentType: 'codex', status: 'online', description: 'Makes images' },
       { name: 'old-bot', type: 'claude', status: 'offline' },
     ] }) };
     const out = (await s._dispatch('workspace_get_agents', {})).content[0].text;
     assert.match(out, /^- visual-designer "Visual Designer" \(codex\) — online: Makes images$/m);
     assert.match(out, /^- old-bot \(claude\) — offline$/m);
     assert.doesNotMatch(out, /undefined/);
+  });
+});
+
+describe('WorkspaceClient.getAgents', () => {
+  it('keeps the agent type and description from /v1/discover', async () => {
+    const client = new WorkspaceClient('http://127.0.0.1:1');
+    client._get = async () => ({ data: { agents: [{ address: 'openagents:vd', display_name: 'Visual Designer', agent_type: 'codex', description: 'Makes images', status: 'online' }] } });
+    const [a] = await client.getAgents('w', 't');
+    assert.equal(a.agentName, 'vd');
+    assert.equal(a.agentType, 'codex');
+    assert.equal(a.description, 'Makes images');
   });
 });
