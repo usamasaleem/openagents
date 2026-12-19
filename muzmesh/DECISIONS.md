@@ -2,7 +2,7 @@
 
 Short records of architecture decisions: what was decided, why, and what would change it. Newest first. Status is one of: built, boundary (the seam exists, the system does not), rejected.
 
-## D8. Workspace alignment: Work-first navigation and server-owned structure (2026-12-19) — in progress
+## D8. Workspace alignment: Work-first navigation and server-owned structure (2026-12-19) — built
 
 **Decided** (the alignment brief's D1-D8, approved together; progress in `STUDIO-FLOOR-PLAN.md`):
 navigation Option A "Work first" (Today, Chats, Work = Tasks/Projects/What we owe, Departments, Company, More; phone tabs Today/Chats/Work/Team);
