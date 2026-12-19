@@ -500,6 +500,8 @@ async def lifespan(app: FastAPI):
         # Muzmesh: message retention sweep (off unless an admin sets days). app/muzmesh/ops
         from app.muzmesh.ops.service import retention_loop as _mz_retention
         background_tasks.append(asyncio.create_task(_mz_retention()))
+        from app.muzmesh.websites.monitor import monitor_loop as _mz_sites  # Muzmesh: website monitor
+        background_tasks.append(asyncio.create_task(_mz_sites()))
     else:
         logger.info("LIFESPAN: background jobs disabled on this replica")
 

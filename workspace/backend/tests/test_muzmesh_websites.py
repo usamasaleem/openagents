@@ -60,3 +60,20 @@ def test_private_hosts_are_never_fetched(monkeypatch):
         assert asyncio.run(status.check(url))["up"] is False
     assert called == []
     assert asyncio.run(status.check(None)) is None
+
+
+def test_monitor_needs_two_failures_and_reports_recovery(monkeypatch, tmp_path):
+    from app.muzmesh.websites import monitor, store
+    monkeypatch.setenv("MUZMESH_WEBSITES_DIR", str(tmp_path))
+    store.add("ws1", {"name": "Site", "liveUrl": "https://example.com"})
+    answers = iter([False, False, False, True])
+
+    async def fake_check(url):
+        return {"up": next(answers), "code": None}
+    monkeypatch.setattr(monitor.status, "check", fake_check)
+    sent = []
+    notify = lambda *a: sent.append(a[4])
+    for _ in range(4):
+        asyncio.run(monitor.check_workspace("ws1", notify))
+    assert sent == ["down", "up"]
+    assert monitor._workspaces() == ["ws1"]

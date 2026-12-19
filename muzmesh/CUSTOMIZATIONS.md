@@ -58,6 +58,7 @@ On a merge conflict in one of these, keep upstream's change and re-add the hook 
 | `frontend/components/routines/routine-details.tsx` | `<ExtensionSlot name="routine-details" props={{ routineId, agent }} />` under Run now / Pause |
 | `frontend/components/routines/routine-list.tsx` | `<ExtensionSlot name="routines-header" />` beside Create routine (wrapped in a flex group) |
 | `backend/app/main.py` (lifespan) | with the other background jobs: `background_tasks.append(asyncio.create_task(_mz_retention()))` (message retention sweep, `app/muzmesh/ops`) |
+| `backend/app/main.py` (lifespan) | next to it: `background_tasks.append(asyncio.create_task(_mz_sites()))` (website monitor, `app/muzmesh/websites/monitor.py`) |
 | `frontend/components/layout/wrapper.tsx` | `<ExtensionSlot name="app-background" />` after both `<ImportSessionsHost />` (desktop and phone), for invisible extension work: error reporter, presence heartbeat |
 | `frontend/lib/web-projects.ts` (`projectDisplayName`) | drops the agent `YYYYMMDD_HHMMSS_` prefix from the shown file name, so chat cards, artifact strip, artifact panel and Files all show the same name |
 | `frontend/components/layout/wrapper.tsx` | the app title bar also shows on Manage Agents (`viewMode !== 'connect'` removed) |

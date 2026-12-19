@@ -11,6 +11,7 @@ const modules = [
   require('./presence-handoff'),  // M3/M6 — presence detail + structured hand-off
   require('./brief'),             // M5 — shared work brief
   require('./company'),           // Muzmesh — company brain (goals, recommendations)
+  require('./leads'),             // Muzmesh — sales leads as tasks, with duplicate check
 ];
 
 function toolDefs() {
