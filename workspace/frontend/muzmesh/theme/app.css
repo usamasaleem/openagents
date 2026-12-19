@@ -61,6 +61,15 @@ html.dark :is([data-slot="button"], [data-slot$="-trigger"][data-variant]):not([
 .ws-btn[data-tone="ghost"]:hover { background: var(--ws-raised); color: var(--ws-text); }
 .ws-btn[data-size="sm"] { min-height: 32px; padding: 0 12px; font-size: 13.5px; gap: 6px; }
 @media (pointer: coarse) { .ws-btn[data-size="sm"] { min-height: 40px; } }
+/* Phone pass (alignment step 8): upstream's small buttons and the sidebar
+   trigger get a 40px touch area on touch screens; desktop sizes are unchanged. */
+@media (pointer: coarse) {
+  html.dark :is([data-slot="button"], [data-slot$="-trigger"][data-variant])[data-size]:is([data-size="sm"], [data-size="xs"], [data-size="default"]) { min-height: 40px; }
+  html.dark :is([data-slot="button"], [data-slot$="-trigger"][data-variant]):is([data-size="icon"], [data-size="icon-sm"], [data-size="icon-xs"]),
+  html.dark [data-slot="sidebar-trigger"] { min-width: 40px; min-height: 40px; }
+  html.dark :is([data-slot="toggle-group-item"], [data-slot="toggle"], [data-slot="tabs-trigger"]) { min-height: 40px; }
+  html.dark [data-slot="tabs-list"]:has(> [data-slot="tabs-trigger"]) { height: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .ws-btn { transition: none; } }
 
 /* Upstream default buttons ("New chat", "New issue") read as secondary: the rail's
