@@ -576,6 +576,8 @@ class ClaudeAdapter extends BaseAdapter {
     const cmd = [claudeBin, '-p', prompt, '--output-format', 'stream-json', '--verbose'];
 
     cmd.push('--append-system-prompt', systemPrompt);
+    // Muzmesh: refuse opening apps or pages on the host Mac's own screen.
+    cmd.push('--settings', require('../muzmesh/guard').settingsJson());
     // Workspace-picked model (agent profile panel). Absent = CLI's own default.
     // A /model or /effort choice for this thread (runtime-commands) wins.
     const threadModel = this.runtimeOverride(channelName, 'model') || this.workspaceModel;
