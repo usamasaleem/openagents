@@ -287,6 +287,7 @@ export const messages = {
   },
 
   common: {
+    openImage: 'Open image larger',
     cancel: 'Cancel',
     save: 'Save',
     saving: 'Saving...',

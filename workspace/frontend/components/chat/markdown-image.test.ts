@@ -67,3 +67,14 @@ it('shows the file failure state when access is denied', async () => {
   expect(host.querySelector('img')).toBeNull();
   expect(host.querySelector('[role="status"]')?.textContent).toBe('files.loadFailed');
 });
+
+it('opens an image in a larger viewer and closes with Escape', async () => {
+  document.body.appendChild(host);
+  await render(id);
+  const preview = host.querySelector('img')!;
+  await act(async () => preview.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  expect(document.querySelector('[role="dialog"] img')?.getAttribute('src')).toBe('blob:authenticated-image');
+  await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  host.remove();
+});

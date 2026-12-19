@@ -280,6 +280,7 @@ export const messages: Messages = {
   },
 
   common: {
+    openImage: '放大图片',
     cancel: '取消',
     save: '保存',
     saving: '保存中…',
