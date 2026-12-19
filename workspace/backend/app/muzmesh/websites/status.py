@@ -79,7 +79,8 @@ async def changes(repo: Optional[str], limit: int = 5) -> Optional[dict]:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
-        async with httpx.AsyncClient(timeout=8) as client:
+        # A renamed or moved repo answers 301 to its new home on api.github.com.
+        async with httpx.AsyncClient(timeout=8, follow_redirects=True, max_redirects=3) as client:
             r = await client.get(f"https://api.github.com/repos/{repo}/commits",
                                  params={"per_page": limit}, headers=headers)
     except httpx.HTTPError:
