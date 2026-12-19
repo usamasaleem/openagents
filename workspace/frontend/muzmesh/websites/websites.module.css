@@ -1,0 +1,59 @@
+/* Websites: the company's sites, in the Departments page's look (same tokens as "What we owe"). */
+.mm {
+  --bg: var(--ws-bg); --panel: var(--ws-panel); --panel-2: var(--ws-raised); --line: var(--ws-line);
+  --text: var(--ws-text); --muted: var(--ws-muted);
+  background: var(--bg); color: var(--text); font-family: var(--ws-font);
+  font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  height: 100%; overflow-y: auto;
+}
+:global(#mm-sites#mm-sites) .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 32px 80px; }
+:global(#mm-sites#mm-sites) .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; }
+:global(#mm-sites#mm-sites) .h { font-size: clamp(30px, 3.6vw, 46px); font-weight: 600; line-height: 1.06; letter-spacing: -.035em; margin: 0; }
+:global(#mm-sites#mm-sites) .h span { display: block; color: var(--ws-second); }
+:global(#mm-sites#mm-sites) .sub { color: var(--muted); font-size: 16px; margin: 14px 0 0; max-width: 56ch; }
+:global(#mm-sites#mm-sites) .note { color: var(--muted); margin-top: 32px; }
+:global(#mm-sites#mm-sites) .cta { font: inherit; font-size: 15px; font-weight: 600; color: var(--ws-text); background: var(--ws-raised); border: 0; box-shadow: inset 0 0 0 1px var(--ws-line-2); border-radius: 999px; padding: 11px 20px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+:global(#mm-sites#mm-sites) .cta:hover { background: var(--ws-hover); }
+:global(#mm-sites#mm-sites) .cta:disabled { opacity: .6; cursor: default; }
+:global(#mm-sites#mm-sites) .pill { font: inherit; font-size: 14px; color: var(--text); background: var(--panel-2); border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+:global(#mm-sites#mm-sites) .pill:hover { background: var(--ws-hover); }
+:global(#mm-sites#mm-sites) .empty { margin-top: 32px; padding: 32px; border-radius: 24px; border: 1px dashed var(--line); color: var(--muted); display: grid; gap: 16px; justify-items: start; }
+:global(#mm-sites#mm-sites) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 16px; margin-top: 32px; }
+:global(#mm-sites#mm-sites) .card { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 22px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+:global(#mm-sites#mm-sites) .cardHead { display: flex; align-items: center; gap: 12px; }
+:global(#mm-sites#mm-sites) .name { font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+:global(#mm-sites#mm-sites) .tools { margin-left: auto; display: flex; gap: 4px; }
+:global(#mm-sites#mm-sites) .tools button { background: none; border: 0; color: var(--muted); padding: 6px; border-radius: 8px; cursor: pointer; display: grid; }
+:global(#mm-sites#mm-sites) .tools button:hover { color: var(--text); background: var(--panel-2); }
+:global(#mm-sites#mm-sites) .notes { margin: -8px 0 0; color: var(--muted); }
+:global(#mm-sites#mm-sites) .rows { display: grid; gap: 6px; }
+:global(#mm-sites#mm-sites) .row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 14px; background: var(--panel-2); color: var(--text); text-decoration: none; min-width: 0; }
+:global(#mm-sites#mm-sites) a.row:hover { background: var(--ws-hover); }
+:global(#mm-sites#mm-sites) .row[data-muted] { color: var(--muted); }
+:global(#mm-sites#mm-sites) .rowLabel { font-weight: 600; white-space: nowrap; }
+:global(#mm-sites#mm-sites) .rowUrl { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+:global(#mm-sites#mm-sites) .rowState { font-size: 13px; color: var(--muted); white-space: nowrap; }
+:global(#mm-sites#mm-sites) .dot { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--muted); opacity: .5; }
+:global(#mm-sites#mm-sites) .dot[data-h="up"] { background: var(--ws-green); opacity: 1; }
+:global(#mm-sites#mm-sites) .dot[data-h="down"] { background: #FF6B5E; opacity: 1; }
+:global(#mm-sites#mm-sites) .owner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+:global(#mm-sites#mm-sites) .owner strong { color: var(--text); font-weight: 600; }
+:global(#mm-sites#mm-sites) .owner .pill { margin-left: auto; }
+:global(#mm-sites#mm-sites) .changes h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+:global(#mm-sites#mm-sites) .changes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+:global(#mm-sites#mm-sites) .changes li { display: grid; gap: 1px; min-width: 0; }
+:global(#mm-sites#mm-sites) .changes li a { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:global(#mm-sites#mm-sites) .changes li a:hover { text-decoration: underline; }
+:global(#mm-sites#mm-sites) .changes li span { font-size: 13px; color: var(--muted); }
+:global(#mm-sites#mm-sites) .faint { color: var(--muted); margin: 0; font-size: 14px; }
+:global(#mm-sites#mm-sites) .form { margin-top: 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; display: grid; gap: 18px; }
+:global(#mm-sites#mm-sites) .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px 18px; }
+:global(#mm-sites#mm-sites) .field { display: grid; gap: 6px; }
+:global(#mm-sites#mm-sites) .field[data-wide] { grid-column: 1 / -1; }
+:global(#mm-sites#mm-sites) .field span { font-size: 14px; font-weight: 600; }
+:global(#mm-sites#mm-sites) .field small { color: var(--muted); font-size: 12.5px; }
+:global(#mm-sites#mm-sites) .field input, :global(#mm-sites#mm-sites) .field select, :global(#mm-sites#mm-sites) .field textarea { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+:global(#mm-sites#mm-sites) .field input:focus, :global(#mm-sites#mm-sites) .field select:focus, :global(#mm-sites#mm-sites) .field textarea:focus { outline: 2px solid var(--ws-line-2); outline-offset: 1px; }
+:global(#mm-sites#mm-sites) .problem { color: #FF9A8F; margin: 0; }
+:global(#mm-sites#mm-sites) .formActions { display: flex; gap: 10px; align-items: center; }
+@media (max-width: 640px) { :global(#mm-sites#mm-sites) .wrap { padding: 28px 16px 60px; } }
