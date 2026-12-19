@@ -146,52 +146,55 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
   const components: Components = useMemo(() => ({
     // Block elements
     h1: ({ children }) => (
-      <h1 className="text-lg font-bold mt-4 mb-2 first:mt-0">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h1>
+      <h1 className="text-xl font-semibold tracking-tight mt-7 mb-3 first:mt-0 text-foreground">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h1>
     ),
     h2: ({ children }) => (
-      <h2 className="text-base font-bold mt-3 mb-1.5 first:mt-0">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h2>
+      <h2 className="text-lg font-semibold tracking-tight mt-6 mb-2.5 first:mt-0 text-foreground">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h2>
     ),
     h3: ({ children }) => (
-      <h3 className="font-semibold text-sm mt-3 mb-1 first:mt-0">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h3>
+      <h3 className="text-base font-semibold mt-5 mb-2 first:mt-0 text-foreground">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h3>
+    ),
+    h4: ({ children }) => (
+      <h4 className="mt-4 mb-1.5 text-sm font-semibold first:mt-0 text-foreground">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</h4>
     ),
     p: ({ children }) => (
-      <p className="leading-relaxed mb-2 last:mb-0">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</p>
+      <p className="leading-[1.7] mb-3.5 last:mb-0">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</p>
     ),
     blockquote: ({ children }) => (
-      <blockquote className="border-l-2 border-border pl-3 my-2 text-muted-foreground italic">
+      <blockquote className="my-4 rounded-r-lg border-l-[3px] border-primary/30 bg-muted/30 py-2 pr-3 pl-4 text-foreground/80 [&>p]:mb-1.5 [&>p:last-child]:mb-0">
         {children}
       </blockquote>
     ),
-    hr: () => <Separator className="my-3" />,
+    hr: () => <Separator className="my-6" />,
 
     // Lists
     ul: ({ children }) => (
-      <ul className="my-2 ml-4 flex flex-col gap-0.5 list-disc">{children}</ul>
+      <ul className="my-3 ml-5 flex list-disc flex-col gap-1.5 marker:text-muted-foreground [&_ol]:my-1.5 [&_ul]:my-1.5 [&_ul]:list-[circle]">{children}</ul>
     ),
     ol: ({ children }) => (
-      <ol className="my-2 ml-4 flex flex-col gap-0.5 list-decimal">{children}</ol>
+      <ol className="my-3 ml-5 flex list-decimal flex-col gap-1.5 marker:font-medium marker:text-muted-foreground [&_ol]:my-1.5 [&_ul]:my-1.5">{children}</ol>
     ),
     li: ({ children }) => (
-      <li className="leading-relaxed">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</li>
+      <li className="pl-1 leading-[1.65]">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</li>
     ),
 
     // Tables
     table: ({ children }) => (
-      <div className="my-3 overflow-hidden rounded-md border border-border">
+      <div className="my-4 overflow-x-auto rounded-lg border border-border [&_tbody_tr:nth-child(even)]:bg-muted/20">
         <Table>{children}</Table>
       </div>
     ),
-    thead: ({ children }) => <TableHeader className="bg-muted">{children}</TableHeader>,
+    thead: ({ children }) => <TableHeader className="bg-muted/60">{children}</TableHeader>,
     tbody: ({ children }) => <TableBody>{children}</TableBody>,
     tr: ({ children }) => <TableRow className="hover:bg-transparent">{children}</TableRow>,
     // Prose cells wrap; the component's nowrap is for data grids.
     th: ({ children }) => (
-      <TableHead className="h-auto px-3 py-1.5 text-xs font-semibold whitespace-normal text-muted-foreground">
+      <TableHead className="h-auto px-3.5 py-2 text-xs font-semibold tracking-wide whitespace-normal text-muted-foreground">
         {children}
       </TableHead>
     ),
     td: ({ children }) => (
-      <TableCell className="px-3 py-1.5 whitespace-normal">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</TableCell>
+      <TableCell className="px-3.5 py-2 align-top whitespace-normal">{renderMentions(children, agentNames, agentLabels, humanNames, selfMention)}</TableCell>
     ),
 
     // Code
@@ -217,7 +220,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
         );
       }
       return (
-        <code className="text-sm px-1.5 py-0.5 rounded bg-muted font-mono">
+        <code className="rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-[0.85em]">
           {children}
         </code>
       );
@@ -246,7 +249,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-primary underline underline-offset-2 hover:text-primary/80"
+        className="font-medium text-primary underline decoration-primary/30 underline-offset-[3px] transition-colors hover:decoration-primary"
       >
         {children}
       </a>
@@ -256,13 +259,13 @@ export const MarkdownContent = memo(function MarkdownContent({ content, agentNam
     img: ({ src, alt, title }) => (
       textOnlyImages ? (alt || null) : <MarkdownImage src={src} alt={alt} title={title} className="max-w-full h-auto rounded-md" />
     ),
-    strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+    strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
     del: ({ children }) => <del className="text-muted-foreground">{children}</del>,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [agentNames, agentLabels, hasStreamingMermaidFence, humanNames, selfMention, textOnlyImages, fileRefs]);
 
   return (
-    <div className="markdown-content">
+    <div className="markdown-content [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
       <ReactMarkdown
         remarkPlugins={excerptLimit ? [remarkGfm, [remarkExcerpt, { limit: excerptLimit }]] : remarkPlugins}
         components={components}
