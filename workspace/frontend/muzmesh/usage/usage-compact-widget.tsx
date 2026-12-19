@@ -60,11 +60,11 @@ function activityLine(widget: UsageWidget, t: ReturnType<typeof useT>): string |
 const METER_DOTS = 20;
 
 /** A bar drawn as dots, so it belongs to the same family as the dot-matrix number above it. */
-function DotMeter({ percent }: { percent: number | null }) {
-  const lit = percent == null ? 0 : Math.max(percent > 0 ? 1 : 0, Math.round((percent / 100) * METER_DOTS));
+function DotMeter({ percent, dots = METER_DOTS }: { percent: number | null; dots?: number }) {
+  const lit = percent == null ? 0 : Math.max(percent > 0 ? 1 : 0, Math.round((percent / 100) * dots));
   return (
-    <svg className="ws-dots-svg w-full" viewBox={`0 0 ${METER_DOTS * 4 - 1} 3`} aria-hidden>
-      {Array.from({ length: METER_DOTS }, (_, i) => <circle key={i} cx={i * 4 + 1.5} cy={1.5} r={1.4} opacity={i < lit ? 1 : 0.16} />)}
+    <svg className="ws-dots-svg w-full" viewBox={`0 0 ${dots * 4 - 1} 3`} aria-hidden>
+      {Array.from({ length: dots }, (_, i) => <circle key={i} cx={i * 4 + 1.5} cy={1.5} r={1.4} opacity={i < lit ? 1 : 0.16} />)}
     </svg>
   );
 }
@@ -128,6 +128,38 @@ export function UsagePanel({ accounts, attention, now, onOpen }: { accounts: Usa
         })}
       </div>
     </div>
+  );
+}
+
+/** The side-nav version: flat, no glow. Name, then one dotted line per limit; reset times are on hover. */
+export function UsageRail({ accounts, now, mode, onOpen }: { accounts: UsageCompactAccount[]; now: number; mode: QuotaMode; onOpen: (id: string) => void }) {
+  const t = useT();
+  return (
+    <>
+      {accounts.slice(0, 3).map((account) => {
+        const { five, week } = limitWindows(account);
+        const rows = [{ label: t('usage.limit5hShort'), win: five }, { label: t('usage.limitWeekShort'), win: week }];
+        return (
+          <button key={account.id} type="button" onClick={() => onOpen(account.id)} title={account.accountEmail || undefined}
+            className="block w-full rounded-[12px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--ws-raised)]">
+            <div className="truncate text-[12px] font-medium text-[var(--ws-text)]">{account.label}</div>
+            {rows.map(({ label, win }) => {
+              const used = win?.usedPercent ?? null;
+              const shown = used != null ? shownPercent(used, mode) : null;
+              const reset = win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) : null;
+              const tint = used != null && used >= 75 ? 'text-[var(--ws-hot)]' : 'text-[var(--ws-text)]';
+              return (
+                <div key={label} title={reset ? t('usage.resetsIn', { time: reset }) : undefined} className="mt-1 grid grid-cols-[2rem_minmax(0,1fr)_2.25rem] items-center gap-2 text-[11px] text-[var(--ws-muted)]">
+                  <span>{label}</span>
+                  <span className={`flex ${tint}`}><DotMeter percent={shown} dots={16} /></span>
+                  <span className={`text-right tabular-nums ${tint}`}>{shown != null ? formatPercent(shown, 0) : '—'}</span>
+                </div>
+              );
+            })}
+          </button>
+        );
+      })}
+    </>
   );
 }
 
@@ -239,12 +271,10 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
       );
     }
     const collapsed = card === 'collapsed';
-    const used = accounts.flatMap((a) => { const l = limitWindows(a); return [l.five, l.week]; }).flatMap((w) => (w?.usedPercent != null ? [w.usedPercent] : []));
-    const tightest = used.length ? Math.max(...used) : null;
     return (
       <div className={className}>
-        <div className="ws-rim rounded-[32px] p-4" data-glow="graphite">
-          <div className="flex items-center justify-between gap-1">
+        <div className="group/usage rounded-[16px] border border-[var(--ws-line)] p-2">
+          <div className="flex items-center justify-between gap-1 pl-2">
             <button type="button" onClick={goDashboard} className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[var(--ws-text)] hover:text-white">
               <Gauge className="size-3.5 shrink-0 text-[var(--ws-muted)]" /><span className="truncate">{t('usage.title')}</span>
             </button>
@@ -255,45 +285,14 @@ export function UsageCompactWidget({ variant, agent, showLabels = true, classNam
               <button type="button" onClick={() => setCard(collapsed ? 'open' : 'collapsed')} className="rounded-full p-1 text-[var(--ws-muted)] hover:bg-[var(--ws-hover)] hover:text-[var(--ws-text)]" aria-expanded={!collapsed} aria-label={collapsed ? t('usage.expandCard') : t('usage.collapseCard')} title={collapsed ? t('usage.expandCard') : t('usage.collapseCard')}>
                 {collapsed ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
               </button>
-              <button type="button" onClick={() => setCard('hidden')} className="rounded-full p-1 text-[var(--ws-muted)] hover:bg-[var(--ws-hover)] hover:text-[var(--ws-text)]" aria-label={t('usage.hideCard')} title={t('usage.hideCard')}>
+              <button type="button" onClick={() => setCard('hidden')} className="rounded-full p-1 text-[var(--ws-muted)] opacity-0 hover:bg-[var(--ws-hover)] hover:text-[var(--ws-text)] focus-visible:opacity-100 group-hover/usage:opacity-100" aria-label={t('usage.hideCard')} title={t('usage.hideCard')}>
                 <EyeOff className="size-3.5" />
               </button>
             </div>
           </div>
-          {!collapsed && tightest != null && (
-            <div className="mt-3 px-2">
-              <DotDigits className="block text-[var(--ws-text)]" value={shownPercent(tightest, mode)} height={32} />
-              <div className="mt-2 text-[12px] text-[var(--ws-muted)]">{t(mode === 'left' ? 'usage.tightestLeft' : 'usage.tightestUsed')}</div>
-            </div>
-          )}
-          {!collapsed && <div className="mt-3 space-y-1">
-            {accounts.slice(0, 3).map((account) => {
-              const { five, week } = limitWindows(account);
-              const rows = [{ label: t('usage.limit5hShort'), key: 'five_hour', win: five }, { label: t('usage.limitWeekShort'), key: 'seven_day', win: week }];
-              return (
-                <button key={account.id} type="button" onClick={() => setSheetAccount(account.id)} className="block w-full rounded-[16px] p-2 text-left transition-colors hover:bg-[var(--ws-raised)]">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-[var(--ws-text)]">{account.label}</span>
-                  </div>
-                  {account.accountEmail && <div className="truncate text-[11px] text-[var(--ws-muted)]" title={account.accountEmail}>{account.accountEmail}</div>}
-                  {rows.map(({ label, key, win }) => {
-                    const fill = win?.usedPercent != null ? shownPercent(win.usedPercent, mode) : 0;
-                    return (
-                      <div key={key} className="mt-1.5 grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_2.25rem] items-center gap-2 text-[11px] text-[var(--ws-muted)]">
-                        <span>{label}</span>
-                        <div className={win?.usedPercent != null ? 'h-1 overflow-hidden rounded-full bg-white/[0.08]' : 'h-0 border-t border-dashed border-white/20'}>
-                          {win?.usedPercent != null && <div className={`h-full rounded-full ${quotaFill(win.usedPercent)}`} style={{ width: `${fill}%` }} />}
-                        </div>
-                        <span className="text-right tabular-nums" title={t('usage.resetsIn', { time: win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) ?? '' : '—' })}>{win?.resetsAtMs != null && win.resetsAtMs > now ? countdownTo(win.resetsAtMs, now) : ''}</span>
-                        <span className="text-right tabular-nums text-[var(--ws-text)]" title={win ? undefined : t('usage.noReading')}>{win?.usedPercent != null ? formatPercent(fill, 0) : '—'}</span>
-                      </div>
-                    );
-                  })}
-                  {!five && !week && <div className="mt-1 text-[11px] text-[var(--ws-muted)]">{t('usage.limitsPending')}</div>}
-                </button>
-              );
-            })}
-            {accounts.length === 0 && activity && <div className="truncate text-[11px] text-[var(--ws-muted)]">{activity}</div>}
+          {!collapsed && <div className="mt-2 space-y-1.5">
+            <UsageRail accounts={accounts} now={now} mode={mode} onOpen={setSheetAccount} />
+            {accounts.length === 0 && activity && <div className="truncate px-2 text-[11px] text-[var(--ws-muted)]">{activity}</div>}
           </div>}
           {widget.attentionCount > 0 && (
             <div className="mt-2 flex items-center gap-1.5 px-2 text-[11px] font-medium text-[var(--ws-hot)]">

@@ -612,8 +612,6 @@ export const muzmeshMessagesEnUS = {
     limitWeekShort: "Week",
     resetDue: "Reset due. Updates on the next refresh.",
     limitsPending: "Limits not reported yet",
-    tightestLeft: "Left on your tightest limit",
-    tightestUsed: "Used on your busiest limit",
     moreAgents: "+{count}",
     asOf: "seen {time} ago",
     modeLeft: "Left",
