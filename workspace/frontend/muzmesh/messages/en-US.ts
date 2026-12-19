@@ -577,7 +577,7 @@ export const muzmeshMessagesEnUS = {
   },
   work: { title: "Work", tasks: "Tasks", projects: "Projects", promises: "What we owe" },
   projectTeam: {
-    noTasks: "No tasks yet.", newTask: "New task", tasksTab: "Tasks and activity",
+    noTasks: "No tasks yet.", taskAdded: "Task added", newTask: "New task", tasksTab: "Tasks and activity",
     signIn: "Projects are shared with your team, so they need your account. Sign in to see and make projects.", signInBtn: "Sign in",
   },
   needsYou: {

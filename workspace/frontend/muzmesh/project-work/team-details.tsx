@@ -54,7 +54,7 @@ export function ProjectActivity({ project: p }: { project: Project }) {
   return (
     <section className={c.box} aria-label={t('team.activity')}>
       <h2 className={c.boxTitle}>{t('team.activity')}</h2>
-      {p.activity.slice(0, 12).map((a, i) => <p key={i} className={c.chatsNone}>{a.actor} · {t(`team.${a.action}`)} · {new Date(a.at).toLocaleString()}</p>)}
+      {p.activity.slice(0, 12).map((a, i) => <p key={i} className={c.chatsNone}>{a.actor} · {a.action === 'task' ? t('projectTeam.taskAdded') : t(`team.${a.action}`)} · {new Date(a.at).toLocaleString()}</p>)}
     </section>
   );
 }

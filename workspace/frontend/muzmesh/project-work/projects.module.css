@@ -174,7 +174,8 @@
 :global(#mm-project#mm-project) .chatRow:is(:hover, :focus-within) .chatUnlink { opacity: 1; }
 @media (hover: none) { :global(#mm-project#mm-project) .chatUnlink { opacity: 1; } }
 /* Tasks, activity and sharing (from the Team board, alignment step 6) */
-:global(#mm-project#mm-project) .boxTitle { font-size: 14px; font-weight: 600; margin: 2px 0 8px; }
+/* Outranks the room's large h2 (room.module.css), which is processed as its own file. */
+:global(#mm-project#mm-project#mm-project) h2.boxTitle { font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.4; margin: 2px 0 8px; }
 :global(#mm-project#mm-project) .box > .formTop + .formTop { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 :global(#mm-project#mm-project) .check { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 4px 0; }
 :global(#mm-project#mm-project) .check small { color: var(--soft); }

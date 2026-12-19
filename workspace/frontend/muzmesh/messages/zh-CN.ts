@@ -575,7 +575,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
   },
   work: { title: "工作", tasks: "任务", projects: "项目", promises: "我们的承诺" },
   projectTeam: {
-    noTasks: "还没有任务。", newTask: "新任务", tasksTab: "任务与动态",
+    noTasks: "还没有任务。", taskAdded: "添加了任务", newTask: "新任务", tasksTab: "任务与动态",
     signIn: "项目会与团队共享，所以需要你的账号。登录后即可查看和创建项目。", signInBtn: "登录",
   },
   needsYou: {
