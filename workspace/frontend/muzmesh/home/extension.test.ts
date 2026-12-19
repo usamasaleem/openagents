@@ -4,14 +4,21 @@ import { createRoot } from 'react-dom/client';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { arrange, Agents, CARDS, Home } from './extension';
 
-vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({ currentUser: { id: 'me' }, agents: [
+let testUserId = 'me';
+vi.mock('@/lib/workspace-context', () => ({ useWorkspace: () => ({ currentUser: { id: testUserId }, agents: [
   { canStartThread: true, agentName: 'claude-2', displayName: null, status: 'online', model: 'opus', reasoningEffort: 'high' },
   { canStartThread: true, agentName: 'codex-2', displayName: 'Codex', status: 'offline', model: null },
   { canStartThread: true, agentName: 'yumi', status: 'online', builtin: true },
 ] }) }));
 vi.mock('@/components/layout/layout-context', () => ({ useLayout: () => ({ openView: vi.fn() }) }));
 vi.mock('@/lib/i18n', () => ({ useI18n: () => ({ locale: 'en-US', t: (key: string) => key }), useT: () => (key: string) => key }));
-vi.mock('../usage/usage-compact-widget', () => ({ UsageCompactWidget: () => null }));
+vi.mock('../usage/usage-compact-widget', () => ({
+  UsageCompactWidget: () => null,
+  UsageComposerWidget: () => null,
+  UsageSidebarWidget: () => null,
+  UsageAgentProfileWidget: () => null,
+  UsageDirectoryWidget: () => null,
+}));
 vi.mock('../usage/store', () => ({ useUsageWidget: () => ({ widget: null, loading: false }) }));
 vi.mock('../execution/composer-chip', () => ({ ExecutionComposerChip: () => null }));
 vi.mock('../business/api', () => ({ bizRequest: vi.fn(() => new Promise(() => {})) }));
@@ -67,4 +74,24 @@ it('shows each agent with its status and model, without the built-in assistant',
   expect(host.textContent).toContain('Codex');
   expect(host.textContent).toContain('home.defaultModel');
   expect(host.textContent).not.toContain('yumi');
+});
+
+it('My work has no Team board or Projects shortcut, only Business', async () => {
+  testUserId = 'navigation-test';
+  const { bizRequest } = await import('../business/api');
+  const { teamRequest } = await import('../team/api');
+  const { setExtensionNavigator } = await import('../navigation');
+  const open = vi.fn();
+  const cleanup = setExtensionNavigator(open);
+  vi.mocked(bizRequest).mockImplementation((suffix?: string) => Promise.resolve(suffix === '/report'
+    ? { approvals: [] } : { records: [], closed: [], email: 'me' }) as never);
+  vi.mocked(teamRequest).mockResolvedValue({ projects: [], email: 'me' } as never);
+  const { MyWork } = await import('./extension');
+  const host = await mount(React.createElement(MyWork));
+  const labels = [...host.querySelectorAll('button')].map(b => b.textContent);
+  expect(labels).toContain('home.openBusiness');
+  expect(labels).not.toContain('home.openTeam');
+  expect(labels).not.toContain('work.projects');
+  expect(open).not.toHaveBeenCalled();
+  cleanup();
 });

@@ -256,7 +256,6 @@ export function MyWork() {
     </div>}
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" onClick={() => openExtensionView('business')}>{t('home.openBusiness')}</Button>
-      <Button size="sm" variant="outline" onClick={() => openExtensionView('team')}>{t('home.openTeam')}</Button>
     </div>
   </div>;
 }
