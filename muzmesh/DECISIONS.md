@@ -6,10 +6,10 @@ Short records of architecture decisions: what was decided, why, and what would c
 
 **Decided** (the alignment brief's D1-D8, approved together; progress in `STUDIO-FLOOR-PLAN.md`):
 navigation Option A "Work first" (Today, Chats, Work = Tasks/Projects/What we owe, Departments, Company, More; phone tabs Today/Chats/Work/Team);
-departments stored on the server (migration with a backup first, after a frontend org-sync stop-gap);
+departments stored on the server (built without a migration: the org record `muzmesh.org.updated` already holds names, order, members, manager and owner, now with a revision so a stale save gets 409);
 a brief goes to the department thread with its manager bot by default, a private DM is the option;
 one white primary per screen (the rail's "Brief the team");
-house rules worded as advisory until enforcement exists;
+house rules worded as advisory until enforcement exists (built);
 machine and agent credentials may not write the chain of command (`PUT /v1/muzmesh/org` returns 403; built);
 browser-only projects removed, guests are told to sign in;
 Business and Dev tools stay under More. The app is dark only.

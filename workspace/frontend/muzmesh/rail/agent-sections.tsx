@@ -31,9 +31,8 @@ export const DEPARTMENTS_VIEW = 'ext:departments' as const;
 
 /**
  * Departments: Sales, Marketing, Design, Development (plus any the user
- * adds), each with a needs-you count, expanding to its agents. Kept in this
- * browser until departments are stored on the server (step 4), which is also
- * when people join departments. "Move to" on an agent sorts it.
+ * adds), each with a needs-you count, expanding to its agents. Stored on the
+ * server and shared by the team (D2). "Move to" on an agent sorts it.
  * Collapsed, the rail keeps the upstream avatar column.
  */
 export function AgentSections() {

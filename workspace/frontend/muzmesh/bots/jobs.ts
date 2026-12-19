@@ -2,7 +2,7 @@
  * Agents as a team of bots, Grok Bot style: each has a job icon, a job name,
  * a line on what it does and a live status. The icon is guessed from the
  * agent's name, role and description, and can be changed (kept per
- * workspace in this browser until departments live on the server).
+ * workspace in this browser; departments themselves are on the server).
  */
 export const JOB_ICONS = [
   'writer', 'sales', 'scout', 'designer', 'builder', 'marketer', 'support', 'analyst', 'planner', 'reviewer', 'assistant',

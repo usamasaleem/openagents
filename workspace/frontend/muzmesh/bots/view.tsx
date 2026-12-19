@@ -19,8 +19,10 @@ import h from './home.module.css';
 import { ChainOfCommand, ManagerSlot } from './manager-view';
 import { orgChart } from './org';
 import { KitBody, KitIcons, KitSheet } from './kit-view';
-import { useOrgSync } from './org-sync';
 import s from './bots.module.css';
+
+/** What to say when departments can't be saved to or read from the server. */
+const SYNC_MESSAGE = { load: 'bots.mgr.syncLoadError', save: 'bots.mgr.syncError', wipe: 'bots.mgr.syncWipeBlocked', signin: 'bots.mgr.syncSignIn', conflict: 'bots.mgr.syncConflict' } as const;
 
 /** Glow behind each department's panel. */
 const TINT: Record<string, string> = { sales: JOB_COLORS.sales[1], marketing: JOB_COLORS.marketer[1], design: JOB_COLORS.designer[1], dev: JOB_COLORS.builder[1] };
@@ -56,7 +58,6 @@ export function DepartmentsView() {
   const bossName = (email: string | null) => (email ? crew.people.find((p) => p.email === email.toLowerCase())?.name ?? email.split('@')[0] : null);
   const managerOf = (a: WorkspaceAgent) => { const u = unitOfBot(a); return u && u.manager === a ? t('bots.mgr.managerOf', { name: u.name }) : null; };
   const bossOf = (a: WorkspaceAgent) => bossName(unitOfBot(a)?.boss ?? null);
-  const sync = useOrgSync(units, bots.leads, bots.setLead, bossName);
   const active = groups.find(g => g.id === bots.open);
   const shown = active ? [active] : groups;
   const count = (list: WorkspaceAgent[], st: BotState) => list.filter((a) => stateOf(a) === st).length;
@@ -117,6 +118,8 @@ export function DepartmentsView() {
           <button type="button" className={s.cta} onClick={openAddAgent}><Plus size={16} />{t('bots.add')}</button>
         </div>
 
+        {bots.syncError && <p className={s.empty} role="status">{t(SYNC_MESSAGE[bots.syncError])}</p>}
+
         <div className={h.tabs} role="tablist" aria-label={t('bots.home.views')}>
           {(['team', 'org', 'rules'] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-pressed={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}>{t(`bots.home.tab.${k}`)}</button>
@@ -129,7 +132,6 @@ export function DepartmentsView() {
         {tab === 'org' && <>
         <Deciders crew={crew} directory={directory} units={units} />
         <ChainOfCommand units={units} crew={crew} directory={directory} />
-        {sync.error && <p className={s.empty}>{t(sync.error === 'load' ? 'bots.mgr.syncLoadError' : sync.error === 'wipe' ? 'bots.mgr.syncWipeBlocked' : sync.error === 'signin' ? 'bots.mgr.syncSignIn' : 'bots.mgr.syncError')}</p>}
 
         <div className={s.seg} role="group" aria-label={t('rail.departments')}>
           <button type="button" aria-pressed={!active} onClick={() => bots.setOpen(null)}>{t('bots.all')}<span className={s.n}>{roster.length}</span></button>

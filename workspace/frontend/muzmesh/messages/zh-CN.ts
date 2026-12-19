@@ -91,7 +91,7 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
       pickTitle: '还没有经理机器人', pickSub: '选一个机器人来管理这个团队，并向你们其中一位汇报。',
       quiet: '一切平静', allOffline: '全部离线',
       make: '设为{name}经理', unmake: '取消经理',
-      runsVia: '{name}，经由 {bot}', runsDirect: '{name}，还没有经理', syncError: '指挥链未能保存，机器人还不知道自己的角色。下次修改时会重试。', syncLoadError: '未能读取已保存的指挥链，因此这里的修改不会保存。请刷新重试。', syncWipeBlocked: '未保存：这会把所有机器人移出部门。请刷新查看已保存的指挥链。', syncSignIn: '登录后才能修改指挥链。在此之前，修改只保存在这个浏览器里。',
+      runsVia: '{name}，经由 {bot}', runsDirect: '{name}，还没有经理', syncError: '部门未能保存，团队暂时看不到这次修改。下次修改时会重试。', syncLoadError: '未能读取团队的部门，这里的修改暂不保存。每 30 秒重试一次。', syncWipeBlocked: '未保存：这会把所有机器人移出部门。请刷新查看已保存的部门。', syncSignIn: '登录后才能修改部门。这次修改没有保存。', syncConflict: '有人同时修改了部门。现在显示的是他们的版本，请重新修改。',
     },
     desk: {
       help: '现在最有帮助的事', openOwe: '打开我们的承诺', brief: '交代给 {name}', setRules: '团队规则', openBot: '打开 {name}',
@@ -113,9 +113,9 @@ export const muzmeshMessagesZhCN: typeof muzmeshMessagesEnUS = {
       tally: '{yes} 个通过 · {no} 个暂不',
     },
     crew: {
-      deciders: '老板们', rules: '团队规则', rulesSub: '机器人可以自己做什么，哪些要先问你们。',
+      deciders: '老板们', rules: '团队规则', rulesSub: '告诉机器人哪些事可以自己做、哪些要先问。机器人把这些当作指示来遵守，并不是硬性锁定。',
       own: '可自行处理', ask: '先问一声', never: '绝不', anythingElse: '其他未列出的事项', none: '暂无',
-      noRules: '还没有团队规则，所以机器人什么都可以自己做。可在 设置 → 审批 中设置。',
+      noRules: '还没有团队规则，所以没有要求机器人在做任何事之前先问。可在 设置 → 审批 中设置。',
       who: { any: '任何人', member: '任一成员', admin: '管理员', owner: '所有者' },
       role: { owner: '所有者', admin: '管理员', member: '成员', guest: '访客', promises: '老板' },
       waitingOnYou: { one: '{count} 个机器人在等你确认', other: '{count} 个机器人在等你确认' },

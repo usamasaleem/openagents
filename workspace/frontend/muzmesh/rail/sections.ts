@@ -1,7 +1,7 @@
 /**
- * Agent sections in the rail, like Grok's Bots sections: named, collapsible
- * groups the user sorts agents into. Kept per workspace in this browser until
- * departments are stored on the server (Studio Floor step 4).
+ * Departments in the rail: named, collapsible groups agents are sorted into.
+ * The bots store keeps them on the server (alignment D2); this browser keeps a
+ * copy plus which ones are collapsed.
  */
 export interface Section { id: string; name: string; collapsed?: boolean }
 export interface SectionState { sections: Section[]; assign: Record<string, string> }

@@ -93,7 +93,7 @@ export const muzmeshMessagesEnUS = {
       pickTitle: 'No manager bot yet', pickSub: 'Pick one bot to run this team and report to one of you.',
       quiet: 'All quiet', allOffline: 'All offline',
       make: 'Make manager of {name}', unmake: 'Stop being manager',
-      runsVia: '{name} via {bot}', runsDirect: '{name}, no manager yet', syncError: 'Could not save the chain of command, so bots do not know their roles yet. It will retry on the next change.', syncLoadError: 'Could not load the saved chain of command, so changes here are not saved. Reload to try again.', syncWipeBlocked: 'Not saved: this would take every bot out of its department. Reload to see the saved chain of command.', syncSignIn: 'Sign in to change the chain of command. Until then, changes stay in this browser.',
+      runsVia: '{name} via {bot}', runsDirect: '{name}, no manager yet', syncError: 'Could not save departments, so the team does not see this change yet. It will retry on the next change.', syncLoadError: 'Could not load the team\'s departments, so changes here are not saved yet. Retrying every 30 seconds.', syncWipeBlocked: 'Not saved: this would take every bot out of its department. Reload to see the saved departments.', syncSignIn: 'Sign in to change departments. Your change was not saved.', syncConflict: 'Someone else changed departments at the same time. Showing their version; make your change again.',
     },
     desk: {
       help: 'What would help right now', openOwe: 'Open What we owe', brief: 'Brief {name}', setRules: 'House rules', openBot: 'Open {name}',
@@ -115,9 +115,9 @@ export const muzmeshMessagesEnUS = {
       tally: '{yes} said yes · {no} not now',
     },
     crew: {
-      deciders: 'The bosses', rules: 'House rules', rulesSub: 'What bots may do on their own, and what needs one of you.',
+      deciders: 'The bosses', rules: 'House rules', rulesSub: 'What bots are told they may do on their own and what to ask about first. Bots follow these as instructions; they are not a hard lock.',
       own: 'On their own', ask: 'Ask first', never: 'Never', anythingElse: 'Anything not listed here', none: 'Nothing yet',
-      noRules: 'No house rules yet, so bots may do anything on their own. Set them in Settings, then Approvals.',
+      noRules: 'No house rules yet, so bots are not told to ask before anything. Set them in Settings, then Approvals.',
       who: { any: 'anyone', member: 'any member', admin: 'an admin', owner: 'the owner' },
       role: { owner: 'Owner', admin: 'Admin', member: 'Member', guest: 'Guest', promises: 'Boss' },
       waitingOnYou: { one: '{count} bot waiting on your yes', other: '{count} bots waiting on your yes' },

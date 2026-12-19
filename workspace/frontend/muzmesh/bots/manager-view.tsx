@@ -95,7 +95,7 @@ export function ManagerSlot({ unit, crew, directory }: { unit: Unit<WorkspaceAge
         </label>
         <label>
           <span>{t('bots.mgr.reportsTo')}</span>
-          <select value={unit.boss ?? ''} onChange={(e) => bots.setLead(unit.id, { boss: e.target.value || null })}>
+          <select value={unit.boss ?? ''} onChange={(e) => bots.setLead(unit.id, { boss: e.target.value || null, bossName: nameOfBoss(crew, e.target.value || null) })}>
             <option value="">{t('bots.mgr.none')}</option>
             {crew.people.map((p) => <option key={p.email} value={p.email}>{p.name}</option>)}
           </select>
